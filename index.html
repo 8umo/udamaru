@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>うだまる マイページ</title>
+<script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif; background: #f4f8ec; color: #3a3a3a; }
+  header { background: #7cb342; color: #fff; text-align: center; padding: 12px; font-weight: bold; font-size: 18px; letter-spacing: .1em; }
+  main { max-width: 480px; margin: 0 auto; padding: 16px; }
+  .card { background: #fff; border-radius: 18px; padding: 18px; margin-bottom: 14px; box-shadow: 0 2px 6px rgba(0,0,0,.06); }
+  .center { text-align: center; }
+  .hidden { display: none !important; }
+  .msg { color: #888; text-align: center; padding: 40px 0; }
+  .err { color: #c0392b; font-size: 14px; margin-top: 8px; white-space: pre-wrap; }
+
+  /* 子どもの切りかえ */
+  .tabs { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 12px; }
+  .tabs button { flex: none; border: 2px solid #7cb342; background: #fff; color: #558b2f; border-radius: 20px; padding: 6px 14px; font-size: 14px; }
+  .tabs button.on { background: #7cb342; color: #fff; }
+
+  /* キャラクター */
+  .bubble { position: relative; display: inline-block; background: #fff8e1; border: 2px solid #ffd54f; border-radius: 16px; padding: 10px 14px; font-size: 15px; font-weight: bold; margin-bottom: 10px; }
+  .bubble:after { content: ""; position: absolute; left: 50%; bottom: -10px; margin-left: -8px; border: 8px solid transparent; border-top-color: #ffd54f; border-bottom: 0; }
+  .chara { width: 180px; height: 180px; object-fit: contain; }
+  .rank { display: inline-block; background: #7cb342; color: #fff; border-radius: 12px; padding: 4px 12px; font-size: 13px; margin-top: 6px; }
+  .name { font-size: 16px; margin-top: 8px; }
+  .pts { font-size: 44px; font-weight: bold; color: #558b2f; line-height: 1.1; margin-top: 6px; }
+  .pts small { font-size: 16px; }
+  .bar { height: 12px; background: #e8f0dc; border-radius: 6px; overflow: hidden; margin: 10px 0 4px; }
+  .bar div { height: 100%; background: linear-gradient(90deg, #aed581, #7cb342); }
+  .next { font-size: 13px; color: #777; }
+
+  /* 履歴 */
+  h2 { font-size: 16px; margin: 0 0 10px; }
+  .h { border-top: 1px solid #eef2e6; padding: 10px 0; }
+  .h:first-of-type { border-top: none; }
+  .h-top { display: flex; justify-content: space-between; font-size: 14px; }
+  .h-pt { color: #558b2f; font-weight: bold; }
+  .h-date { font-size: 12px; color: #999; }
+  .h-comment { background: #f9fbf5; border-radius: 10px; padding: 8px 10px; margin-top: 6px; font-size: 14px; white-space: pre-wrap; }
+  .h-by { font-size: 12px; color: #888; margin-top: 4px; text-align: right; }
+
+  /* 登録 */
+  label.f { display: block; font-size: 14px; font-weight: bold; margin: 12px 0 4px; }
+  input[type=text] { width: 100%; font-size: 16px; padding: 10px; border: 1px solid #cfd8c4; border-radius: 10px; text-transform: uppercase; }
+  .roles { display: flex; gap: 8px; }
+  .roles label { flex: 1; text-align: center; border: 1px solid #cfd8c4; border-radius: 10px; padding: 10px; font-size: 14px; }
+  .roles input { display: none; }
+  .roles label:has(input:checked) { background: #7cb342; color: #fff; border-color: #7cb342; }
+  button.main { width: 100%; font-size: 16px; padding: 12px; border: none; border-radius: 12px; background: #7cb342; color: #fff; margin-top: 14px; }
+  button.sub { width: 100%; font-size: 14px; padding: 10px; border: none; border-radius: 12px; background: #e8f0dc; color: #3a3a3a; margin-top: 8px; }
+  button:disabled { opacity: .5; }
+  .note { font-size: 13px; color: #777; }
+</style>
+</head>
+<body>
+<header>うだまる マイページ</header>
+<main>
+  <div id="loading" class="msg">読み込み中…</div>
+  <div id="fatal" class="err center"></div>
+
+  <!-- マイページ -->
+  <section id="page" class="hidden">
+    <div id="tabs" class="tabs"></div>
+
+    <div class="card center">
+      <div class="bubble" id="line"></div><br>
+      <img id="chara" class="chara" src="img/udamaru.png" alt="うだまる">
+      <div><span class="rank" id="rank"></span></div>
+      <div class="name" id="name"></div>
+      <div class="pts"><span id="pts">0</span><small> うだまる</small></div>
+      <div class="bar"><div id="bar" style="width:0%"></div></div>
+      <div class="next" id="next"></div>
+      <button class="main hidden" id="print" onclick="printReport()">活動報告書を印刷する</button>
+    </div>
+
+    <div class="card">
+      <h2>これまでの活動</h2>
+      <div id="history"></div>
+    </div>
+
+    <button class="sub" onclick="showLink()">子どもを追加する・引き継ぐ</button>
+  </section>
+
+  <!-- 登録・引き継ぎ -->
+  <section id="link" class="card hidden">
+    <h2>うだまるIDを登録する</h2>
+    <p class="note">ゆいたすからもらった「うだまるID」と「引き継ぎコード」を入れてください。兄弟がいるときは、1人ずつ登録できます。</p>
+    <label class="f" for="cid">うだまるID</label>
+    <input type="text" id="cid" placeholder="例:U00001" autocapitalize="characters">
+    <label class="f" for="code">引き継ぎコード</label>
+    <input type="text" id="code" placeholder="8文字" autocapitalize="characters">
+    <label class="f">このLINEは</label>
+    <div class="roles">
+      <label><input type="radio" name="role" value="保護者" checked>保護者のLINE</label>
+      <label><input type="radio" name="role" value="本人">子ども本人のLINE</label>
+    </div>
+    <p class="note">「子ども本人のLINE」で登録すると、保護者のLINEからは見られなくなり、ポイントと記録はこのLINEに引き継がれます。</p>
+    <button class="main" id="btnLink" onclick="link()">登録する</button>
+    <button class="sub hidden" id="btnBack" onclick="backToPage()">もどる</button>
+    <div id="linkErr" class="err"></div>
+  </section>
+</main>
+
+<script>
+  // ===== 設定(2か所だけ書きかえる) =====
+  const LIFF_ID = 'ここにLIFF IDを入れる';
+  const API_URL = 'https://script.google.com/macros/s/AKfycbxt7Q3GeDspqzPdmMYlcOB66nGV_2B4bxgSKay86gZZ1U985XAVaQ4Xje4OrwGmMPXYNw/exec';
+  const DEFAULT_IMAGE = 'img/udamaru.png';
+
+  let children = [];
+  let currentId = '';
+  const $ = (id) => document.getElementById(id);
+
+  // GASに問い合わせる(text/plainで送ると、ブラウザの事前確認なしで届く)
+  async function api(body) {
+    body.idToken = liff.getIDToken();
+    const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(body) });
+    const json = await res.json();
+    if (!json.ok) throw new Error(json.error);
+    return json.data;
+  }
+
+  async function start() {
+    try {
+      await liff.init({ liffId: LIFF_ID });
+      if (!liff.isLoggedIn()) { liff.login(); return; }
+      const data = await api({ action: 'list' });
+      children = data.children;
+      $('loading').classList.add('hidden');
+      if (children.length === 0) { showLink(); return; }
+      renderTabs();
+      await openChild(children[0].id);
+    } catch (e) {
+      $('loading').classList.add('hidden');
+      $('fatal').textContent = '開けませんでした。\n' + e.message;
+    }
+  }
+
+  function renderTabs() {
+    const t = $('tabs');
+    t.innerHTML = '';
+    if (children.length < 2) return;
+    children.forEach(c => {
+      const b = document.createElement('button');
+      b.textContent = c.name;
+      b.className = c.id === currentId ? 'on' : '';
+      b.onclick = () => openChild(c.id);
+      t.appendChild(b);
+    });
+  }
+
+  async function openChild(id) {
+    currentId = id;
+    renderTabs();
+    const d = await api({ action: 'detail', childId: id });
+    $('line').textContent = d.rank.line;
+    $('chara').src = d.rank.image || DEFAULT_IMAGE;
+    $('rank').textContent = d.rank.name + '|' + d.rank.title;
+    $('name').textContent = d.name + '(' + d.grade + ')';
+    $('pts').textContent = d.points;
+
+    if (d.next) {
+      const from = d.rank.min, to = d.next.min;
+      const pct = Math.max(0, Math.min(100, Math.round((d.points - from) / (to - from) * 100)));
+      $('bar').style.width = pct + '%';
+      $('next').textContent = 'つぎの「' + d.next.name + '」まで あと ' + (to - d.points) + ' うだまる';
+    } else {
+      $('bar').style.width = '100%';
+      $('next').textContent = 'いちばん上のランクです!';
+    }
+    $('print').classList.toggle('hidden', !d.canPrint);
+
+    const h = $('history');
+    h.innerHTML = '';
+    if (d.history.length === 0) {
+      const p = document.createElement('p');
+      p.className = 'note';
+      p.textContent = 'まだ記録がありません。地域の活動に参加して、うだまるを集めよう!';
+      h.appendChild(p);
+    }
+    d.history.forEach(x => {
+      const div = document.createElement('div'); div.className = 'h';
+      const top = document.createElement('div'); top.className = 'h-top';
+      const ev = document.createElement('span'); ev.textContent = x.event;
+      const pt = document.createElement('span'); pt.className = 'h-pt'; pt.textContent = '+' + x.point;
+      top.appendChild(ev); top.appendChild(pt);
+      const dt = document.createElement('div'); dt.className = 'h-date'; dt.textContent = x.date;
+      div.appendChild(top); div.appendChild(dt);
+      if (x.comment) {
+        const c = document.createElement('div'); c.className = 'h-comment'; c.textContent = x.comment;
+        const by = document.createElement('div'); by.className = 'h-by'; by.textContent = x.partner ? '― ' + x.partner : '';
+        div.appendChild(c); div.appendChild(by);
+      }
+      h.appendChild(div);
+    });
+
+    $('link').classList.add('hidden');
+    $('page').classList.remove('hidden');
+  }
+
+  function showLink() {
+    $('page').classList.add('hidden');
+    $('link').classList.remove('hidden');
+    $('btnBack').classList.toggle('hidden', children.length === 0);
+    $('linkErr').textContent = '';
+  }
+
+  function backToPage() { $('link').classList.add('hidden'); $('page').classList.remove('hidden'); }
+
+  async function link() {
+    $('linkErr').textContent = '';
+    $('btnLink').disabled = true;
+    try {
+      const role = document.querySelector('input[name=role]:checked').value;
+      const data = await api({ action: 'link', childId: $('cid').value, code: $('code').value, role: role });
+      children = data.children;
+      $('cid').value = ''; $('code').value = '';
+      const added = children[children.length - 1];
+      await openChild(added ? added.id : children[0].id);
+    } catch (e) {
+      $('linkErr').textContent = e.message;
+    }
+    $('btnLink').disabled = false;
+  }
+
+  function printReport() {
+    alert('活動報告書の印刷は、ベータ版(2月)で使えるようになります。');
+  }
+
+  start();
+</script>
+</body>
+</html>
