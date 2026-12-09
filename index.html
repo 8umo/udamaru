@@ -41,6 +41,8 @@
   .h-pt { color: #558b2f; font-weight: bold; }
   .h-date { font-size: 12px; color: #999; }
   .h-comment { background: #f9fbf5; border-radius: 10px; padding: 8px 10px; margin-top: 6px; font-size: 14px; white-space: pre-wrap; }
+  .h-rates { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 12px; color: #666; margin-top: 6px; }
+  .h-rates b { color: #f6b93b; letter-spacing: 1px; }
   .h-by { font-size: 12px; color: #888; margin-top: 4px; text-align: right; }
 
   /* 登録 */
@@ -190,6 +192,15 @@
       top.appendChild(ev); top.appendChild(pt);
       const dt = document.createElement('div'); dt.className = 'h-date'; dt.textContent = x.date;
       div.appendChild(top); div.appendChild(dt);
+      if (x.ratings && x.ratings.length) {
+        const rs = document.createElement('div'); rs.className = 'h-rates';
+        x.ratings.forEach(r => {
+          const s = document.createElement('span'); s.textContent = r.name + ' ';
+          const b = document.createElement('b'); b.textContent = '★'.repeat(r.value) + '☆'.repeat(5 - r.value);
+          s.appendChild(b); rs.appendChild(s);
+        });
+        div.appendChild(rs);
+      }
       if (x.comment) {
         const c = document.createElement('div'); c.className = 'h-comment'; c.textContent = x.comment;
         const by = document.createElement('div'); by.className = 'h-by'; by.textContent = x.partner ? '― ' + x.partner : '';

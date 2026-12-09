@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Hiragino Sans", "Noto Sans JP", sans-serif; background: #f4f8f1; color: #2b2b2b; }
+  header { background: #5a9e4b; color: #fff; padding: 14px 16px; font-weight: bold; font-size: 18px; }
+  header small { display: block; font-weight: normal; font-size: 12px; opacity: .9; }
+  main { padding: 16px; max-width: 560px; margin: 0 auto; }
+  .card { background: #fff; border-radius: 14px; padding: 16px; margin-bottom: 14px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  h2 { font-size: 16px; margin: 0 0 8px; }
+  label.f { display: block; font-size: 14px; margin: 12px 0 4px; font-weight: bold; }
+  input[type=text], input[type=password], select, textarea {
+    width: 100%; font-size: 16px; padding: 10px; border: 1px solid #c9d3c4; border-radius: 10px; background: #fff; }
+  textarea { min-height: 80px; resize: vertical; }
+  button { font-size: 16px; padding: 12px; border: none; border-radius: 10px; background: #5a9e4b; color: #fff; width: 100%; margin-top: 14px; cursor: pointer; }
+  button.sub { background: #e6ede2; color: #2b2b2b; }
+  button.mini { width: auto; padding: 6px 12px; margin: 0; font-size: 14px; }
+  button:disabled { opacity: .5; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .row input { flex: 1; }
+  .row button { width: auto; margin-top: 0; padding: 10px 14px; }
+  .err { color: #c0392b; margin-top: 10px; font-size: 14px; white-space: pre-wrap; }
+  .note { color: #666; font-size: 13px; }
+  .hidden { display: none; }
+  .hit { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #eef2ec; }
+  .child { border: 1px solid #dfe8da; border-radius: 12px; padding: 12px; margin-top: 12px; }
+  .child-head { display: flex; justify-content: space-between; align-items: center; font-weight: bold; }
+  .pts { display: flex; gap: 6px; margin-top: 8px; }
+  .pts label { flex: 1; text-align: center; border: 1px solid #c9d3c4; border-radius: 10px; padding: 8px 2px; font-size: 13px; cursor: pointer; background: #fff; }
+  .pts label b { display: block; font-size: 18px; }
+  .pts input { display: none; }
+  .pts label:has(input:checked) { background: #5a9e4b; color: #fff; border-color: #5a9e4b; }
+  .count { text-align: right; font-size: 12px; color: #888; }
+  .rate { margin-top: 10px; }
+  .rate-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; font-weight: bold; }
+  .rate-head small { font-weight: normal; color: #888; font-size: 12px; }
+  .stars { display: flex; gap: 4px; margin-top: 4px; }
+  .stars label { flex: 1; text-align: center; border: 1px solid #c9d3c4; border-radius: 8px; padding: 6px 0; font-size: 15px; cursor: pointer; background: #fff; }
+  .stars input { display: none; }
+  .stars label:has(input:checked) { background: #f6b93b; color: #fff; border-color: #f6b93b; }
+  .scale { display: flex; justify-content: space-between; font-size: 11px; color: #999; margin-top: 2px; }
+  .done { text-align: center; font-size: 18px; padding: 24px 0; }
+</style>
+</head>
+<body>
+<header>うだまる 活動報告<small>認定実施パートナー専用</small></header>
+<main>
+
+  <!-- ログイン -->
+  <section id="login" class="card">
+    <h2>ログイン</h2>
+    <p class="note">ゆいたすから届いたログインIDとパスワードを入力してください。</p>
+    <label class="f" for="lid">ログインID</label>
+    <input type="text" id="lid" autocomplete="username" autocapitalize="off">
+    <label class="f" for="lpw">パスワード</label>
+    <input type="password" id="lpw" autocomplete="current-password">
+    <button id="btnLogin" onclick="login()">ログイン</button>
+    <div id="loginErr" class="err"></div>
+  </section>
+
+  <!-- 報告フォーム -->
+  <section id="form" class="hidden">
+    <div class="card">
+      <h2 id="org"></h2>
+      <label class="f" for="ev">実施したイベント</label>
+      <select id="ev"></select>
+    </div>
+
+    <div class="card">
+      <h2>参加した子ども</h2>
+      <p class="note">うだまるID、または名前・ふりがなの一部(2文字以上)で探して追加してください。</p>
+      <div class="row">
+        <input type="text" id="q" placeholder="例:U00001 / うだ">
+        <button onclick="search()">探す</button>
+      </div>
+      <div id="hits"></div>
+      <div id="children"></div>
+    </div>
+
+    <button id="btnSend" onclick="send()">ゆいたすに報告する</button>
+    <div id="formErr" class="err"></div>
+    <p class="note">送った報告は、ゆいたすが確認してからポイントになります。</p>
+  </section>
+
+  <!-- 送信完了 -->
+  <section id="thanks" class="card hidden">
+    <div class="done">報告を送りました。<br>ありがとうございました!</div>
+    <p id="thanksMsg" class="note"></p>
+    <button onclick="again()">続けて別の報告をする</button>
+  </section>
+
+</main>
+
+<script>
+  let token = '';
+  let events = [];
+  let criteria = [];
+  const picked = {}; // うだまるID → 子どもの情報
+
+  const $ = (id) => document.getElementById(id);
+  const show = (id) => ['login', 'form', 'thanks'].forEach(s => $(s).classList.toggle('hidden', s !== id));
+  const errText = (e) => (e && e.message) ? e.message.replace(/^Error:\s*/, '') : String(e);
+
+  function login() {
+    $('loginErr').textContent = '';
+    $('btnLogin').disabled = true;
+    google.script.run
+      .withSuccessHandler(res => {
+        token = res.token;
+        events = res.events;
+        criteria = res.criteria || [];
+        $('org').textContent = res.orgName + ' さん';
+        fillEvents();
+        $('lpw').value = '';
+        show('form');
+        $('btnLogin').disabled = false;
+      })
+      .withFailureHandler(e => { $('loginErr').textContent = errText(e); $('btnLogin').disabled = false; })
+      .partnerLogin($('lid').value, $('lpw').value);
+  }
+
+  function fillEvents() {
+    const sel = $('ev');
+    sel.innerHTML = '';
+    if (events.length === 0) {
+      const o = document.createElement('option');
+      o.textContent = '報告できるイベントがありません(ゆいたすに連絡してください)';
+      o.value = '';
+      sel.appendChild(o);
+      return;
+    }
+    events.forEach(ev => {
+      const o = document.createElement('option');
+      o.value = ev.id;
+      o.textContent = ev.date + ' ' + ev.name;
+      sel.appendChild(o);
+    });
+  }
+
+  function search() {
+    $('formErr').textContent = '';
+    $('hits').innerHTML = '';
+    google.script.run
+      .withSuccessHandler(list => {
+        if (list.length === 0) { $('hits').textContent = '見つかりませんでした。'; return; }
+        list.forEach(c => {
+          const div = document.createElement('div');
+          div.className = 'hit';
+          const span = document.createElement('span');
+          span.textContent = c.name + '(' + c.school + ' ' + c.grade + ')';
+          const b = document.createElement('button');
+          b.className = 'mini';
+          b.textContent = picked[c.id] ? '追加済み' : '追加';
+          b.disabled = !!picked[c.id];
+          b.onclick = () => { addChild(c); b.textContent = '追加済み'; b.disabled = true; };
+          div.appendChild(span); div.appendChild(b);
+          $('hits').appendChild(div);
+        });
+      })
+      .withFailureHandler(e => handleErr(e))
+      .searchChildren(token, $('q').value);
+  }
+
+  function addChild(c) {
+    picked[c.id] = c;
+    const box = document.createElement('div');
+    box.className = 'child';
+    box.id = 'c_' + c.id;
+
+    const head = document.createElement('div');
+    head.className = 'child-head';
+    const nm = document.createElement('span');
+    nm.textContent = c.name + '(' + c.grade + ')';
+    const del = document.createElement('button');
+    del.className = 'mini sub';
+    del.textContent = '外す';
+    del.onclick = () => { delete picked[c.id]; box.remove(); };
+    head.appendChild(nm); head.appendChild(del);
+    box.appendChild(head);
+
+    const pts = document.createElement('div');
+    pts.className = 'pts';
+    [[1, '参加・体験'], [3, '役割・運営'], [5, '課題解決']].forEach(([v, t]) => {
+      const l = document.createElement('label');
+      const r = document.createElement('input');
+      r.type = 'radio'; r.name = 'pt_' + c.id; r.value = v;
+      const b = document.createElement('b'); b.textContent = v + 'pt';
+      l.appendChild(r); l.appendChild(b); l.appendChild(document.createTextNode(t));
+      pts.appendChild(l);
+    });
+    box.appendChild(pts);
+
+    // 評価項目ごとの5段階
+    criteria.forEach((cr, idx) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'rate';
+      const head = document.createElement('div');
+      head.className = 'rate-head';
+      const t = document.createElement('span'); t.textContent = cr.name;
+      const d = document.createElement('small'); d.textContent = cr.desc;
+      head.appendChild(t); head.appendChild(d);
+      const stars = document.createElement('div');
+      stars.className = 'stars';
+      for (let v = 1; v <= 5; v++) {
+        const l = document.createElement('label');
+        const r = document.createElement('input');
+        r.type = 'radio'; r.name = 'r_' + c.id + '_' + idx; r.value = v;
+        l.appendChild(r); l.appendChild(document.createTextNode(String(v)));
+        stars.appendChild(l);
+      }
+      const scale = document.createElement('div');
+      scale.className = 'scale';
+      const lo = document.createElement('span'); lo.textContent = 'もう少し';
+      const hi = document.createElement('span'); hi.textContent = 'とてもよい';
+      scale.appendChild(lo); scale.appendChild(hi);
+      wrap.appendChild(head); wrap.appendChild(stars); wrap.appendChild(scale);
+      box.appendChild(wrap);
+    });
+
+    const lab = document.createElement('label');
+    lab.className = 'f';
+    lab.textContent = '特に光っていた行動や工夫(50〜100字くらい)';
+    const ta = document.createElement('textarea');
+    ta.maxLength = 200;
+    ta.placeholder = '例:受付で元気にあいさつして、お客さんを案内してくれました。';
+    const cnt = document.createElement('div');
+    cnt.className = 'count';
+    cnt.textContent = '0字';
+    ta.oninput = () => { cnt.textContent = ta.value.length + '字'; };
+    box.appendChild(lab); box.appendChild(ta); box.appendChild(cnt);
+
+    $('children').appendChild(box);
+  }
+
+  function send() {
+    $('formErr').textContent = '';
+    const eventId = $('ev').value;
+    if (!eventId) { $('formErr').textContent = 'イベントを選んでください。'; return; }
+    const ids = Object.keys(picked);
+    if (ids.length === 0) { $('formErr').textContent = '参加した子どもを追加してください。'; return; }
+
+    const items = [];
+    for (const id of ids) {
+      const box = $('c_' + id);
+      const pt = box.querySelector('input[type=radio]:checked');
+      const comment = box.querySelector('textarea').value.trim();
+      if (!pt) { $('formErr').textContent = picked[id].name + ' さんのポイントを選んでください。'; return; }
+      const ratings = {};
+      for (let i = 0; i < criteria.length; i++) {
+        const sel = box.querySelector('input[name="r_' + id + '_' + i + '"]:checked');
+        if (!sel) { $('formErr').textContent = picked[id].name + ' さんの「' + criteria[i].name + '」を選んでください。'; return; }
+        ratings[criteria[i].name] = Number(sel.value);
+      }
+      if (!comment) { $('formErr').textContent = picked[id].name + ' さんのコメントを入力してください。'; return; }
+      items.push({ childId: id, point: Number(pt.value), comment: comment, ratings: ratings });
+    }
+
+    $('btnSend').disabled = true;
+    google.script.run
+      .withSuccessHandler(res => {
+        let msg = res.added + '人分の報告を受け付けました。';
+        if (res.skipped.length) msg += '\n(' + res.skipped.length + '人は、このイベントですでに報告済みのため登録しませんでした)';
+        $('thanksMsg').textContent = msg;
+        show('thanks');
+        $('btnSend').disabled = false;
+      })
+      .withFailureHandler(e => { handleErr(e); $('btnSend').disabled = false; })
+      .submitReport(token, eventId, items);
+  }
+
+  function again() {
+    Object.keys(picked).forEach(k => delete picked[k]);
+    $('children').innerHTML = '';
+    $('hits').innerHTML = '';
+    $('q').value = '';
+    show('form');
+  }
+
+  function handleErr(e) {
+    const m = errText(e);
+    if (m.indexOf('有効期限') >= 0) { token = ''; show('login'); $('loginErr').textContent = m; return; }
+    $('formErr').textContent = m;
+  }
+</script>
+</body>
+</html>
