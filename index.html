@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>うだまる マイページ</title>
 <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif; background: #f4f8ec; color: #3a3a3a; }
@@ -56,6 +57,15 @@
   button.sub { width: 100%; font-size: 14px; padding: 10px; border: none; border-radius: 12px; background: #e8f0dc; color: #3a3a3a; margin-top: 8px; }
   button:disabled { opacity: .5; }
   .note { font-size: 13px; color: #777; }
+
+  /* 会員証 */
+  button.main.qrbtn { background: #fff; color: #558b2f; border: 2px solid #7cb342; }
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; z-index: 10; }
+  .member { background: #fff; border-radius: 20px; width: 88%; max-width: 360px; padding: 20px; text-align: center; }
+  .member h3 { margin: 0; color: #558b2f; font-size: 16px; letter-spacing: .1em; }
+  .member .mname { font-size: 20px; font-weight: bold; margin: 8px 0 12px; }
+  #qr { display: flex; justify-content: center; padding: 10px; background: #fff; }
+  .member .note { margin-top: 8px; }
 </style>
 </head>
 <body>
@@ -76,6 +86,7 @@
       <div class="pts"><span id="pts">0</span><small> うだまる</small></div>
       <div class="bar"><div id="bar" style="width:0%"></div></div>
       <div class="next" id="next"></div>
+      <button class="main qrbtn" onclick="openCard()">会員証を出す(出席のときに見せてね)</button>
       <button class="main hidden" id="print" onclick="printReport()">活動報告書を印刷する</button>
     </div>
 
@@ -107,6 +118,17 @@
   </section>
 </main>
 
+<!-- 会員証 -->
+<div id="card" class="overlay hidden" onclick="if (event.target === this) closeCard()">
+  <div class="member">
+    <h3>うだまる 会員証</h3>
+    <div class="mname" id="cardName"></div>
+    <div id="qr"></div>
+    <p class="note">この会員証は数分ごとに新しくなります。<br>画面のまま、パートナーさんに読み取ってもらってね。</p>
+    <button class="sub" onclick="closeCard()">とじる</button>
+  </div>
+</div>
+
 <script>
   // ===== 設定(2か所だけ書きかえる) =====
   const LIFF_ID = '2013069390-uXbyZby1';
@@ -120,10 +142,19 @@
   // GASに問い合わせる(text/plainで送ると、ブラウザの事前確認なしで届く)
   async function api(body) {
     body.idToken = liff.getIDToken();
-    const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(body) });
-    const json = await res.json();
-    if (!json.ok) throw new Error(json.error);
-    return json.data;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 30000); // 30秒で打ち切る
+    try {
+      const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(body), signal: ctrl.signal });
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error);
+      return json.data;
+    } catch (e) {
+      if (e.name === 'AbortError') throw new Error('時間がかかっています。右上の×で閉じて、もう一度開いてください。');
+      throw e;
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   async function start() {
@@ -236,6 +267,30 @@
       $('linkErr').textContent = e.message;
     }
     $('btnLink').disabled = false;
+  }
+
+  // ===== 会員証(QR) =====
+  let qrTimer = null;
+  async function openCard() {
+    $('card').classList.remove('hidden');
+    await drawCard();
+  }
+  async function drawCard() {
+    clearTimeout(qrTimer);
+    $('qr').innerHTML = '読み込み中…';
+    try {
+      const d = await api({ action: 'qr', childId: currentId });
+      $('cardName').textContent = d.name;
+      $('qr').innerHTML = '';
+      new QRCode($('qr'), { text: d.text, width: 220, height: 220, correctLevel: QRCode.CorrectLevel.M });
+      qrTimer = setTimeout(drawCard, d.refreshSec * 1000); // 開いている間は自動で新しくする
+    } catch (e) {
+      $('qr').textContent = e.message;
+    }
+  }
+  function closeCard() {
+    clearTimeout(qrTimer);
+    $('card').classList.add('hidden');
   }
 
   function printReport() {
