@@ -221,7 +221,7 @@
       const ev = document.createElement('span'); ev.textContent = x.event;
       const pt = document.createElement('span'); pt.className = 'h-pt'; pt.textContent = '+' + x.point;
       top.appendChild(ev); top.appendChild(pt);
-      const dt = document.createElement('div'); dt.className = 'h-date'; dt.textContent = x.date;
+      const dt = document.createElement('div'); dt.className = 'h-date'; dt.textContent = x.date + (x.categories ? ' ・ ' + x.categories : '');
       div.appendChild(top); div.appendChild(dt);
       if (x.ratings && x.ratings.length) {
         const rs = document.createElement('div'); rs.className = 'h-rates';
