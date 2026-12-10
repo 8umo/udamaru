@@ -109,7 +109,7 @@
 
     <div class="card">
       <h2>② 評価する</h2>
-      <p class="note">出席した子が自動で並びます。会員証を持っていない子は、名前で探して追加できます。</p>
+      <p class="note">受付完了した子が自動で並んで表示されます。当日、会員証を忘れた子はこちらより名前で検索して追加してください。</p>
       <div class="row">
         <input type="text" id="q" placeholder="例:U00001 / うだ">
         <button onclick="search()">探す</button>
@@ -180,8 +180,8 @@
       token = res.token;
       events = res.events;
       criteria = res.criteria || [];
-      $('org').textContent = res.orgName + ' さん';
-      $('hdOrg').textContent = res.orgName;
+      $('org').textContent = res.orgName + ' 様';
+      $('hdOrg').textContent = res.orgName + ' 様';
       $('btnLogout').classList.remove('hidden');
       $('lpw').value = '';
       fillEvents();
