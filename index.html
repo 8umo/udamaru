@@ -154,7 +154,7 @@
   <!-- 登録・引き継ぎ -->
   <section id="link" class="card hidden">
     <h2>うだまるIDを登録する</h2>
-    <p class="note">ゆいたすからもらった「うだまるID」と「引き継ぎコード」を入れてください。兄弟がいるときは、1人ずつ登録できます。</p>
+    <p class="note">Yui+からもらった「うだまるID」と「引き継ぎコード」を入れてください。兄弟がいるときは、1人ずつ登録できます。</p>
     <label class="f" for="cid">うだまるID</label>
     <input type="text" id="cid" placeholder="例:U00001" autocapitalize="characters">
     <label class="f" for="code">引き継ぎコード</label>
@@ -374,7 +374,7 @@
     const t = document.createElement('div');
     const add = (text, cls) => { const s = document.createElement('span'); s.className = 'tag ' + (cls || ''); s.textContent = text; t.appendChild(s); };
     if (e.mine) add('応募済み', 'mine');
-    if (e.theme) add(e.theme);
+    (e.themes || (e.theme ? [e.theme] : [])).forEach(th => add(th));
     if (e.remaining === 0 && !e.mine) add('定員に達しました', 'full');
     else if (e.remaining !== null) add('残り ' + e.remaining + '人');
     return t;

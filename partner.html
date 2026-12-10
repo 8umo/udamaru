@@ -3,22 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>うだまる 活動報告</title>
+<title>うだまる - 実施パートナー専用ページ</title>
 <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <style>
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: "Hiragino Sans", "Noto Sans JP", sans-serif; background: #fff6ec; color: #2b2b2b; }
-  header { background: #ef7d22; color: #fff; padding: 14px 16px; font-weight: bold; font-size: 18px; }
-  header small { display: block; font-weight: normal; font-size: 12px; opacity: .9; }
+  body { margin: 0; font-family: "Hiragino Sans", "Noto Sans JP", sans-serif; background: #eefaf8; color: #2b2b2b; }
+  header { background: #81d8d0; color: #0d3f3c; padding: 12px 16px; font-weight: bold; font-size: 17px; display: flex; align-items: center; gap: 12px; }
+  header img { width: 46px; height: 46px; flex: none; }
+  header small { display: block; font-weight: normal; font-size: 13px; margin-top: 2px; }
+  header small:empty { display: none; }
   main { padding: 16px; max-width: 560px; margin: 0 auto; }
   .card { background: #fff; border-radius: 14px; padding: 16px; margin-bottom: 14px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
   h2 { font-size: 16px; margin: 0 0 8px; }
   label.f { display: block; font-size: 14px; margin: 12px 0 4px; font-weight: bold; }
   input[type=text], input[type=password], select, textarea {
-    width: 100%; font-size: 16px; padding: 10px; border: 1px solid #edd5bd; border-radius: 10px; background: #fff; }
+    width: 100%; font-size: 16px; padding: 10px; border: 1px solid #bfe6e1; border-radius: 10px; background: #fff; }
   textarea { min-height: 80px; resize: vertical; }
-  button { font-size: 16px; padding: 12px; border: none; border-radius: 10px; background: #ef7d22; color: #fff; width: 100%; margin-top: 14px; cursor: pointer; }
-  button.sub { background: #fde7d2; color: #2b2b2b; }
+  button { font-size: 16px; padding: 12px; border: none; border-radius: 10px; background: #0e8c87; color: #fff; width: 100%; margin-top: 14px; cursor: pointer; }
+  button.sub { background: #d6f2ee; color: #2b2b2b; }
   button.mini { width: auto; padding: 6px 12px; margin: 0; font-size: 14px; }
   button:disabled { opacity: .5; }
   .row { display: flex; gap: 8px; align-items: center; }
@@ -27,7 +29,7 @@
   .err { color: #c0392b; margin-top: 10px; font-size: 14px; white-space: pre-wrap; }
   .note { color: #666; font-size: 13px; }
   .hidden { display: none !important; }
-  .hit { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #fbeadb; }
+  .hit { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #dcf1ee; }
 
   /* 出欠 */
   #reader { width: 100%; margin-top: 10px; border-radius: 12px; overflow: hidden; }
@@ -36,25 +38,25 @@
   .toast.warn { background: #fff4e0; color: #a05a00; }
   .toast.ng { background: #fbebeb; color: #b3261e; }
   .att { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-  .att span { background: #fde7d2; border-radius: 14px; padding: 4px 10px; font-size: 13px; }
+  .att span { background: #d6f2ee; border-radius: 14px; padding: 4px 10px; font-size: 13px; }
   .att span.done { background: #eee; color: #999; }
 
   /* 評価 */
-  .child { border: 1px solid #f5dcc4; border-radius: 12px; padding: 12px; margin-top: 12px; }
+  .child { border: 1px solid #c9ebe6; border-radius: 12px; padding: 12px; margin-top: 12px; }
   .child-head { display: flex; justify-content: space-between; align-items: center; font-weight: bold; }
   .pts { display: flex; gap: 6px; margin-top: 8px; }
-  .pts label { flex: 1; text-align: center; border: 1px solid #edd5bd; border-radius: 10px; padding: 8px 2px; font-size: 13px; cursor: pointer; background: #fff; }
+  .pts label { flex: 1; text-align: center; border: 1px solid #bfe6e1; border-radius: 10px; padding: 8px 2px; font-size: 13px; cursor: pointer; background: #fff; }
   .pts label b { display: block; font-size: 18px; }
   .pts input { display: none; }
-  .pts label:has(input:checked) { background: #ef7d22; color: #fff; border-color: #ef7d22; }
+  .pts label:has(input:checked) { background: #0e8c87; color: #fff; border-color: #0e8c87; }
   .pt-note { display: flex; justify-content: space-between; font-size: 12px; color: #888; margin-top: 4px; }
-  .pt-note b { color: #ef7d22; font-size: 14px; }
+  .pt-note b { color: #0e8c87; font-size: 14px; }
   .rate { margin-top: 10px; }
   .rate-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; font-weight: bold; }
   .rate-head small { font-weight: normal; color: #888; font-size: 12px; }
   .rate-val { font-size: 12px; color: #e58e00; font-weight: bold; margin-left: 6px; }
   .stars { display: flex; justify-content: space-between; margin-top: 2px; }
-  .stars label { flex: 1; text-align: center; font-size: 34px; line-height: 1.2; color: #e8dfd6; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
+  .stars label { flex: 1; text-align: center; font-size: 34px; line-height: 1.2; color: #dde3e2; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
   .stars label.on { color: #ffb300; }
   .stars input { display: none; }
   .scale { display: flex; justify-content: space-between; font-size: 11px; color: #999; margin-top: 2px; }
@@ -63,13 +65,13 @@
 </style>
 </head>
 <body>
-<header>うだまる 活動報告<small>認定実施パートナー専用</small></header>
+<header><img src="img/yuiplus.png" alt="Yui+"><div>うだまる - 実施パートナー専用ページ<small id="hdOrg"></small></div></header>
 <main>
 
   <!-- ログイン -->
   <section id="login" class="card">
     <h2>ログイン</h2>
-    <p class="note">ゆいたすから届いたログインIDとパスワードを入力してください。</p>
+    <p class="note">Yui+から届いたログインIDとパスワードを入力してください。</p>
     <label class="f" for="lid">ログインID</label>
     <input type="text" id="lid" autocomplete="username" autocapitalize="off">
     <label class="f" for="lpw">パスワード</label>
@@ -82,7 +84,7 @@
   <section id="form" class="hidden">
     <div class="card">
       <h2 id="org"></h2>
-      <label class="f" for="ev">実施したイベント</label>
+      <label class="f" for="ev">実施イベント</label>
       <select id="ev" onchange="changeEvent()"></select>
     </div>
 
@@ -114,9 +116,9 @@
       <div id="children"></div>
     </div>
 
-    <button id="btnSend" onclick="send()">ゆいたすに報告する</button>
+    <button id="btnSend" onclick="send()">Yui+に報告する</button>
     <div id="formErr" class="err"></div>
-    <p class="note">送った報告は、ゆいたすが確認してからポイントになります。</p>
+    <p class="note">送った報告は、Yui+が確認してからポイントになります。</p>
   </section>
 
   <!-- 送信完了 -->
@@ -163,7 +165,7 @@
 
   function handleErr(e, where) {
     const m = e.message || String(e);
-    if (m.indexOf('有効期限') >= 0) { token = ''; stopScan(); show('login'); $('loginErr').textContent = m; return; }
+    if (m.indexOf('有効期限') >= 0) { token = ''; $('hdOrg').textContent = ''; stopScan(); show('login'); $('loginErr').textContent = m; return; }
     $(where || 'formErr').textContent = m;
   }
 
@@ -177,6 +179,7 @@
       events = res.events;
       criteria = res.criteria || [];
       $('org').textContent = res.orgName + ' さん';
+      $('hdOrg').textContent = res.orgName;
       $('lpw').value = '';
       fillEvents();
       show('form');
@@ -192,13 +195,13 @@
     sel.innerHTML = '';
     if (events.length === 0) {
       const o = document.createElement('option');
-      o.value = ''; o.textContent = '報告できるイベントがありません(ゆいたすに連絡してください)';
+      o.value = ''; o.textContent = '報告できるイベントがありません(Yui+に連絡してください)';
       sel.appendChild(o);
       return;
     }
     events.forEach(ev => {
       const o = document.createElement('option');
-      o.value = ev.id; o.textContent = (ev.period || ev.date) + ' ' + ev.name + (ev.place ? '(' + ev.place + ')' : '');
+      o.value = ev.id; o.textContent = (ev.days || String(ev.date || '').replace(/\/0/g, '/')) + ' ' + ev.name;
       sel.appendChild(o);
     });
   }
