@@ -84,13 +84,16 @@
   .ytag { display: inline-block; background: #f6c945; color: #fff; font-weight: bold; font-size: 11px; border-radius: 6px; padding: 2px 7px; margin: 5px 4px 0 0; }
   .stars { color: #f6b93b; font-size: 17px; letter-spacing: 1px; margin-top: 6px; }
   .stars small { color: #999; font-size: 12px; letter-spacing: 0; margin-left: 4px; }
-  .hc-pt { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
-  .hc-pt img { width: 30px; height: 30px; object-fit: contain; }
-  .hc-pt b { font-size: 30px; color: #3a3a3a; line-height: 1; }
-  .hc-pt span { font-size: 13px; color: #558b2f; font-weight: bold; }
+  .hc-pt { display: flex; align-items: flex-end; gap: 5px; margin-top: 6px; color: #558b2f; font-weight: bold; }
+  .hc-pt img { width: 26px; height: 26px; object-fit: contain; }
+  .hc-pt b { font-size: 24px; line-height: 1; }
+  .hc-pt span { font-size: 13px; line-height: 1.2; }
   .hc-kind { font-size: 11px; color: #888; margin-top: 2px; }
-  .hc-comment { border-top: 1px solid #eee; margin-top: 12px; padding-top: 10px; font-size: 14px; line-height: 1.7; white-space: pre-wrap; }
-  .hc-foot { font-size: 12px; color: #888; margin-top: 8px; display: flex; justify-content: space-between; gap: 8px; }
+  .hc-info { border-top: 1px solid #eee; margin-top: 12px; padding-top: 8px; font-size: 13px; color: #555; }
+  .hc-info .ytag { margin-top: 0; margin-bottom: 4px; }
+  .hc-line { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+  .hc-line svg { width: 16px; height: 16px; flex: none; fill: #f0b429; }
+  .hc-comment { background: #e4f0d4; border-radius: 12px; padding: 10px 12px; margin-top: 10px; font-size: 14px; line-height: 1.7; white-space: pre-wrap; }
   details.rates { font-size: 12px; color: #666; margin-top: 8px; }
   details.rates summary { cursor: pointer; color: #558b2f; }
   details.rates div { display: flex; justify-content: space-between; padding: 2px 0; }
@@ -352,6 +355,15 @@
     i.onerror = () => { i.onerror = null; i.src = DEFAULT_IMAGE; i.classList.add('def'); };
     return i;
   }
+  const ICON_CAL = '<svg viewBox="0 0 24 24"><path d="M7 2h2v2h6V2h2v2h3a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3V2zm12 8H5v9h14v-9z"/></svg>';
+  const ICON_PERSON = '<svg viewBox="0 0 24 24"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-4.4 0-8 2.2-8 5v3h16v-3c0-2.8-3.6-5-8-5z"/></svg>';
+  function infoLine(icon, text) {
+    const d = el('div', 'hc-line');
+    d.innerHTML = icon;              // アイコンは決まった中身だけ
+    d.appendChild(el('span', '', text));
+    return d;
+  }
+
   function historyCard(x) {
     const card = el('div', 'hc');
     card.appendChild(el('div', 'ribbon', x.category || 'イベント'));
@@ -359,11 +371,6 @@
     top.appendChild(thumb(x.image, 'hc-img'));
     const main = el('div', 'hc-main');
     main.appendChild(el('div', 'hc-title', x.event));
-    if (x.themes && x.themes.length) {
-      const t = el('div');
-      x.themes.forEach(th => t.appendChild(el('span', 'ytag', th)));
-      main.appendChild(t);
-    }
     const rs = x.ratings || [];
     if (rs.length) {
       const avg = rs.reduce((a, r) => a + r.value, 0) / rs.length;
@@ -373,22 +380,30 @@
     }
     const pt = el('div', 'hc-pt');
     const ico = el('img'); ico.src = DEFAULT_IMAGE; ico.alt = '';
-    pt.appendChild(ico); pt.appendChild(el('b', '', '+' + x.point)); pt.appendChild(el('span', '', 'うだまる'));
+    pt.appendChild(ico); pt.appendChild(el('b', '', '+' + x.point)); pt.appendChild(el('span', '', 'うだまるpt'));
     main.appendChild(pt);
     if (x.categories) main.appendChild(el('div', 'hc-kind', x.categories));
     top.appendChild(main);
     card.appendChild(top);
-    if (x.comment) card.appendChild(el('div', 'hc-comment', x.comment));
+
+    // 活動テーマ・日にち・団体名
+    const info = el('div', 'hc-info');
+    if (x.themes && x.themes.length) {
+      const t = el('div');
+      x.themes.forEach(th => t.appendChild(el('span', 'ytag', th)));
+      info.appendChild(t);
+    }
+    if (x.date) info.appendChild(infoLine(ICON_CAL, x.date));
+    if (x.partner) info.appendChild(infoLine(ICON_PERSON, x.partner));
+    card.appendChild(info);
+
     if (rs.length) {
       const dt = el('details', 'rates');
       dt.appendChild(el('summary', '', '評価のくわしい内容'));
       rs.forEach(r => { const row = el('div'); row.appendChild(el('span', '', r.name)); row.appendChild(el('b', '', starText(r.value))); dt.appendChild(row); });
       card.appendChild(dt);
     }
-    const foot = el('div', 'hc-foot');
-    foot.appendChild(el('span', '', x.date || ''));
-    foot.appendChild(el('span', '', x.partner ? x.partner : ''));
-    card.appendChild(foot);
+    if (x.comment) card.appendChild(el('div', 'hc-comment', x.comment));
     return card;
   }
 
