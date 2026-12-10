@@ -14,6 +14,7 @@
   .card { background: #fff; border-radius: 18px; padding: 18px; margin-bottom: 14px; box-shadow: 0 2px 6px rgba(0,0,0,.06); }
   .center { text-align: center; }
   .hidden { display: none !important; }
+  .updating { text-align: center; font-size: 12px; color: #7cb342; margin-bottom: 8px; }
   .msg { color: #888; text-align: center; padding: 40px 0; }
   .err { color: #c0392b; font-size: 14px; margin-top: 8px; white-space: pre-wrap; }
 
@@ -76,6 +77,7 @@
 
   <!-- マイページ -->
   <section id="page" class="hidden">
+    <div id="updating" class="updating hidden">最新の情報に更新中…</div>
     <div id="tabs" class="tabs"></div>
 
     <div class="card center">
@@ -157,19 +159,42 @@
     }
   }
 
+  // 前回の表示を、この端末の中だけに保存しておく(次に開いたとき、すぐ見せるため)
+  const CACHE_KEY = 'udamaru_home_v1';
+  function saveCache(data) { try { localStorage.setItem(CACHE_KEY, JSON.stringify(data)); } catch (e) {} }
+  function loadCache() { try { return JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); } catch (e) { return null; } }
+
   async function start() {
     try {
       await liff.init({ liffId: LIFF_ID });
       if (!liff.isLoggedIn()) { liff.login(); return; }
-      const data = await api({ action: 'list' });
-      children = data.children;
+
+      // 1. 前回の表示があれば、すぐに出す
+      const cached = loadCache();
+      if (cached && cached.detail && cached.children && cached.children.length) {
+        children = cached.children;
+        $('loading').classList.add('hidden');
+        renderDetail(cached.detail);
+        $('updating').classList.remove('hidden');
+      }
+
+      // 2. 最新の内容を1回の問い合わせでまとめて取ってきて、差し替える
+      const data = await api({ action: 'home', childId: cached && cached.detail ? cached.detail.id : '' });
       $('loading').classList.add('hidden');
-      if (children.length === 0) { showLink(); return; }
-      renderTabs();
-      await openChild(children[0].id);
+      $('updating').classList.add('hidden');
+      children = data.children;
+      if (children.length === 0) { saveCache(null); showLink(); return; }
+      renderDetail(data.detail);
+      saveCache({ children: children, detail: data.detail });
     } catch (e) {
       $('loading').classList.add('hidden');
-      $('fatal').textContent = '開けませんでした。\n' + e.message;
+      $('updating').classList.add('hidden');
+      if (!$('page').classList.contains('hidden')) {
+        $('updating').textContent = '最新の情報を読み込めませんでした。開き直してください。';
+        $('updating').classList.remove('hidden');
+      } else {
+        $('fatal').textContent = '開けませんでした。\n' + e.message;
+      }
     }
   }
 
@@ -189,7 +214,19 @@
   async function openChild(id) {
     currentId = id;
     renderTabs();
-    const d = await api({ action: 'detail', childId: id });
+    $('updating').classList.remove('hidden');
+    try {
+      const d = await api({ action: 'detail', childId: id });
+      renderDetail(d);
+      saveCache({ children: children, detail: d });
+    } finally {
+      $('updating').classList.add('hidden');
+    }
+  }
+
+  function renderDetail(d) {
+    currentId = d.id;
+    renderTabs();
     $('line').textContent = d.rank.line;
     $('chara').src = d.rank.image || DEFAULT_IMAGE;
     $('rank').textContent = d.rank.name + '|' + d.rank.title;
