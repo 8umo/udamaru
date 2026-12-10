@@ -14,6 +14,26 @@
   .card { background: #fff; border-radius: 18px; padding: 18px; margin-bottom: 14px; box-shadow: 0 2px 6px rgba(0,0,0,.06); }
   .center { text-align: center; }
   .hidden { display: none !important; }
+  /* 画面の切り替え */
+  .nav { display: flex; gap: 8px; margin-bottom: 12px; }
+  .nav button { flex: 1; margin: 0; padding: 10px; border-radius: 12px; border: 2px solid #7cb342; background: #fff; color: #558b2f; font-size: 15px; font-weight: bold; }
+  .nav button.on { background: #7cb342; color: #fff; }
+
+  /* イベント */
+  .ev { cursor: pointer; }
+  .ev-name { font-size: 16px; font-weight: bold; margin: 4px 0; }
+  .ev-meta { font-size: 13px; color: #666; line-height: 1.6; }
+  .tag { display: inline-block; font-size: 11px; border-radius: 10px; padding: 2px 8px; margin-right: 4px; background: #eef5e4; color: #558b2f; }
+  .tag.full { background: #f3e1df; color: #8a2c22; }
+  .tag.mine { background: #7cb342; color: #fff; }
+  .ev-desc { white-space: pre-wrap; font-size: 15px; line-height: 1.7; margin: 10px 0; }
+  .ev-row { display: flex; font-size: 14px; padding: 6px 0; border-top: 1px solid #eef2e6; }
+  .ev-row b { width: 80px; flex: none; color: #777; font-weight: normal; }
+  .ev-row a { color: #558b2f; }
+  .back { background: none; border: none; color: #558b2f; font-size: 14px; padding: 0; margin: 0 0 8px; width: auto; }
+  .apps a { display: block; padding: 8px 0; border-top: 1px solid #eef2e6; color: #3a3a3a; text-decoration: none; font-size: 14px; }
+  .apps a:first-child { border-top: none; }
+
   .updating { text-align: center; font-size: 12px; color: #7cb342; margin-bottom: 8px; }
   .msg { color: #888; text-align: center; padding: 40px 0; }
   .err { color: #c0392b; font-size: 14px; margin-top: 8px; white-space: pre-wrap; }
@@ -76,6 +96,11 @@
   <div id="fatal" class="err center"></div>
 
   <!-- マイページ -->
+  <div id="nav" class="nav hidden">
+    <button id="navMy" class="on" onclick="showMy()">マイページ</button>
+    <button id="navEv" onclick="showEvents()">イベントをさがす</button>
+  </div>
+
   <section id="page" class="hidden">
     <div id="updating" class="updating hidden">最新の情報に更新中…</div>
     <div id="tabs" class="tabs"></div>
@@ -92,12 +117,38 @@
       <button class="main hidden" id="print" onclick="printReport()">活動報告書を印刷する</button>
     </div>
 
+    <div class="card" id="appsCard">
+      <h2>応募しているイベント</h2>
+      <div id="apps" class="apps"></div>
+    </div>
+
     <div class="card">
       <h2>これまでの活動</h2>
       <div id="history"></div>
     </div>
 
     <button class="sub" onclick="showLink()">子どもを追加する・引き継ぐ</button>
+  </section>
+
+  <!-- イベントをさがす -->
+  <section id="events" class="hidden">
+    <p class="note" id="evFor"></p>
+    <div id="evList"></div>
+  </section>
+
+  <!-- イベントの詳しい内容 -->
+  <section id="evDetail" class="hidden">
+    <button class="back" onclick="showEvents()">‹ イベントの一覧にもどる</button>
+    <div class="card">
+      <div id="dTags"></div>
+      <div class="ev-name" id="dName"></div>
+      <div class="ev-desc" id="dDesc"></div>
+      <div id="dRows"></div>
+      <div id="dState" class="note" style="margin-top:10px"></div>
+      <button class="main" id="dApply" onclick="applyEvent()">応募する</button>
+      <button class="sub hidden" id="dCancel" onclick="cancelEvent()">応募を取り消す</button>
+      <div id="dErr" class="err"></div>
+    </div>
   </section>
 
   <!-- 登録・引き継ぎ -->
@@ -277,18 +328,146 @@
       h.appendChild(div);
     });
 
-    $('link').classList.add('hidden');
-    $('page').classList.remove('hidden');
+    renderApps(d.applications || []);
+    if ($('page').classList.contains('hidden') && $('events').classList.contains('hidden') && $('evDetail').classList.contains('hidden')) view('page');
+    else if (!$('link').classList.contains('hidden')) view('page');
+    else $('nav').classList.remove('hidden');
+  }
+
+  // ===== 画面の切り替え =====
+  const VIEWS = ['page', 'events', 'evDetail', 'link'];
+  function view(id) {
+    VIEWS.forEach(v => $(v).classList.toggle('hidden', v !== id));
+    $('nav').classList.toggle('hidden', id === 'link' || children.length === 0);
+    $('navMy').classList.toggle('on', id === 'page');
+    $('navEv').classList.toggle('on', id === 'events' || id === 'evDetail');
+    window.scrollTo(0, 0);
+  }
+  function showMy() { view('page'); }
+
+  function childName() { const c = children.find(x => x.id === currentId); return c ? c.name : ''; }
+
+  async function showEvents() {
+    view('events');
+    $('evFor').textContent = childName() + ' さんが参加できるイベントです。';
+    const list = $('evList');
+    list.innerHTML = '<p class="msg">読み込み中…</p>';
+    try {
+      const d = await api({ action: 'events', childId: currentId });
+      list.innerHTML = '';
+      if (d.events.length === 0) { list.innerHTML = '<p class="msg">いま募集中のイベントはありません。</p>'; return; }
+      d.events.forEach(e => {
+        const c = document.createElement('div'); c.className = 'card ev';
+        c.onclick = () => openEvent(e.id);
+        c.appendChild(tags(e));
+        const n = document.createElement('div'); n.className = 'ev-name'; n.textContent = e.name; c.appendChild(n);
+        const m = document.createElement('div'); m.className = 'ev-meta';
+        m.textContent = e.period + (e.place ? '\n' + e.place : '') + '\n費用:' + e.fee;
+        m.style.whiteSpace = 'pre-wrap';
+        c.appendChild(m);
+        list.appendChild(c);
+      });
+    } catch (e) { list.innerHTML = ''; const p = document.createElement('p'); p.className = 'err'; p.textContent = e.message; list.appendChild(p); }
+  }
+
+  function tags(e) {
+    const t = document.createElement('div');
+    const add = (text, cls) => { const s = document.createElement('span'); s.className = 'tag ' + (cls || ''); s.textContent = text; t.appendChild(s); };
+    if (e.mine) add('応募済み', 'mine');
+    if (e.theme) add(e.theme);
+    if (e.remaining === 0 && !e.mine) add('定員に達しました', 'full');
+    else if (e.remaining !== null) add('残り ' + e.remaining + '人');
+    return t;
+  }
+
+  let detailId = '';
+  async function openEvent(id) {
+    detailId = id;
+    view('evDetail');
+    $('dName').textContent = '読み込み中…'; $('dDesc').textContent = ''; $('dRows').innerHTML = ''; $('dTags').innerHTML = '';
+    $('dErr').textContent = ''; $('dState').textContent = '';
+    $('dApply').classList.add('hidden'); $('dCancel').classList.add('hidden');
+    try { renderEvent(await api({ action: 'event', childId: currentId, eventId: id })); }
+    catch (e) { $('dErr').textContent = e.message; }
+  }
+
+  function renderEvent(d) {
+    $('dTags').innerHTML = ''; $('dTags').appendChild(tags(d));
+    $('dName').textContent = d.name;
+    $('dDesc').textContent = d.desc;
+    const rows = $('dRows'); rows.innerHTML = '';
+    const row = (label, value, link) => {
+      if (!value) return;
+      const r = document.createElement('div'); r.className = 'ev-row';
+      const b = document.createElement('b'); b.textContent = label; r.appendChild(b);
+      if (link) { const a = document.createElement('a'); a.href = link; a.target = '_blank'; a.textContent = value; r.appendChild(a); }
+      else { const v = document.createElement('span'); v.textContent = value; r.appendChild(v); }
+      rows.appendChild(r);
+    };
+    row('日時', d.period);
+    row('場所', d.place);
+    row('住所', d.address, d.address ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(d.address) : '');
+    row('費用', d.fee);
+    row('募集人数', d.capacity === null ? '制限なし' : d.capacity + '人(応募 ' + d.applied + '人)');
+    row('主催', d.partner);
+
+    const name = childName();
+    if (d.mine) {
+      $('dState').textContent = name + ' さんは応募済みです。当日は会員証を見せてね!';
+      $('dApply').classList.add('hidden');
+      $('dCancel').classList.toggle('hidden', d.started);
+    } else if (!d.open) {
+      $('dState').textContent = 'このイベントは今は応募できません。';
+      $('dApply').classList.add('hidden'); $('dCancel').classList.add('hidden');
+    } else if (d.remaining === 0) {
+      $('dState').textContent = '定員に達したため、締め切りました。';
+      $('dApply').classList.add('hidden'); $('dCancel').classList.add('hidden');
+    } else {
+      $('dState').textContent = '';
+      $('dApply').textContent = name + ' さんとして応募する';
+      $('dApply').classList.remove('hidden'); $('dCancel').classList.add('hidden');
+    }
+  }
+
+  async function applyEvent() {
+    if (!confirm(childName() + ' さんとして、このイベントに応募します。よろしいですか?')) return;
+    $('dApply').disabled = true; $('dErr').textContent = '';
+    try { renderEvent(await api({ action: 'apply', childId: currentId, eventId: detailId })); refreshApps(); }
+    catch (e) { $('dErr').textContent = e.message; }
+    $('dApply').disabled = false;
+  }
+
+  async function cancelEvent() {
+    if (!confirm('応募を取り消します。よろしいですか?')) return;
+    $('dCancel').disabled = true; $('dErr').textContent = '';
+    try { renderEvent(await api({ action: 'cancel', childId: currentId, eventId: detailId })); refreshApps(); }
+    catch (e) { $('dErr').textContent = e.message; }
+    $('dCancel').disabled = false;
+  }
+
+  // マイページの「応募しているイベント」を最新にする
+  async function refreshApps() {
+    try { const d = await api({ action: 'detail', childId: currentId }); renderApps(d.applications || []); saveCache({ children: children, detail: d }); } catch (e) {}
+  }
+
+  function renderApps(list) {
+    $('appsCard').classList.toggle('hidden', list.length === 0);
+    const box = $('apps'); box.innerHTML = '';
+    list.forEach(a => {
+      const l = document.createElement('a'); l.href = '#';
+      l.textContent = a.period + ' ' + a.name;
+      l.onclick = (ev) => { ev.preventDefault(); openEvent(a.id); };
+      box.appendChild(l);
+    });
   }
 
   function showLink() {
-    $('page').classList.add('hidden');
-    $('link').classList.remove('hidden');
+    view('link');
     $('btnBack').classList.toggle('hidden', children.length === 0);
     $('linkErr').textContent = '';
   }
 
-  function backToPage() { $('link').classList.add('hidden'); $('page').classList.remove('hidden'); }
+  function backToPage() { view('page'); }
 
   async function link() {
     $('linkErr').textContent = '';

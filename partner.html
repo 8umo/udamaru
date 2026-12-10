@@ -87,6 +87,12 @@
     </div>
 
     <div class="card">
+      <h2>応募者</h2>
+      <div class="note" id="appCount"></div>
+      <div id="apps" class="att"></div>
+    </div>
+
+    <div class="card">
       <h2>① 出欠をとる</h2>
       <p class="note">子どものLINEのマイページにある「会員証」のQRを、1人ずつ読み取ってください。</p>
       <button id="btnScan" onclick="startScan()">カメラで会員証を読む</button>
@@ -209,6 +215,7 @@
     try {
       const res = await api({ action: 'attendees', eventId: eventId });
       renderAttendees(res.attendees);
+      renderApplicants(res.applicants || [], res.capacity, res.attendees);
       res.attendees.filter(a => !a.reported).forEach(a => addChild(a));
     } catch (e) { handleErr(e); }
   }
@@ -221,6 +228,21 @@
       const s = document.createElement('span');
       s.textContent = a.name + (a.reported ? '(報告済み)' : '');
       if (a.reported) s.className = 'done';
+      box.appendChild(s);
+    });
+  }
+
+  function renderApplicants(list, cap, attendees) {
+    const here = {};
+    (attendees || []).forEach(a => { here[a.id] = true; });
+    $('appCount').textContent = '応募 ' + list.length + '人' + (cap ? '(定員 ' + cap + '人)' : '') +
+      (list.length ? ' ・ 受付済みの人は色がうすくなります' : '');
+    const box = $('apps');
+    box.innerHTML = '';
+    list.forEach(a => {
+      const s = document.createElement('span');
+      s.textContent = a.name + '(' + a.grade + ')';
+      if (here[a.id]) s.className = 'done';
       box.appendChild(s);
     });
   }
@@ -268,6 +290,7 @@
       addChild(res.child);
       const list = await api({ action: 'attendees', eventId: $('ev').value });
       renderAttendees(list.attendees);
+      renderApplicants(list.applicants || [], list.capacity, list.attendees);
     } catch (e) {
       if ((e.message || '').indexOf('有効期限') >= 0) { handleErr(e); }
       else toast(e.message, 'ng');
