@@ -34,7 +34,9 @@
   .back { background: none; border: none; color: #558b2f; font-size: 14px; padding: 0; margin: 0 0 8px; width: auto; }
   .apps a { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid #eef2e6; color: #3a3a3a; text-decoration: none; font-size: 14px; }
   .apps img { width: 34px; height: 34px; object-fit: contain; flex: none; }
-  .apps .ad { font-size: 12px; color: #888; }
+  .apps a { display: block; }
+  .apps .ad { font-size: 12px; color: #888; padding-left: 44px; }
+  .apps .arow { display: flex; align-items: center; gap: 10px; }
   .apps .an { font-weight: bold; }
   .apps a:first-child { border-top: none; }
 
@@ -364,9 +366,21 @@
     return d;
   }
 
+  // カテゴリーごとのリボンの色(シートで新しく足したカテゴリーにも、自動で色が付く)
+  const CAT_COLORS = { 'イベント': '#6aab3c', 'ボランティア': '#e8862a', '体験・学び': '#3b8fd6', '地域行事': '#d9578a', '清掃・美化': '#1fa39a' };
+  const CAT_EXTRA = ['#8e6cc9', '#c9772f', '#4f6fd6', '#b5487a', '#5b9a2f', '#cf5b3e', '#2f86a6'];
+  function catColor(name) {
+    if (CAT_COLORS[name]) return CAT_COLORS[name];
+    let h = 0;
+    for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+    return CAT_EXTRA[h % CAT_EXTRA.length];
+  }
+
   function historyCard(x) {
     const card = el('div', 'hc');
-    card.appendChild(el('div', 'ribbon', x.category || 'イベント'));
+    const rb = el('div', 'ribbon', x.category || 'イベント');
+    rb.style.background = catColor(x.category || 'イベント');
+    card.appendChild(rb);
     const top = el('div', 'hc-top');
     top.appendChild(thumb(x.image, 'hc-img'));
     const main = el('div', 'hc-main');
@@ -451,7 +465,7 @@
     const t = document.createElement('div');
     const add = (text, cls) => { const s = document.createElement('span'); s.className = 'tag ' + (cls || ''); s.textContent = text; t.appendChild(s); };
     if (e.mine) add('応募済み', 'mine');
-    if (e.category) add(e.category, 'cat');
+    if (e.category) { add(e.category, 'cat'); t.lastChild.style.background = catColor(e.category); }
     (e.themes || (e.theme ? [e.theme] : [])).forEach(th => add(th));
     if (e.remaining === 0 && !e.mine) add('定員に達しました', 'full');
     else if (e.remaining !== null) add('残り ' + e.remaining + '人');
@@ -537,10 +551,10 @@
     list.forEach(a => {
       const l = document.createElement('a'); l.href = '#';
       const ico = el('img'); ico.src = 'img/wakaba.png'; ico.alt = '';
-      const tx = el('div');
-      tx.appendChild(el('div', 'ad', a.days || a.period));
-      tx.appendChild(el('div', 'an', a.name));
-      l.appendChild(ico); l.appendChild(tx);
+      l.appendChild(el('div', 'ad', a.days || a.period));
+      const row = el('div', 'arow');            // アイコンはイベント名の高さの真ん中に
+      row.appendChild(ico); row.appendChild(el('div', 'an', a.name));
+      l.appendChild(row);
       l.onclick = (ev) => { ev.preventDefault(); openEvent(a.id); };
       box.appendChild(l);
     });
