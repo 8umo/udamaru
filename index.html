@@ -116,6 +116,7 @@
   button.main { width: 100%; font-size: 16px; padding: 12px; border: none; border-radius: 12px; background: #7cb342; color: #fff; margin-top: 14px; }
   button.sub { width: 100%; font-size: 14px; padding: 10px; border: none; border-radius: 12px; background: #e8f0dc; color: #3a3a3a; margin-top: 8px; }
   button:disabled { opacity: .5; }
+  button.sub.unlink { background: none; color: #999; font-size: 12px; text-decoration: underline; margin-bottom: 20px; }
   .note { font-size: 13px; color: #777; }
 
   /* 会員証 */
@@ -164,6 +165,7 @@
     <div id="history"></div>
 
     <button class="sub" onclick="showLink()">子どもを追加する・引き継ぐ</button>
+    <button class="sub unlink" onclick="unlinkChild()">この子をこのLINEから外す</button>
   </section>
 
   <!-- イベントをさがす -->
@@ -558,6 +560,25 @@
       l.onclick = (ev) => { ev.preventDefault(); openEvent(a.id); };
       box.appendChild(l);
     });
+  }
+
+  // この子を、このLINEのマイページから外す(記録は消えない)
+  async function unlinkChild() {
+    const name = childName();
+    if (!confirm(name + ' さんを、このLINEのマイページから外します。\n\n・ポイントや活動の記録は消えません\n・もう一度見るときは、うだまるIDと引き継ぎコードで登録し直してください\n\nよろしいですか?')) return;
+    $('updating').textContent = '外しています…';
+    $('updating').classList.remove('hidden');
+    try {
+      const data = await api({ action: 'unlink', childId: currentId });
+      children = data.children;
+      if (children.length === 0) { saveCache(null); showLink(); return; }
+      await openChild(children[0].id);
+    } catch (e) {
+      alert(e.message);
+    } finally {
+      $('updating').textContent = '最新の情報に更新中…';
+      $('updating').classList.add('hidden');
+    }
   }
 
   function showLink() {
