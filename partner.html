@@ -192,7 +192,7 @@
     }
     events.forEach(ev => {
       const o = document.createElement('option');
-      o.value = ev.id; o.textContent = ev.date + ' ' + ev.name;
+      o.value = ev.id; o.textContent = (ev.period || ev.date) + ' ' + ev.name + (ev.place ? '(' + ev.place + ')' : '');
       sel.appendChild(o);
     });
   }
@@ -214,7 +214,7 @@
   }
 
   function renderAttendees(list) {
-    $('attCount').textContent = '出席 ' + list.length + '人';
+    $('attCount').textContent = '現在の受付済人数 ' + list.length + '人';
     const box = $('att');
     box.innerHTML = '';
     list.forEach(a => {
