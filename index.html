@@ -26,12 +26,16 @@
   .tag { display: inline-block; font-size: 11px; border-radius: 10px; padding: 2px 8px; margin-right: 4px; background: #eef5e4; color: #558b2f; }
   .tag.full { background: #f3e1df; color: #8a2c22; }
   .tag.mine { background: #7cb342; color: #fff; }
+  .tag.cat { background: #6aab3c; color: #fff; }
   .ev-desc { white-space: pre-wrap; font-size: 15px; line-height: 1.7; margin: 10px 0; }
   .ev-row { display: flex; font-size: 14px; padding: 6px 0; border-top: 1px solid #eef2e6; }
   .ev-row b { width: 80px; flex: none; color: #777; font-weight: normal; }
   .ev-row a { color: #558b2f; }
   .back { background: none; border: none; color: #558b2f; font-size: 14px; padding: 0; margin: 0 0 8px; width: auto; }
-  .apps a { display: block; padding: 8px 0; border-top: 1px solid #eef2e6; color: #3a3a3a; text-decoration: none; font-size: 14px; }
+  .apps a { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid #eef2e6; color: #3a3a3a; text-decoration: none; font-size: 14px; }
+  .apps img { width: 34px; height: 34px; object-fit: contain; flex: none; }
+  .apps .ad { font-size: 12px; color: #888; }
+  .apps .an { font-weight: bold; }
   .apps a:first-child { border-top: none; }
 
   .updating { text-align: center; font-size: 12px; color: #7cb342; margin-bottom: 8px; }
@@ -67,6 +71,36 @@
   .h-rates b { color: #f6b93b; letter-spacing: 1px; }
   .h-by { font-size: 12px; color: #888; margin-top: 4px; text-align: right; }
 
+  /* これまでの活動(1件ずつのカード) */
+  h2.sec { font-size: 16px; margin: 22px 4px 4px; }
+  .hc { position: relative; background: #fff; border-radius: 16px; padding: 26px 14px 14px; margin: 22px 0 14px; box-shadow: 0 2px 6px rgba(0,0,0,.06); }
+  .ribbon { position: absolute; top: -12px; left: -6px; background: #6aab3c; color: #fff; font-weight: bold; font-size: 14px; padding: 5px 22px 5px 12px; letter-spacing: .05em;
+            clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%); box-shadow: 0 2px 3px rgba(0,0,0,.15); }
+  .hc-top { display: flex; gap: 12px; }
+  .hc-img { width: 96px; height: 96px; border-radius: 12px; background: #f2f2f2; object-fit: cover; flex: none; }
+  .hc-img.def { object-fit: contain; padding: 8px; }
+  .hc-main { flex: 1; min-width: 0; }
+  .hc-title { font-size: 17px; font-weight: bold; line-height: 1.35; }
+  .ytag { display: inline-block; background: #f6c945; color: #fff; font-weight: bold; font-size: 11px; border-radius: 6px; padding: 2px 7px; margin: 5px 4px 0 0; }
+  .stars { color: #f6b93b; font-size: 17px; letter-spacing: 1px; margin-top: 6px; }
+  .stars small { color: #999; font-size: 12px; letter-spacing: 0; margin-left: 4px; }
+  .hc-pt { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+  .hc-pt img { width: 30px; height: 30px; object-fit: contain; }
+  .hc-pt b { font-size: 30px; color: #3a3a3a; line-height: 1; }
+  .hc-pt span { font-size: 13px; color: #558b2f; font-weight: bold; }
+  .hc-kind { font-size: 11px; color: #888; margin-top: 2px; }
+  .hc-comment { border-top: 1px solid #eee; margin-top: 12px; padding-top: 10px; font-size: 14px; line-height: 1.7; white-space: pre-wrap; }
+  .hc-foot { font-size: 12px; color: #888; margin-top: 8px; display: flex; justify-content: space-between; gap: 8px; }
+  details.rates { font-size: 12px; color: #666; margin-top: 8px; }
+  details.rates summary { cursor: pointer; color: #558b2f; }
+  details.rates div { display: flex; justify-content: space-between; padding: 2px 0; }
+  details.rates b { color: #f6b93b; font-weight: normal; letter-spacing: 1px; }
+  /* イベントのアイキャッチ */
+  .ev-img { width: 100%; max-height: 220px; object-fit: cover; border-radius: 12px; margin-bottom: 8px; background: #f2f2f2; }
+  .ev-row2 { display: flex; gap: 12px; }
+  .ev-thumb { width: 72px; height: 72px; border-radius: 10px; object-fit: cover; background: #f2f2f2; flex: none; }
+  .ev-thumb.def { object-fit: contain; padding: 6px; }
+
   /* 登録 */
   label.f { display: block; font-size: 14px; font-weight: bold; margin: 12px 0 4px; }
   input[type=text] { width: 100%; font-size: 16px; padding: 10px; border: 1px solid #cfd8c4; border-radius: 10px; text-transform: uppercase; }
@@ -90,7 +124,7 @@
 </style>
 </head>
 <body>
-<header>うだまる マイページ</header>
+<header id="hdr">うだまる マイページ</header>
 <main>
   <div id="loading" class="msg">読み込み中…</div>
   <div id="fatal" class="err center"></div>
@@ -109,7 +143,6 @@
       <div class="bubble" id="line"></div><br>
       <img id="chara" class="chara" src="img/udamaru.png" alt="うだまる">
       <div><span class="rank" id="rank"></span></div>
-      <div class="name" id="name"></div>
       <div class="pts"><span id="pts">0</span><small> うだまる</small></div>
       <div class="bar"><div id="bar" style="width:0%"></div></div>
       <div class="next" id="next"></div>
@@ -122,10 +155,8 @@
       <div id="apps" class="apps"></div>
     </div>
 
-    <div class="card">
-      <h2>これまでの活動</h2>
-      <div id="history"></div>
-    </div>
+    <h2 class="sec">これまでの活動</h2>
+    <div id="history"></div>
 
     <button class="sub" onclick="showLink()">子どもを追加する・引き継ぐ</button>
   </section>
@@ -140,6 +171,7 @@
   <section id="evDetail" class="hidden">
     <button class="back" onclick="showEvents()">‹ イベントの一覧にもどる</button>
     <div class="card">
+      <img id="dImg" class="ev-img hidden" alt="">
       <div id="dTags"></div>
       <div class="ev-name" id="dName"></div>
       <div class="ev-desc" id="dDesc"></div>
@@ -211,7 +243,7 @@
   }
 
   // 前回の表示を、この端末の中だけに保存しておく(次に開いたとき、すぐ見せるため)
-  const CACHE_KEY = 'udamaru_home_v1';
+  const CACHE_KEY = 'udamaru_home_v2';
   function saveCache(data) { try { localStorage.setItem(CACHE_KEY, JSON.stringify(data)); } catch (e) {} }
   function loadCache() { try { return JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); } catch (e) { return null; } }
 
@@ -281,7 +313,7 @@
     $('line').textContent = d.rank.line;
     $('chara').src = d.rank.image || DEFAULT_IMAGE;
     $('rank').textContent = d.rank.name + '|' + d.rank.title;
-    $('name').textContent = d.name + '(' + d.grade + ')';
+    $('hdr').textContent = d.name + ' さん(' + d.grade + ')';
     $('pts').textContent = d.points;
 
     if (d.next) {
@@ -303,35 +335,61 @@
       p.textContent = 'まだ記録がありません。地域の活動に参加して、うだまるを集めよう!';
       h.appendChild(p);
     }
-    d.history.forEach(x => {
-      const div = document.createElement('div'); div.className = 'h';
-      const top = document.createElement('div'); top.className = 'h-top';
-      const ev = document.createElement('span'); ev.textContent = x.event;
-      const pt = document.createElement('span'); pt.className = 'h-pt'; pt.textContent = '+' + x.point;
-      top.appendChild(ev); top.appendChild(pt);
-      const dt = document.createElement('div'); dt.className = 'h-date'; dt.textContent = x.date + (x.categories ? ' ・ ' + x.categories : '');
-      div.appendChild(top); div.appendChild(dt);
-      if (x.ratings && x.ratings.length) {
-        const rs = document.createElement('div'); rs.className = 'h-rates';
-        x.ratings.forEach(r => {
-          const s = document.createElement('span'); s.textContent = r.name + ' ';
-          const b = document.createElement('b'); b.textContent = '★'.repeat(r.value) + '☆'.repeat(5 - r.value);
-          s.appendChild(b); rs.appendChild(s);
-        });
-        div.appendChild(rs);
-      }
-      if (x.comment) {
-        const c = document.createElement('div'); c.className = 'h-comment'; c.textContent = x.comment;
-        const by = document.createElement('div'); by.className = 'h-by'; by.textContent = x.partner ? '― ' + x.partner : '';
-        div.appendChild(c); div.appendChild(by);
-      }
-      h.appendChild(div);
-    });
+    d.history.forEach(x => h.appendChild(historyCard(x)));
 
     renderApps(d.applications || []);
     if ($('page').classList.contains('hidden') && $('events').classList.contains('hidden') && $('evDetail').classList.contains('hidden')) view('page');
     else if (!$('link').classList.contains('hidden')) view('page');
     else $('nav').classList.remove('hidden');
+  }
+
+  // ===== これまでの活動:1件分のカード =====
+  function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+  function starText(v) { const n = Math.round(v); return '★'.repeat(n) + '☆'.repeat(5 - n); }
+  function thumb(src, cls) {
+    const i = el('img', cls + (src ? '' : ' def'));
+    i.src = src || DEFAULT_IMAGE; i.alt = ''; i.loading = 'lazy';
+    i.onerror = () => { i.onerror = null; i.src = DEFAULT_IMAGE; i.classList.add('def'); };
+    return i;
+  }
+  function historyCard(x) {
+    const card = el('div', 'hc');
+    card.appendChild(el('div', 'ribbon', x.category || 'イベント'));
+    const top = el('div', 'hc-top');
+    top.appendChild(thumb(x.image, 'hc-img'));
+    const main = el('div', 'hc-main');
+    main.appendChild(el('div', 'hc-title', x.event));
+    if (x.themes && x.themes.length) {
+      const t = el('div');
+      x.themes.forEach(th => t.appendChild(el('span', 'ytag', th)));
+      main.appendChild(t);
+    }
+    const rs = x.ratings || [];
+    if (rs.length) {
+      const avg = rs.reduce((a, r) => a + r.value, 0) / rs.length;
+      const st = el('div', 'stars', starText(avg));
+      st.appendChild(el('small', '', avg.toFixed(1)));
+      main.appendChild(st);
+    }
+    const pt = el('div', 'hc-pt');
+    const ico = el('img'); ico.src = DEFAULT_IMAGE; ico.alt = '';
+    pt.appendChild(ico); pt.appendChild(el('b', '', '+' + x.point)); pt.appendChild(el('span', '', 'うだまる'));
+    main.appendChild(pt);
+    if (x.categories) main.appendChild(el('div', 'hc-kind', x.categories));
+    top.appendChild(main);
+    card.appendChild(top);
+    if (x.comment) card.appendChild(el('div', 'hc-comment', x.comment));
+    if (rs.length) {
+      const dt = el('details', 'rates');
+      dt.appendChild(el('summary', '', '評価のくわしい内容'));
+      rs.forEach(r => { const row = el('div'); row.appendChild(el('span', '', r.name)); row.appendChild(el('b', '', starText(r.value))); dt.appendChild(row); });
+      card.appendChild(dt);
+    }
+    const foot = el('div', 'hc-foot');
+    foot.appendChild(el('span', '', x.date || ''));
+    foot.appendChild(el('span', '', x.partner ? x.partner : ''));
+    card.appendChild(foot);
+    return card;
   }
 
   // ===== 画面の切り替え =====
@@ -360,11 +418,15 @@
         const c = document.createElement('div'); c.className = 'card ev';
         c.onclick = () => openEvent(e.id);
         c.appendChild(tags(e));
-        const n = document.createElement('div'); n.className = 'ev-name'; n.textContent = e.name; c.appendChild(n);
-        const m = document.createElement('div'); m.className = 'ev-meta';
-        m.textContent = e.period + (e.place ? '\n' + e.place : '') + '\n費用:' + e.fee;
+        const row = el('div', 'ev-row2');
+        row.appendChild(thumb(e.image, 'ev-thumb'));
+        const body = el('div');
+        body.appendChild(el('div', 'ev-name', e.name));
+        const m = el('div', 'ev-meta', e.period + (e.place ? '\n' + e.place : '') + '\n費用:' + e.fee);
         m.style.whiteSpace = 'pre-wrap';
-        c.appendChild(m);
+        body.appendChild(m);
+        row.appendChild(body);
+        c.appendChild(row);
         list.appendChild(c);
       });
     } catch (e) { list.innerHTML = ''; const p = document.createElement('p'); p.className = 'err'; p.textContent = e.message; list.appendChild(p); }
@@ -374,6 +436,7 @@
     const t = document.createElement('div');
     const add = (text, cls) => { const s = document.createElement('span'); s.className = 'tag ' + (cls || ''); s.textContent = text; t.appendChild(s); };
     if (e.mine) add('応募済み', 'mine');
+    if (e.category) add(e.category, 'cat');
     (e.themes || (e.theme ? [e.theme] : [])).forEach(th => add(th));
     if (e.remaining === 0 && !e.mine) add('定員に達しました', 'full');
     else if (e.remaining !== null) add('残り ' + e.remaining + '人');
@@ -384,6 +447,7 @@
   async function openEvent(id) {
     detailId = id;
     view('evDetail');
+    $('dImg').classList.add('hidden');
     $('dName').textContent = '読み込み中…'; $('dDesc').textContent = ''; $('dRows').innerHTML = ''; $('dTags').innerHTML = '';
     $('dErr').textContent = ''; $('dState').textContent = '';
     $('dApply').classList.add('hidden'); $('dCancel').classList.add('hidden');
@@ -393,6 +457,8 @@
 
   function renderEvent(d) {
     $('dTags').innerHTML = ''; $('dTags').appendChild(tags(d));
+    $('dImg').classList.toggle('hidden', !d.image);
+    if (d.image) { $('dImg').src = d.image; $('dImg').onerror = () => $('dImg').classList.add('hidden'); }
     $('dName').textContent = d.name;
     $('dDesc').textContent = d.desc;
     const rows = $('dRows'); rows.innerHTML = '';
@@ -455,7 +521,11 @@
     const box = $('apps'); box.innerHTML = '';
     list.forEach(a => {
       const l = document.createElement('a'); l.href = '#';
-      l.textContent = a.period + ' ' + a.name;
+      const ico = el('img'); ico.src = DEFAULT_IMAGE; ico.alt = '';
+      const tx = el('div');
+      tx.appendChild(el('div', 'ad', a.days || a.period));
+      tx.appendChild(el('div', 'an', a.name));
+      l.appendChild(ico); l.appendChild(tx);
       l.onclick = (ev) => { ev.preventDefault(); openEvent(a.id); };
       box.appendChild(l);
     });
