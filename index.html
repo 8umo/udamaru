@@ -536,7 +536,7 @@
     const box = $('apps'); box.innerHTML = '';
     list.forEach(a => {
       const l = document.createElement('a'); l.href = '#';
-      const ico = el('img'); ico.src = DEFAULT_IMAGE; ico.alt = '';
+      const ico = el('img'); ico.src = 'img/wakaba.png'; ico.alt = '';
       const tx = el('div');
       tx.appendChild(el('div', 'ad', a.days || a.period));
       tx.appendChild(el('div', 'an', a.name));
