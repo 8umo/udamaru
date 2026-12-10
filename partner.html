@@ -12,6 +12,8 @@
   header img { width: 46px; height: 46px; flex: none; }
   header small { display: block; font-weight: normal; font-size: 13px; margin-top: 2px; }
   header small:empty { display: none; }
+  header .ttl { flex: 1; min-width: 0; }
+  header button.logout { width: auto; flex: none; margin: 0; padding: 7px 10px; font-size: 12px; background: #fff; color: #0e6e6a; border: 1px solid #0e8c87; }
   main { padding: 16px; max-width: 560px; margin: 0 auto; }
   .card { background: #fff; border-radius: 14px; padding: 16px; margin-bottom: 14px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
   h2 { font-size: 16px; margin: 0 0 8px; }
@@ -65,7 +67,7 @@
 </style>
 </head>
 <body>
-<header><img src="img/yuitasu.png" alt="Yui+"><div>うだまる - 実施パートナー専用ページ<small id="hdOrg"></small></div></header>
+<header><img src="img/yuitasu.png" alt="Yui+"><div class="ttl">うだまる - 実施パートナー専用ページ<small id="hdOrg"></small></div><button id="btnLogout" class="logout hidden" onclick="logout()">ログアウト</button></header>
 <main>
 
   <!-- ログイン -->
@@ -116,16 +118,16 @@
       <div id="children"></div>
     </div>
 
-    <button id="btnSend" onclick="send()">Yui+に報告する</button>
+    <button id="btnSend" onclick="send()">Yui+に申請する</button>
     <div id="formErr" class="err"></div>
-    <p class="note">送った報告は、Yui+が確認してからポイントになります。</p>
+    <p class="note">送った申請は、Yui+が確認・承認してからポイントになります。</p>
   </section>
 
   <!-- 送信完了 -->
   <section id="thanks" class="card hidden">
-    <div class="done">報告を送りました。<br>ありがとうございました!</div>
+    <div class="done">申請を送りました。<br>ありがとうございました!</div>
     <p id="thanksMsg" class="note"></p>
-    <button onclick="again()">続けて報告する</button>
+    <button onclick="again()">続けて申請する</button>
   </section>
 
 </main>
@@ -165,7 +167,7 @@
 
   function handleErr(e, where) {
     const m = e.message || String(e);
-    if (m.indexOf('有効期限') >= 0) { token = ''; $('hdOrg').textContent = ''; stopScan(); show('login'); $('loginErr').textContent = m; return; }
+    if (m.indexOf('有効期限') >= 0) { resetSession_(); $('loginErr').textContent = m; return; }
     $(where || 'formErr').textContent = m;
   }
 
@@ -180,6 +182,7 @@
       criteria = res.criteria || [];
       $('org').textContent = res.orgName + ' さん';
       $('hdOrg').textContent = res.orgName;
+      $('btnLogout').classList.remove('hidden');
       $('lpw').value = '';
       fillEvents();
       show('form');
@@ -195,7 +198,7 @@
     sel.innerHTML = '';
     if (events.length === 0) {
       const o = document.createElement('option');
-      o.value = ''; o.textContent = '報告できるイベントがありません(Yui+に連絡してください)';
+      o.value = ''; o.textContent = '申請できるイベントがありません(Yui+に連絡してください)';
       sel.appendChild(o);
       return;
     }
@@ -229,7 +232,7 @@
     box.innerHTML = '';
     list.forEach(a => {
       const s = document.createElement('span');
-      s.textContent = a.name + (a.reported ? '(報告済み)' : '');
+      s.textContent = a.name + (a.reported ? '(申請済み)' : '');
       if (a.reported) s.className = 'done';
       box.appendChild(s);
     });
@@ -446,12 +449,29 @@
     try {
       await stopScan();
       const res = await api({ action: 'submit', eventId: eventId, items: items });
-      let msg = res.added + '人分の報告を受け付けました。';
-      if (res.skipped.length) msg += '\n(' + res.skipped.length + '人は、このイベントですでに報告済みのため登録しませんでした)';
+      let msg = res.added + '人分の申請を受け付けました。';
+      if (res.skipped.length) msg += '\n(' + res.skipped.length + '人は、このイベントですでに申請済みのため登録しませんでした)';
       $('thanksMsg').textContent = msg;
       show('thanks');
     } catch (e) { handleErr(e); }
     $('btnSend').disabled = false;
+  }
+
+  // ===== ログアウト =====
+  async function logout() {
+    if (!confirm('ログアウトしますか?\n(まだ送っていない入力は消えます)')) return;
+    await resetSession_();
+  }
+  async function resetSession_() {
+    token = ''; events = []; criteria = [];
+    await stopScan();
+    clearChildren();
+    ['q', 'lid', 'lpw'].forEach(id => { $(id).value = ''; });
+    ['hits', 'att', 'apps', 'attCount', 'appCount', 'formErr', 'loginErr', 'org'].forEach(id => { $(id).textContent = ''; });
+    $('toast').classList.add('hidden');
+    $('hdOrg').textContent = '';
+    $('btnLogout').classList.add('hidden');
+    show('login');
   }
 
   async function again() {
