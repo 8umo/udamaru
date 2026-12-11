@@ -203,6 +203,11 @@
   .member .mname { font-size: 20px; font-weight: bold; margin: 8px 0 12px; }
   #qr { display: flex; justify-content: center; padding: 10px; background: #fff; }
   .member .note { margin-top: 8px; }
+  /* パスワード欄の目のマーク(押すと表示/かくす) */
+  .pwwrap { position: relative; }
+  .pwwrap input { padding-right: 46px !important; width: 100%; box-sizing: border-box; }
+  .pweye { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; margin: 0 !important; padding: 8px !important; background: none !important; border: none !important; box-shadow: none !important; cursor: pointer; }
+  .pweye svg { width: 22px; height: 22px; fill: none; stroke: #888; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: block; }
 </style>
 </head>
 <body>
@@ -298,7 +303,7 @@
     <label class="f" for="cid">うだまるID</label>
     <input type="text" id="cid" placeholder="例:U00001" autocapitalize="characters">
     <label class="f" for="code">引き継ぎコード</label>
-    <input type="text" id="code" placeholder="8文字" autocapitalize="characters">
+    <input type="password" id="code" placeholder="8文字" autocapitalize="characters" autocomplete="off">
     <label class="f">このLINEは</label>
     <div class="roles">
       <label><input type="radio" name="role" value="保護者" checked>保護者のLINE</label>
@@ -1104,6 +1109,26 @@
   }
 
   start();
+</script>
+<script>
+  // パスワード欄の右に目のマークをつける
+  (function () {
+    const OPEN = '<svg viewBox="0 0 24 24"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+    const SHUT = '<svg viewBox="0 0 24 24"><path d="M17.9 17.9A10.8 10.8 0 0 1 12 19c-7 0-11-7-11-7a19.8 19.8 0 0 1 5.1-5.9M9.9 5.2A9.6 9.6 0 0 1 12 5c7 0 11 7 11 7a19.9 19.9 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2M1 1l22 22"/></svg>';
+    document.querySelectorAll('input[type=password]').forEach(inp => {
+      const w = document.createElement('div'); w.className = 'pwwrap';
+      inp.parentNode.insertBefore(w, inp); w.appendChild(inp);
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'pweye';
+      b.setAttribute('aria-label', 'パスワードを表示'); b.innerHTML = OPEN;
+      b.onclick = () => {
+        const show = inp.type === 'password';
+        inp.type = show ? 'text' : 'password';
+        b.innerHTML = show ? SHUT : OPEN;
+        b.setAttribute('aria-label', show ? 'パスワードをかくす' : 'パスワードを表示');
+      };
+      w.appendChild(b);
+    });
+  })();
 </script>
 </body>
 </html>
