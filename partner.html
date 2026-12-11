@@ -50,6 +50,11 @@
 
   /* 振り返り日記 */
   #ev { font-size: 13px; }
+  #allNote { display: none; }
+  #tabAttend.allmode > * { display: none; }
+  #tabAttend.allmode > #allNote { display: block; }
+  .dy-group { margin-top: 26px; }
+  .dy-group .dy-ev { margin-bottom: 0; }
   .dy-ev { display: flex; gap: 12px; align-items: center; margin-top: 8px; padding-bottom: 10px; margin-bottom: 8px; border-bottom: 1px solid #e3f1ef; }
   .dy-ev img { width: 64px; height: 64px; border-radius: 10px; object-fit: cover; background: #f2f7f6; flex: none; }
   .dy-ev img.def { object-fit: contain; padding: 6px; box-sizing: border-box; }
@@ -185,6 +190,7 @@
     </div>
 
     <div id="tabAttend">
+    <div class="card" id="allNote"><p class="note" style="margin:0">「全てのイベント」では出欠・評価はできません。上の「実施イベント」で、イベントを1つ選んでください。</p></div>
     <div class="card">
       <div class="h2row"><h2>応募者</h2><span class="cnt" id="appCount"></span></div>
       <div class="note" id="appNote"></div>
@@ -364,12 +370,24 @@
       sel.appendChild(o);
       return;
     }
+    const all = document.createElement('option');
+    all.value = ALL; all.textContent = '全てのイベント';
+    sel.appendChild(all);
     events.forEach(ev => {
       const o = document.createElement('option');
       o.value = ev.id; o.textContent = (ev.status === '承認待ち' ? '【承認待ち】' : '') + String(ev.days || String(ev.date || '').replace(/\/0/g, '/')).split('-')[0] + ' ' + ev.name +
         (allEvents && ev.mine === false && ev.host ? '(主催:' + ev.host + ')' : '');
       sel.appendChild(o);
     });
+    sel.value = events[0].id;   // はじめは一番上のイベントを選んでおく
+    updateAllMode();
+  }
+  const ALL = 'ALL';   // 「全てのイベント」
+  // 全てのイベントのときは、出欠・評価の入力はかくして案内だけ出す
+  function updateAllMode() {
+    const isAll = $('ev').value === ALL;
+    $('tabAttend').classList.toggle('allmode', isAll);
+    document.querySelector('#evCard .evbtns').classList.toggle('hidden', isAll);
   }
 
   // ===== イベントの登録・修正 =====
@@ -521,6 +539,7 @@
   }
 
   async function changeEvent() {
+    updateAllMode();
     updateEditBtn();
     clearChildren();
     await loadAttendees();
@@ -599,6 +618,9 @@
     const ev = events.find(e => e.id === $('ev').value);
     if (!ev) { box.classList.add('hidden'); return; }
     box.classList.remove('hidden');
+    fillEventHead(box, ev);
+  }
+  function fillEventHead(box, ev) {
     const img = mk('img', ev.image ? '' : 'def'); img.alt = '';
     img.src = ev.image || 'img/udamaru.png';
     img.onerror = () => { img.onerror = null; img.src = 'img/udamaru.png'; img.className = 'def'; };
@@ -621,14 +643,23 @@
       const res = await api({ action: 'diaries', eventId: eventId });
       box.innerHTML = '';
       if (!res.diaries.length) { box.appendChild(Object.assign(document.createElement('p'), { className: 'note', textContent: 'まだ日記はありません。' })); return; }
-      res.diaries.forEach(d => box.appendChild(diaryCard(d)));
+      if (eventId !== ALL) { res.diaries.forEach(d => box.appendChild(diaryCard(d))); return; }
+      // 全てのイベント:イベントごとにまとめて、見出しをつけて出す
+      events.forEach(ev => {
+        const list = res.diaries.filter(d => d.eventId === ev.id);
+        if (!list.length) return;
+        const g = mk('div', 'dy-group');
+        const h = mk('div', 'dy-ev'); fillEventHead(h, ev); g.appendChild(h);
+        list.forEach(d => g.appendChild(diaryCard(d)));
+        box.appendChild(g);
+      });
     } catch (e) { box.innerHTML = ''; handleErr(e); }
   }
 
   // ===== 出欠 =====
   async function loadAttendees() {
     const eventId = $('ev').value;
-    if (!eventId) return;
+    if (!eventId || eventId === ALL) return;
     try {
       const res = await api({ action: 'attendees', eventId: eventId });
       renderAttendees(res.attendees);
@@ -675,7 +706,7 @@
   }
 
   async function startScan() {
-    if (!$('ev').value) { toast('先にイベントを選んでください', 'ng'); return; }
+    if (!$('ev').value || $('ev').value === ALL) { toast('先にイベントを選んでください', 'ng'); return; }
     $('reader').classList.remove('hidden');
     $('btnScan').classList.add('hidden');
     $('btnStop').classList.remove('hidden');
@@ -851,7 +882,7 @@
   async function send() {
     $('formErr').textContent = '';
     const eventId = $('ev').value;
-    if (!eventId) { $('formErr').textContent = 'イベントを選んでください。'; return; }
+    if (!eventId || eventId === ALL) { $('formErr').textContent = 'イベントを選んでください。'; return; }
     const ids = Object.keys(picked);
     if (ids.length === 0) { $('formErr').textContent = '評価する子どもがいません。出欠をとるか、名前で探して追加してください。'; return; }
 
