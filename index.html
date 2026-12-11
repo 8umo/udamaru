@@ -88,8 +88,8 @@
   .err { color: #c0392b; font-size: 14px; margin-top: 8px; white-space: pre-wrap; }
 
   /* 子どもの切りかえ */
-  .tabs { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 12px; }
-  .tabs button { flex: none; border: 2px solid #7cb342; background: #fff; color: #558b2f; border-radius: 20px; padding: 6px 14px; font-size: 14px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .tabs button { flex: none; margin: 0; width: auto; max-width: 100%; border: 2px solid #7cb342; background: #fff; color: #558b2f; border-radius: 20px; padding: 6px 14px; font-size: 14px; }
   .tabs button.on { background: #7cb342; color: #fff; }
 
   /* キャラクター */
