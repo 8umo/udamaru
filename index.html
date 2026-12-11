@@ -151,7 +151,9 @@
   .reply-bub .dk::before { content: ''; display: inline-block; width: 1.6em; height: 1.6em; margin-right: 4px; vertical-align: -0.5em; background: url(img/wakaba.png) center / contain no-repeat; }
   .reply-bub .dv { white-space: pre-wrap; }
   .reply-bub .dby { font-size: 11px; color: #999; margin-top: 2px; text-align: right; }
-  .reply-bub .dedit { display: block; font-size: 12px; margin-top: 6px; text-align: right; }
+  .reply-bub .dwrap { text-align: right; }
+  .reply-bub a.dedit { display: table; margin: 8px 0 0 auto; background: #7cb342; color: #fff; font-size: 12px; font-weight: bold; border-radius: 16px; padding: 5px 12px; }
+  .reply-bub a.dedit svg { width: 13px; height: 13px; fill: #fff; vertical-align: -2px; margin-right: 4px; }
   .dy-ev { font-weight: bold; font-size: 15px; margin-top: 8px; }
   textarea.dy { width: 100%; box-sizing: border-box; min-height: 70px; font-size: 15px; padding: 10px; border: 1px solid #c5dfa8; border-radius: 10px; font-family: inherit; }
   label.flabel { display: block; }
@@ -609,6 +611,8 @@
   }
 
 
+  // 白い鉛筆(日記をなおすボタン)
+  const PENCIL_W = '<svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.8 9.94l-3.75-3.75L3 17.25zM20.7 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>';
   // 笑顔アイコン(色つきの丸)
   function smileSvg(color) {
     return '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="' + color + '"/>' +
@@ -684,12 +688,16 @@
         });
         if (x.diary.by && x.diary.by !== '本人') bub.appendChild(el('div', 'dby', '(' + x.diary.by + ')'));
         if (x.canDiary) {
-          const ed = el('a', 'dedit', '✏️ 日記を直す(' + x.diaryUntil + 'まで)');
+          const ed = el('a', 'dedit');
+          ed.innerHTML = PENCIL_W;
+          ed.appendChild(document.createTextNode('日記をなおす(' + x.diaryUntil + 'まで)'));
           ed.href = '#'; ed.onclick = (ev) => { ev.preventDefault(); openDiary(x); };
           bub.appendChild(ed);
         }
       } else {
-        const link = el('a', '', '✏️ 振り返り日記を書く');
+        const link = el('a', 'dedit');
+        link.innerHTML = PENCIL_W;
+        link.appendChild(document.createTextNode('振り返り日記を書く'));
         link.href = '#';
         link.onclick = (ev) => { ev.preventDefault(); openDiary(x); };
         bub.appendChild(link);
