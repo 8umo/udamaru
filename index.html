@@ -111,11 +111,11 @@
   .ytag { display: inline-block; background: #f6c945; color: #fff; font-weight: bold; font-size: 11px; border-radius: 6px; padding: 2px 7px; margin: 5px 4px 0 0; }
   .stars { color: #f6b93b; font-size: 17px; letter-spacing: 1px; margin-top: 6px; }
   .stars small { color: #999; font-size: 12px; letter-spacing: 0; margin-left: 4px; }
-  .hc-pt { display: flex; align-items: flex-end; gap: 5px; margin-top: 6px; color: #558b2f; font-weight: bold; }
+  .hc-pt { display: flex; align-items: flex-end; justify-content: flex-end; gap: 5px; margin-top: 6px; color: #558b2f; font-weight: bold; }
   .hc-pt img { width: 26px; height: 26px; object-fit: contain; }
   .hc-pt b { font-size: 24px; line-height: 1; }
   .hc-pt span { font-size: 13px; line-height: 1.2; }
-  .hc-kind { font-size: 10px; color: #888; margin-top: 3px; }
+  .hc-kind { font-size: 10px; color: #888; margin-top: 3px; text-align: right; }
   .hc-info { border-top: 1px solid #eee; margin-top: 12px; padding-top: 8px; font-size: 13px; color: #555; }
   .hc-info .ytag { margin-top: 0; margin-bottom: 4px; }
   .hc-line { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
@@ -488,7 +488,7 @@
     }
     const pt = el('div', 'hc-pt');
     const ico = el('img'); ico.src = DEFAULT_IMAGE; ico.alt = '';
-    pt.appendChild(ico); pt.appendChild(el('b', '', '+' + x.point)); pt.appendChild(el('span', '', 'うだまるpt'));
+    pt.appendChild(ico); pt.appendChild(el('b', '', '+' + x.point)); pt.appendChild(el('span', '', 'pt'));
     main.appendChild(pt);
     if (x.categories) main.appendChild(el('div', 'hc-kind', kindText(x.categories)));
     top.appendChild(main);
@@ -501,8 +501,9 @@
       x.themes.forEach(th => t.appendChild(themeTag(th)));
       info.appendChild(t);
     }
+    if (x.place) info.appendChild(infoLine(ICON_PIN, x.place));
     if (x.date) info.appendChild(infoLine(ICON_CAL, x.date));
-    if (x.partner) info.appendChild(infoLine(ICON_PERSON, x.partner));
+    if (x.partner) info.appendChild(infoLine(ICON_HOST, '主催 : ' + x.partner));
     card.appendChild(info);
 
     if (rs.length) {
@@ -511,7 +512,11 @@
       rs.forEach(r => { const row = el('div'); row.appendChild(el('span', '', r.name)); row.appendChild(el('b', '', starText(r.value))); dt.appendChild(row); });
       card.appendChild(dt);
     }
-    if (x.comment) card.appendChild(el('div', 'hc-comment', x.comment));
+    if (x.comment) {
+      const cm = el('div', 'hc-comment', x.comment);
+      cm.style.background = tint(catColor(x.category || 'イベント'), .16);   // リボンの色をうすく
+      card.appendChild(cm);
+    }
     return card;
   }
 
