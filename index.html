@@ -366,9 +366,9 @@
     $('line').textContent = d.rank.line;
     $('chara').src = d.rank.image || DEFAULT_IMAGE;
     $('rank').textContent = d.rank.name + ' | ' + d.rank.title;
-    $('myId').textContent = 'うだまるID : ' + d.id + '(' + d.name + ')';
+    $('myId').textContent = 'うだまるID : ' + d.id + '\u3000(' + d.name + ')';
     $('hdr').textContent = d.name;
-    const hs = document.createElement('small'); hs.textContent = ' さん(' + d.grade + ')';
+    const hs = document.createElement('small'); hs.textContent = ' さん(' + [d.kana, d.grade].filter(Boolean).join('・') + ')';
     $('hdr').appendChild(hs);
     $('pts').textContent = d.points;
 
