@@ -142,6 +142,15 @@
   .hc-reply { display: flex; justify-content: flex-end; align-items: flex-start; gap: 20px; margin-top: 10px; }
   .reply-bub { position: relative; background: #fff; border: 1px solid #cfcfcf; border-radius: 14px; padding: 9px 18px; font-size: 14px; }
   .reply-bub a { color: #558b2f; font-weight: bold; text-decoration: none; }
+  .reply-bub { max-width: 82%; }
+  .reply-bub .dline { font-size: 13px; line-height: 1.6; margin: 2px 0; }
+  .reply-bub .dk { display: block; font-size: 11px; color: #888; }
+  .reply-bub .dv { white-space: pre-wrap; }
+  .reply-bub .dby { font-size: 11px; color: #999; margin-top: 2px; }
+  .reply-bub .dedit { display: block; font-size: 12px; margin-top: 6px; }
+  .dy-ev { font-weight: bold; font-size: 15px; margin-top: 8px; }
+  textarea.dy { width: 100%; box-sizing: border-box; min-height: 70px; font-size: 15px; padding: 10px; border: 1px solid #c5dfa8; border-radius: 10px; font-family: inherit; }
+  label.flabel { display: block; }
   .reply-tail { position: absolute; right: -17px; top: 8px; width: 18px; height: 16px; overflow: visible; }
   .reply-ico { width: 26px; height: 26px; object-fit: contain; flex: none; margin-top: 16px; }
   .hc-say { display: flex; align-items: flex-start; gap: 20px; margin-top: 12px; }
@@ -302,6 +311,27 @@
     <button class="sub" onclick="closeCard()">とじる</button>
   </div>
 </div>
+
+<div id="diaryPanel" class="fpanel hidden">
+      <div class="fhead">
+        <button class="fclose" onclick="closeDiary()">&lsaquo;</button>
+        <div class="ftitle">振り返り日記</div>
+        <span style="width:40px"></span>
+      </div>
+      <div class="fbody">
+        <div class="dy-ev" id="dyEvent"></div>
+        <p class="note" id="dyUntil"></p>
+        <label class="flabel" for="dyFun">😊 楽しかったこと</label>
+        <textarea id="dyFun" class="dy" maxlength="200" placeholder="例:ウォーカーさんに「ありがとう」と言われてうれしかった"></textarea>
+        <label class="flabel" for="dyEffort">💪 がんばったこと</label>
+        <textarea id="dyEffort" class="dy" maxlength="200" placeholder="例:大きな声で応援した"></textarea>
+        <label class="flabel" for="dyNext">🌱 次にやってみたいこと</label>
+        <textarea id="dyNext" class="dy" maxlength="200" placeholder="例:次は受付もやってみたい"></textarea>
+        <p class="note">書いた日記は、イベントの主催者さんも読みます。保護者の方が代わりに書いてもOKです。</p>
+        <div id="dyErr" class="err"></div>
+      </div>
+      <div class="ffoot"><button class="main" id="dySave" onclick="saveDiary()">日記を保存する</button></div>
+    </div>
 
 <script>
   // ===== 設定(2か所だけ書きかえる) =====
@@ -546,10 +576,33 @@
     return card;
   }
 
-  // 振り返り日記(この画面はこれから作ります)
+  // ===== 振り返り日記 =====
+  let diaryFor = null;
   function openDiary(x) {
-    alert('「' + x.event + '」の振り返り日記を書く画面は、いま準備中です。もう少し待っててね!');
+    diaryFor = x;
+    $('dyEvent').textContent = x.event + '(' + (x.date || '') + ')';
+    $('dyUntil').textContent = x.diaryUntil + 'まで書けます。あとから直すこともできます。';
+    const d = x.diary || {};
+    $('dyFun').value = d.fun || ''; $('dyEffort').value = d.effort || ''; $('dyNext').value = d.next || '';
+    $('dyErr').textContent = '';
+    $('diaryPanel').classList.remove('hidden');
+    $('diaryPanel').querySelector('.fbody').scrollTop = 0;
   }
+  function closeDiary() { $('diaryPanel').classList.add('hidden'); }
+  async function saveDiary() {
+    $('dyErr').textContent = '';
+    $('dySave').disabled = true;
+    try {
+      const d = await api({ action: 'diary', childId: currentId, reportId: diaryFor.reportId,
+        answers: { fun: $('dyFun').value, effort: $('dyEffort').value, next: $('dyNext').value } });
+      closeDiary();
+      renderDetail(d);
+      saveCache({ children: children, detail: d });
+      alert('振り返り日記を保存しました!');
+    } catch (e) { $('dyErr').textContent = e.message; }
+    $('dySave').disabled = false;
+  }
+
 
   // 笑顔アイコン(色つきの丸)
   function smileSvg(color) {
@@ -611,18 +664,38 @@
       wrap.appendChild(face); wrap.appendChild(cm);
       card.appendChild(wrap);
     }
-    // うだまるからの返事(振り返り日記へのリンク)
-    const rep = el('div', 'hc-reply');
-    const bub = el('div', 'reply-bub');
-    const link = el('a', '', '✏️ 振り返り日記を書く');
-    link.href = '#';
-    link.onclick = (ev) => { ev.preventDefault(); openDiary(x); };
-    bub.appendChild(link);
-    bub.insertAdjacentHTML('beforeend', '<svg class="reply-tail" viewBox="0 0 18 16"><path d="M0 1 C6 3 12 6 18 12 C12 12.5 6 11 0 9 Z" fill="#fff"/>' +
-      '<path d="M0 1 C6 3 12 6 18 12 C12 12.5 6 11 0 9" fill="none" stroke="#cfcfcf" stroke-width="1.2"/></svg>');
-    const rico = el('img', 'reply-ico'); rico.src = DEFAULT_IMAGE; rico.alt = '';
-    rep.appendChild(bub); rep.appendChild(rico);
-    card.appendChild(rep);
+    // うだまるからの返事:書いた日記、または日記を書くリンク
+    if (x.diary || x.canDiary) {
+      const rep = el('div', 'hc-reply');
+      const bub = el('div', 'reply-bub');
+      if (x.diary) {
+        const q = [['😊 楽しかったこと', x.diary.fun], ['💪 がんばったこと', x.diary.effort], ['🌱 次にやってみたいこと', x.diary.next]];
+        q.forEach(([k, v]) => {
+          if (!v) return;
+          const d = el('div', 'dline');
+          d.appendChild(el('span', 'dk', k));
+          d.appendChild(el('span', 'dv', v));
+          bub.appendChild(d);
+        });
+        if (x.diary.by && x.diary.by !== '本人') bub.appendChild(el('div', 'dby', '(' + x.diary.by + ')'));
+        if (x.canDiary) {
+          const ed = el('a', 'dedit', '✏️ 日記を直す(' + x.diaryUntil + 'まで)');
+          ed.href = '#'; ed.onclick = (ev) => { ev.preventDefault(); openDiary(x); };
+          bub.appendChild(ed);
+        }
+      } else {
+        const link = el('a', '', '✏️ 振り返り日記を書く');
+        link.href = '#';
+        link.onclick = (ev) => { ev.preventDefault(); openDiary(x); };
+        bub.appendChild(link);
+        bub.appendChild(el('div', 'dby', x.diaryUntil + 'まで書けるよ'));
+      }
+      bub.insertAdjacentHTML('beforeend', '<svg class="reply-tail" viewBox="0 0 18 16"><path d="M0 1 C6 3 12 6 18 12 C12 12.5 6 11 0 9 Z" fill="#fff"/>' +
+        '<path d="M0 1 C6 3 12 6 18 12 C12 12.5 6 11 0 9" fill="none" stroke="#cfcfcf" stroke-width="1.2"/></svg>');
+      const rico = el('img', 'reply-ico'); rico.src = DEFAULT_IMAGE; rico.alt = '';
+      rep.appendChild(bub); rep.appendChild(rico);
+      card.appendChild(rep);
+    }
     return card;
   }
 

@@ -43,6 +43,13 @@
   .att span { background: #d6f2ee; border-radius: 14px; padding: 4px 10px; font-size: 13px; }
   .att span.done { background: #eee; color: #999; }
 
+  /* 振り返り日記 */
+  .diary { border-top: 1px solid #e3f1ef; padding: 10px 0; }
+  .diary-head { font-weight: bold; font-size: 14px; }
+  .diary-head small { font-weight: normal; color: #888; font-size: 11px; }
+  .diary-row { margin-top: 4px; font-size: 14px; white-space: pre-wrap; }
+  .diary-row span { display: block; font-size: 11px; color: #888; }
+
   /* 応募者の見出し */
   .h2row { display: flex; justify-content: space-between; align-items: baseline; }
   .h2row h2 { margin: 0; }
@@ -165,6 +172,12 @@
     <button id="btnSend" onclick="send()">Yui+に申請する</button>
     <div id="formErr" class="err"></div>
     <p class="note">ポイントは<span style="color:#c0392b;font-weight:bold">すぐに加算・反映されません</span>。Yui+が申請内容を確認・承認してからポイントになります。</p>
+
+    <div class="card" style="margin-top:16px">
+      <div class="h2row"><h2>③ 子どもたちの振り返り日記</h2><button class="mini sub" onclick="loadDiaries()">更新</button></div>
+      <p class="note">評価が承認されたあと、子どもたちがマイページから書いた日記です(イベントが終わってから7日間書けます)。</p>
+      <div id="diaries"></div>
+    </div>
   </section>
 
   <!-- イベント概要 -->
@@ -454,6 +467,36 @@
     updateEditBtn();
     clearChildren();
     await loadAttendees();
+    loadDiaries();
+  }
+
+  // ===== 振り返り日記 =====
+  async function loadDiaries() {
+    const box = $('diaries');
+    const eventId = $('ev').value;
+    box.innerHTML = '';
+    if (!eventId) return;
+    box.appendChild(Object.assign(document.createElement('p'), { className: 'note', textContent: '読み込み中…' }));
+    try {
+      const res = await api({ action: 'diaries', eventId: eventId });
+      box.innerHTML = '';
+      if (!res.diaries.length) { box.appendChild(Object.assign(document.createElement('p'), { className: 'note', textContent: 'まだ日記はありません。' })); return; }
+      res.diaries.forEach(d => {
+        const c = document.createElement('div'); c.className = 'diary';
+        const h = document.createElement('div'); h.className = 'diary-head';
+        h.textContent = d.name + (d.grade ? '(' + d.grade + ')' : '');
+        const sm = document.createElement('small'); sm.textContent = ' ' + d.at + (d.by && d.by !== '本人' ? ' ・' + d.by : '');
+        h.appendChild(sm); c.appendChild(h);
+        [['😊 楽しかったこと', d.fun], ['💪 がんばったこと', d.effort], ['🌱 次にやってみたいこと', d.next]].forEach(([k, v]) => {
+          if (!v) return;
+          const r = document.createElement('div'); r.className = 'diary-row';
+          const kk = document.createElement('span'); kk.textContent = k;
+          const vv = document.createElement('div'); vv.textContent = v;
+          r.appendChild(kk); r.appendChild(vv); c.appendChild(r);
+        });
+        box.appendChild(c);
+      });
+    } catch (e) { box.innerHTML = ''; handleErr(e); }
   }
 
   // ===== 出欠 =====
