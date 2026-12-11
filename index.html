@@ -11,6 +11,7 @@
   body { margin: 0; font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif; background: #f4f8ec; color: #3a3a3a; }
   header { background: #7cb342; color: #fff; text-align: center; padding: 12px; font-weight: bold; font-size: 18px; letter-spacing: .1em; }
   header small { font-size: 13px; letter-spacing: .05em; }
+  header .hd-sub { font-size: 12px; font-weight: normal; letter-spacing: .05em; margin-top: 2px; }
   main { max-width: 480px; margin: 0 auto; padding: 16px; }
   .card { background: #fff; border-radius: 18px; padding: 18px; margin-bottom: 14px; box-shadow: 0 2px 6px rgba(0,0,0,.06); }
   .center { text-align: center; }
@@ -220,7 +221,6 @@
       <div class="bar"><div id="bar" style="width:0%"></div></div>
       <div class="next" id="next"></div>
       <button class="main qrbtn" onclick="openCard()">会員証を出す(出席のときに見せてね)</button>
-      <div class="next" id="myId" style="margin-top:8px"></div>
       <button class="main hidden" id="print" onclick="printReport()">活動報告書を印刷する</button>
     </div>
 
@@ -434,17 +434,19 @@
     $('line').textContent = d.rank.line;
     $('chara').src = d.rank.image || DEFAULT_IMAGE;
     $('rank').textContent = d.rank.name + ' | ' + d.rank.title;
-    $('myId').textContent = 'うだまるID : ' + d.id + '\u3000(' + d.name + ')';
+    // 1行目:名前+さん / 2行目:ID と(かな・学年)
     $('hdr').textContent = d.name;
-    const hs = document.createElement('small'); hs.textContent = 'さん\u3000(' + [d.kana, d.grade].filter(Boolean).join('・') + ')';
+    const hs = document.createElement('small'); hs.textContent = 'さん';
     $('hdr').appendChild(hs);
+    const sub = [d.kana, d.grade].filter(Boolean).join('・');
+    $('hdr').appendChild(Object.assign(document.createElement('div'), { className: 'hd-sub', textContent: 'ID : ' + d.id + (sub ? '\u3000(' + sub + ')' : '') }));
     $('pts').textContent = d.points;
 
     if (d.next) {
       const from = d.rank.min, to = d.next.min;
       const pct = Math.max(0, Math.min(100, Math.round((d.points - from) / (to - from) * 100)));
       $('bar').style.width = pct + '%';
-      $('next').textContent = 'つぎの「' + d.next.name + '」まで あと ' + (to - d.points) + ' pt';
+      $('next').textContent = 'つぎのレベルまで あと ' + (to - d.points) + ' pt';
     } else {
       $('bar').style.width = '100%';
       $('next').textContent = 'いちばん上のランクです!';
