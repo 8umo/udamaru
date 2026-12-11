@@ -216,7 +216,7 @@
       <div class="bubble" id="line"></div><br>
       <img id="chara" class="chara" src="img/udamaru.png" alt="うだまる">
       <div><span class="rank" id="rank"></span></div>
-      <div class="pts"><span id="pts">0</span><small> うだまるpt</small></div>
+      <div class="pts"><span id="pts">0</span><small> pt</small></div>
       <div class="bar"><div id="bar" style="width:0%"></div></div>
       <div class="next" id="next"></div>
       <button class="main qrbtn" onclick="openCard()">会員証を出す(出席のときに見せてね)</button>
@@ -444,7 +444,7 @@
       const from = d.rank.min, to = d.next.min;
       const pct = Math.max(0, Math.min(100, Math.round((d.points - from) / (to - from) * 100)));
       $('bar').style.width = pct + '%';
-      $('next').textContent = 'つぎの「' + d.next.name + '」まで あと ' + (to - d.points) + ' うだまる';
+      $('next').textContent = 'つぎの「' + d.next.name + '」まで あと ' + (to - d.points) + ' pt';
     } else {
       $('bar').style.width = '100%';
       $('next').textContent = 'いちばん上のランクです!';
