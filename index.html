@@ -947,7 +947,7 @@
     const name = childName();
     if (d.attended) {
       const st = $('dState'); st.innerHTML = '';
-      st.appendChild(el('b', '', name + ' さん、参加ありがとう!'));
+      const ty = el('b', '', name + ' さん、参加ありがとう!'); ty.style.cssText = 'display:block;text-align:right'; st.appendChild(ty);
       const go = el('a', 'gobtn');
       go.innerHTML = PLAY_W;
       go.appendChild(document.createTextNode('じぶんの活動をみる'));
