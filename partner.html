@@ -49,6 +49,13 @@
   .ptabs button.on { background: #0e8c87; color: #fff; border-color: #0e8c87; }
 
   /* 振り返り日記 */
+  #ev { font-size: 13px; }
+  .dy-ev { display: flex; gap: 12px; align-items: center; margin-top: 8px; padding-bottom: 10px; margin-bottom: 8px; border-bottom: 1px solid #e3f1ef; }
+  .dy-ev img { width: 64px; height: 64px; border-radius: 10px; object-fit: cover; background: #f2f7f6; flex: none; }
+  .dy-ev img.def { object-fit: contain; padding: 6px; box-sizing: border-box; }
+  .dy-ev .t { font-weight: bold; font-size: 15px; line-height: 1.35; }
+  .dy-ev .l { display: flex; align-items: center; gap: 5px; font-size: 12px; color: #555; margin-top: 3px; }
+  .dy-ev .l svg { width: 14px; height: 14px; fill: #0e8c87; flex: none; }
   /* 振り返り日記(子どものマイページと同じ形) */
   .dcard .child-top { align-items: flex-start; }
   .dc-main { flex: 1; min-width: 0; }
@@ -213,6 +220,7 @@
 
     <div class="card hidden" id="tabDiary">
       <div class="h2row"><h2>子どもたちの振り返り日記</h2><button class="mini sub" onclick="loadDiaries()">更新</button></div>
+      <div id="dyEv" class="dy-ev"></div>
       <p class="note">評価が承認されたあと、子どもたちがマイページから書いた日記です(イベントが終わってから7日間書けます)。</p>
       <div id="diaries"></div>
     </div>
@@ -358,7 +366,7 @@
     }
     events.forEach(ev => {
       const o = document.createElement('option');
-      o.value = ev.id; o.textContent = (ev.status === '承認待ち' ? '【承認待ち】' : '') + (ev.days || String(ev.date || '').replace(/\/0/g, '/')) + ' ' + ev.name +
+      o.value = ev.id; o.textContent = (ev.status === '承認待ち' ? '【承認待ち】' : '') + String(ev.days || String(ev.date || '').replace(/\/0/g, '/')).split('-')[0] + ' ' + ev.name +
         (allEvents && ev.mine === false && ev.host ? '(主催:' + ev.host + ')' : '');
       sel.appendChild(o);
     });
@@ -583,7 +591,27 @@
     return card;
   }
 
+  // 振り返り日記の上に出す、イベントの見出し(アイキャッチ・名前・場所・日付)
+  const IC_PIN = '<svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>';
+  const IC_CAL = '<svg viewBox="0 0 24 24"><path d="M7 2h2v2h6V2h2v2h3a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3V2zm12 8H5v9h14v-9z"/></svg>';
+  function renderDiaryEvent() {
+    const box = $('dyEv'); box.innerHTML = '';
+    const ev = events.find(e => e.id === $('ev').value);
+    if (!ev) { box.classList.add('hidden'); return; }
+    box.classList.remove('hidden');
+    const img = mk('img', ev.image ? '' : 'def'); img.alt = '';
+    img.src = ev.image || 'img/udamaru.png';
+    img.onerror = () => { img.onerror = null; img.src = 'img/udamaru.png'; img.className = 'def'; };
+    const m = mk('div'); m.style.minWidth = '0';
+    m.appendChild(mk('div', 't', ev.name));
+    const line = (ic, text) => { const l = mk('div', 'l'); l.innerHTML = ic; l.appendChild(mk('span', '', text)); m.appendChild(l); };
+    if (ev.place) line(IC_PIN, ev.place);
+    line(IC_CAL, ev.days || ev.date || '');
+    box.appendChild(img); box.appendChild(m);
+  }
+
   async function loadDiaries() {
+    renderDiaryEvent();
     const box = $('diaries');
     const eventId = $('ev').value;
     box.innerHTML = '';
