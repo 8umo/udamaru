@@ -65,6 +65,7 @@
   button.main.closedbtn, button.main.closedbtn:disabled { background: #cfcfcf; color: #777; opacity: 1; }
   .chip { display: inline-block; font-size: 11px; border-radius: 10px; padding: 2px 8px; margin: 6px 4px 0 0; background: #eef5e4; color: #558b2f; font-weight: bold; }
   .chip.mine { background: #7cb342; color: #fff; }
+  .chip.mine.went { background: #fff !important; border: 1.5px solid; font-weight: 700; }
   .chip.full { background: #f3e1df; color: #8a2c22; }
   .ev-desc { white-space: pre-wrap; font-size: 15px; line-height: 1.7; margin: 10px 0; }
   .ev-row { display: flex; font-size: 14px; padding: 6px 0; border-top: 1px solid #eef2e6; }
@@ -526,9 +527,10 @@
     return rb;
   }
   // 「応募済み」:タップすると応募済みのイベントだけを表示
-  function mineChip(cat) {
-    const m = el('span', 'chip mine tap', '応募済み');
-    m.style.background = catColor(cat || 'イベント');
+  function mineChip(cat, went) {
+    const c = catColor(cat || 'イベント');
+    const m = el('span', 'chip mine tap' + (went ? ' went' : ''), went ? '✓ 参加済み' : '応募済み');
+    if (went) { m.style.color = c; m.style.borderColor = c; } else m.style.background = c;
     m.onclick = (e) => filterBy('mine', true, e);
     return m;
   }
@@ -558,7 +560,7 @@
     top.appendChild(thumb(e.image, 'hc-img'));
     const main = el('div', 'hc-main');
     main.appendChild(el('div', 'hc-title', e.name));
-    if (e.mine) main.appendChild(mineChip(e.category));
+    if (e.mine || e.attended) main.appendChild(mineChip(e.category, e.attended));
     if (e.closed) main.appendChild(el('span', 'chip ' + (e.closed === '応募締切' ? 'end' : 'full'), e.closed));
     else if (e.remaining !== null && e.remaining !== undefined) main.appendChild(restChip(e.remaining, e.category));
     top.appendChild(main);
@@ -879,7 +881,7 @@
     if (d.image) { $('dImg').src = d.image; $('dImg').onerror = () => $('dImg').classList.add('hidden'); }
     const tg = $('dTags'); tg.innerHTML = '';
     (d.themes || []).forEach(th => tg.appendChild(themeTag(th)));
-    if (d.mine) tg.appendChild(mineChip(d.category));
+    if (d.mine || d.attended) tg.appendChild(mineChip(d.category, d.attended));
     else if (d.open && d.remaining !== null && d.remaining !== undefined && d.remaining > 0) tg.appendChild(restChip(d.remaining, d.category));
     $('dName').textContent = d.name;
 
@@ -914,7 +916,16 @@
     $('dApply').disabled = false;
     $('dApply').classList.remove('closedbtn');
     const name = childName();
-    if (d.mine) {
+    if (d.attended) {
+      const st = $('dState'); st.innerHTML = '';
+      st.appendChild(el('b', '', name + ' さん、参加ありがとう!'));
+      st.appendChild(document.createTextNode('\nマイページの「これまでの活動」から、振り返り日記も書いてみてね。'));
+      $('dApply').classList.add('hidden'); $('dCancel').classList.add('hidden');
+    } else if (d.mine && d.ended) {
+      const st = $('dState'); st.innerHTML = '';
+      st.appendChild(document.createTextNode('このイベントは終わりました。'));
+      $('dApply').classList.add('hidden'); $('dCancel').classList.add('hidden');
+    } else if (d.mine) {
       const st = $('dState'); st.innerHTML = '';
       st.appendChild(document.createTextNode(name + ' さんは'));
       st.appendChild(el('b', '', '応募済み'));
