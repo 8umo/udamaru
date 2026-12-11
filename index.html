@@ -120,10 +120,15 @@
   .hc-info .ytag { margin-top: 0; margin-bottom: 4px; }
   .hc-line { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
   .hc-line svg { width: 16px; height: 16px; flex: none; fill: #f0b429; }
+  .hc-reply { display: flex; justify-content: flex-end; align-items: flex-start; gap: 20px; margin-top: 10px; }
+  .reply-bub { position: relative; background: #fff; border: 1px solid #cfcfcf; border-radius: 14px; padding: 9px 18px; font-size: 14px; }
+  .reply-bub a { color: #558b2f; font-weight: bold; text-decoration: none; }
+  .reply-tail { position: absolute; right: -17px; top: 8px; width: 18px; height: 16px; overflow: visible; }
+  .reply-ico { width: 26px; height: 26px; object-fit: contain; flex: none; margin-top: 4px; }
   .hc-say { display: flex; align-items: flex-start; gap: 20px; margin-top: 12px; }
   .hc-say .face { width: 20px; height: 20px; flex: none; margin-top: 11px; }
   .hc-say .face svg { width: 100%; height: 100%; display: block; }
-  .hc-comment { --bub: #e4f0d4; position: relative; flex: 1; min-width: 0; background: var(--bub); border-radius: 12px; padding: 10px 12px; font-size: 14px; line-height: 1.7; white-space: pre-wrap; }
+  .hc-comment { --bub: #e4f0d4; position: relative; flex: 1; min-width: 0; background: var(--bub); border-radius: 14px; padding: 11px 18px; font-size: 14px; line-height: 1.7; white-space: pre-wrap; }
   /* マンガのフキダシのような、くるっと曲がったしっぽ */
   .hc-comment::before { content: ''; position: absolute; left: -15px; top: 9px; width: 18px; height: 16px; background: var(--bub);
     clip-path: path('M18 1 C12 3 6 6 0 12 C6 12.5 12 11 18 9 Z'); }
@@ -479,6 +484,11 @@
     return card;
   }
 
+  // 振り返り日記(この画面はこれから作ります)
+  function openDiary(x) {
+    alert('「' + x.event + '」の振り返り日記を書く画面は、いま準備中です。もう少し待っててね!');
+  }
+
   function historyCard(x) {
     const card = el('div', 'hc');
     card.appendChild(ribbon(x.category));
@@ -532,6 +542,18 @@
       wrap.appendChild(face); wrap.appendChild(cm);
       card.appendChild(wrap);
     }
+    // うだまるからの返事(振り返り日記へのリンク)
+    const rep = el('div', 'hc-reply');
+    const bub = el('div', 'reply-bub');
+    const link = el('a', '', '✏️ 振り返り日記を書く');
+    link.href = '#';
+    link.onclick = (ev) => { ev.preventDefault(); openDiary(x); };
+    bub.appendChild(link);
+    bub.insertAdjacentHTML('beforeend', '<svg class="reply-tail" viewBox="0 0 18 16"><path d="M0 1 C6 3 12 6 18 12 C12 12.5 6 11 0 9 Z" fill="#fff"/>' +
+      '<path d="M0 1 C6 3 12 6 18 12 C12 12.5 6 11 0 9" fill="none" stroke="#cfcfcf" stroke-width="1.2"/></svg>');
+    const rico = el('img', 'reply-ico'); rico.src = DEFAULT_IMAGE; rico.alt = '';
+    rep.appendChild(bub); rep.appendChild(rico);
+    card.appendChild(rep);
     return card;
   }
 
