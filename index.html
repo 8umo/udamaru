@@ -212,9 +212,9 @@
       <div class="ev-name" id="dName"></div>
       <div id="dRows" class="hc-info"></div>
       <div class="pr hidden" id="dDesc"></div>
-      <div id="dState" class="note" style="margin-top:10px;white-space:pre-wrap"></div>
       <button class="main" id="dApply" onclick="applyEvent()">応募する</button>
       <button class="sub hidden" id="dCancel" onclick="cancelEvent()">応募を取り消す</button>
+      <div id="dState" class="note" style="margin-top:10px;white-space:pre-wrap"></div>
       <div id="dErr" class="err"></div>
     </div>
   </section>
@@ -434,6 +434,15 @@
   const ICON_YEN = '<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm3.6 5-2.4 4H15v1.5h-2.2V14H15v1.5h-2.2V18h-1.6v-2.5H9V14h2.2v-1.5H9V11h1.8L8.4 7h1.8L12 10.2 13.8 7h1.8z"/></svg>';
 
   // イベントをさがす:1件分のカード(これまでの活動と同じ形)
+  // 「残り○人」:リボンの色をうすくした背景に、リボンの色の文字
+  function restChip(n, cat) {
+    const color = catColor(cat || 'イベント');
+    const c = el('span', 'chip', '残り ' + n + '人');
+    c.style.background = tint(color, .15);
+    c.style.color = color;
+    return c;
+  }
+
   function eventCard(e) {
     const card = el('div', 'hc ev' + (e.closed ? ' closed' : ''));
     card.onclick = () => openEvent(e.id);
@@ -444,7 +453,7 @@
     main.appendChild(el('div', 'hc-title', e.name));
     if (e.mine) { const m = el('span', 'chip mine', '応募済み'); m.style.background = catColor(e.category || 'イベント'); main.appendChild(m); }
     if (e.closed) main.appendChild(el('span', 'chip ' + (e.closed === '応募締切' ? 'end' : 'full'), e.closed));
-    else if (e.remaining !== null && e.remaining !== undefined) main.appendChild(el('span', 'chip', '残り ' + e.remaining + '人'));
+    else if (e.remaining !== null && e.remaining !== undefined) main.appendChild(restChip(e.remaining, e.category));
     top.appendChild(main);
     card.appendChild(top);
     const info = el('div', 'hc-info');
@@ -591,7 +600,7 @@
     const tg = $('dTags'); tg.innerHTML = '';
     (d.themes || []).forEach(th => tg.appendChild(themeTag(th)));
     if (d.mine) { const m = el('span', 'chip mine', '応募済み'); m.style.background = color; tg.appendChild(m); }
-    else if (d.open && d.remaining !== null && d.remaining !== undefined && d.remaining > 0) tg.appendChild(el('span', 'chip', '残り ' + d.remaining + '人'));
+    else if (d.open && d.remaining !== null && d.remaining !== undefined && d.remaining > 0) tg.appendChild(restChip(d.remaining, d.category));
     $('dName').textContent = d.name;
 
     const rows = $('dRows'); rows.innerHTML = '';
@@ -626,8 +635,11 @@
     $('dApply').classList.remove('closedbtn');
     const name = childName();
     if (d.mine) {
-      $('dState').textContent = name + ' さんは応募済みです。当日は会員証を見せてね!' +
-        (d.ended ? '' : '\n参加できなくなったときは、イベントが終わる日までここから取り消せます。');
+      const st = $('dState'); st.innerHTML = '';
+      st.appendChild(document.createTextNode(name + ' さんは'));
+      st.appendChild(el('b', '', '応募済み'));
+      st.appendChild(document.createTextNode('です。当日は会員証を見せてね!' +
+        (d.ended ? '' : '\n参加できなくなったときは、イベントが終わる日までここから取り消せます。')));
       $('dApply').classList.add('hidden');
       $('dCancel').classList.toggle('hidden', !!d.ended);
     } else if (!d.open || d.remaining === 0) {
