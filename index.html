@@ -136,7 +136,7 @@
   .hc-pt img { width: 26px; height: 26px; object-fit: contain; }
   .hc-pt b { font-size: 24px; line-height: 1; }
   .hc-pt span { font-size: 13px; line-height: 1.2; }
-  .hc-kind { font-size: 10px; color: #888; margin-top: 3px; text-align: right; }
+  .hc-kind { font-size: inherit; color: inherit; margin: 3px 0 2px; text-align: right; }
   .hc-info { border-top: 1px solid #eee; margin-top: 12px; padding-top: 8px; font-size: 13px; color: #555; }
   .hc-info .ytag { margin-top: 0; margin-bottom: 4px; }
   .hc-line { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
@@ -634,10 +634,10 @@
     const ico = el('img'); ico.src = DEFAULT_IMAGE; ico.alt = '';
     pt.appendChild(ico); pt.appendChild(el('b', '', '+' + x.point)); pt.appendChild(el('span', '', 'pt'));
     main.appendChild(pt);
-    if (x.categories) main.appendChild(el('div', 'hc-kind', kindText(x.categories)));
-    if (rs.length) {   // 評価のくわしい内容(活動区分の下・右寄せ)
+    if (rs.length || x.categories) {   // 評価のくわしい内容(中の一番上に活動区分)
       const dt = el('details', 'rates');
       dt.appendChild(el('summary', '', '評価のくわしい内容'));
+      if (x.categories) dt.appendChild(el('p', 'hc-kind', kindText(x.categories)));
       rs.forEach(r => { const row = el('div'); row.appendChild(el('span', '', r.name)); row.appendChild(el('b', '', starText(r.value))); dt.appendChild(row); });
       main.appendChild(dt);
     }

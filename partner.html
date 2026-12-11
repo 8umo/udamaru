@@ -76,7 +76,7 @@
   .dc-pt img { width: 26px; height: 26px; object-fit: contain; }
   .dc-pt b { font-size: 24px; line-height: 1; }
   .dc-pt span { font-size: 13px; line-height: 1.2; }
-  .dc-kind { font-size: 10px; color: #888; margin-top: 3px; text-align: right; }
+  .dc-kind { font-size: inherit; color: inherit; margin: 3px 0 2px; text-align: right; }
   .dc-rates { font-size: 12px; color: #666; margin-top: 4px; text-align: right; }
   .dc-rates summary { cursor: pointer; color: #0e8c87; }
   .dc-rates div { display: flex; justify-content: flex-end; gap: 8px; }
@@ -596,10 +596,10 @@
       pt.appendChild(ic); pt.appendChild(mk('b', '', '+' + d.point)); pt.appendChild(mk('span', '', 'pt'));
       main.appendChild(pt);
     }
-    if (d.categories) main.appendChild(mk('div', 'dc-kind', kindText(d.categories)));
-    if (rs.length) {
+    if (rs.length || d.categories) {   // 評価のくわしい内容(中の一番上に活動区分)
       const dt = mk('details', 'dc-rates');
       dt.appendChild(mk('summary', '', '評価のくわしい内容'));
+      if (d.categories) dt.appendChild(mk('p', 'dc-kind', kindText(d.categories)));
       rs.forEach(r => { const row = mk('div'); row.appendChild(mk('span', '', r.name)); row.appendChild(mk('b', '', starText(r.value))); dt.appendChild(row); });
       main.appendChild(dt);
     }
