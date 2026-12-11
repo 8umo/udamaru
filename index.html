@@ -108,6 +108,8 @@
   .hc-img.def { object-fit: contain; padding: 8px; }
   .hc-main { flex: 1; min-width: 0; }
   .hc-title { font-size: 17px; font-weight: bold; line-height: 1.35; }
+  .hc-title.tap { cursor: pointer; }
+  .hc-title.tap::after { content: ' ›'; color: #aaa; font-weight: normal; }
   .ytag { display: inline-block; background: #f6c945; color: #fff; font-weight: bold; font-size: 11px; border-radius: 6px; padding: 2px 7px; margin: 5px 4px 0 0; }
   .stars { color: #f6b93b; font-size: 17px; letter-spacing: 1px; margin-top: 6px; }
   .stars small { color: #999; font-size: 12px; letter-spacing: 0; margin-left: 4px; }
@@ -124,7 +126,7 @@
   .reply-bub { position: relative; background: #fff; border: 1px solid #cfcfcf; border-radius: 14px; padding: 9px 18px; font-size: 14px; }
   .reply-bub a { color: #558b2f; font-weight: bold; text-decoration: none; }
   .reply-tail { position: absolute; right: -17px; top: 8px; width: 18px; height: 16px; overflow: visible; }
-  .reply-ico { width: 26px; height: 26px; object-fit: contain; flex: none; margin-top: 24px; }
+  .reply-ico { width: 26px; height: 26px; object-fit: contain; flex: none; margin-top: 16px; }
   .hc-say { display: flex; align-items: flex-start; gap: 20px; margin-top: 12px; }
   .hc-say .face { width: 20px; height: 20px; flex: none; margin-top: 11px; }
   .hc-say .face svg { width: 100%; height: 100%; display: block; }
@@ -231,7 +233,7 @@
       <div id="dState" class="note" style="margin-top:10px;white-space:pre-wrap"></div>
       <div id="dErr" class="err"></div>
     </div>
-    <button class="backbtn" onclick="showEvents()"><span class="bk">&lsaquo;</span>イベントの一覧にもどる</button>
+    <button class="backbtn" onclick="detailBack()"><span class="bk">&lsaquo;</span><span id="backText">イベントの一覧にもどる</span></button>
   </section>
 
   <!-- 登録・引き継ぎ -->
@@ -495,7 +497,9 @@
     const top = el('div', 'hc-top');
     top.appendChild(thumb(x.image, 'hc-img'));
     const main = el('div', 'hc-main');
-    main.appendChild(el('div', 'hc-title', x.event));
+    const tt = el('div', 'hc-title' + (x.eventId ? ' tap' : ''), x.event);
+    if (x.eventId) tt.onclick = () => openEvent(x.eventId, 'page');   // タイトルをタップでイベント概要へ
+    main.appendChild(tt);
     const rs = x.ratings || [];
     if (rs.length) {
       const avg = rs.reduce((a, r) => a + r.value, 0) / rs.length;
@@ -610,9 +614,17 @@
     return t;
   }
 
-  let detailId = '';
-  async function openEvent(id) {
+  let detailId = '', detailFrom = 'events';
+  // もどるボタン:イベント一覧から開いたら一覧へ、これまでの活動から開いたらマイページへ
+  function detailBack() {
+    if (detailFrom === 'page') { showMy(); window.scrollTo(0, 0); }
+    else showEvents();
+  }
+  async function openEvent(id, from) {
     detailId = id;
+    detailFrom = from === 'page' ? 'page' : 'events';
+    $('backText').textContent = detailFrom === 'page' ? 'マイページにもどる' : 'イベントの一覧にもどる';
+    window.scrollTo(0, 0);
     view('evDetail');
     $('dImg').classList.add('hidden'); $('dRibbon').innerHTML = ''; $('dDesc').classList.add('hidden');
     $('dName').textContent = '読み込み中…'; $('dDesc').textContent = ''; $('dRows').innerHTML = ''; $('dTags').innerHTML = '';
