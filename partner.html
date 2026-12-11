@@ -43,9 +43,48 @@
   .att span { background: #d6f2ee; border-radius: 14px; padding: 4px 10px; font-size: 13px; }
   .att span.done { background: #eee; color: #999; }
 
-  /* 評価 */
-  .child { border: 1px solid #c9ebe6; border-radius: 12px; padding: 12px; margin-top: 12px; }
-  .child-head { display: flex; justify-content: space-between; align-items: center; font-weight: bold; }
+  /* 応募者の見出し */
+  .h2row { display: flex; justify-content: space-between; align-items: baseline; }
+  .h2row h2 { margin: 0; }
+  .cnt { font-size: 13px; font-weight: bold; color: #2b2b2b; }
+  .cnt b { font-size: 16px; }
+
+  /* イベントの登録・修正 */
+  .evbtns { display: flex; gap: 16px; flex-wrap: wrap; }
+  .ef label.f small { font-weight: normal; color: #888; }
+  .ef .two { display: flex; gap: 8px; }
+  .ef .two > div { flex: 1; min-width: 0; }
+  .ef input[type=datetime-local] { width: 100%; font-size: 15px; padding: 9px; border: 1px solid #bfe6e1; border-radius: 10px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { display: flex; align-items: center; gap: 4px; padding: 5px 10px; border: 1px solid #bfe6e1; border-radius: 16px; font-size: 13px; cursor: pointer; }
+  .chip input { margin: 0; }
+  .chip:has(input:checked) { background: #d6f2ee; border-color: #0e8c87; }
+  .ef-img { display: flex; gap: 10px; align-items: flex-start; }
+  .ef-img img { width: 84px; height: 84px; object-fit: cover; border-radius: 10px; background: #f2f2f2; flex: none; }
+  .ef-st { font-size: 13px; margin-top: 6px; }
+
+  /* イベント概要 */
+  .linkbtn { background: none; color: #0e8c87; text-decoration: underline; padding: 6px 0 0; margin: 0; width: auto; font-size: 14px; }
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 50; display: flex; align-items: flex-end; justify-content: center; }
+  .modal .sheet { background: #fff; width: 100%; max-width: 560px; max-height: 88vh; overflow-y: auto; border-radius: 16px 16px 0 0; padding: 16px; }
+  .ov-img { width: 100%; max-height: 220px; object-fit: cover; border-radius: 12px; background: #f2f2f2; margin-bottom: 8px; }
+  .ov-name { font-size: 18px; font-weight: bold; margin: 4px 0 8px; }
+  .ov-row { display: flex; gap: 8px; font-size: 14px; padding: 6px 0; border-top: 1px solid #eef5f4; }
+  .ov-row span:first-child { color: #888; width: 72px; flex: none; }
+  .ov-desc { white-space: pre-wrap; font-size: 14px; line-height: 1.7; margin-top: 8px; }
+  .tag { display: inline-block; font-size: 11px; font-weight: bold; border-radius: 6px; padding: 2px 7px; margin: 0 4px 4px 0; }
+  .tag.cat { background: #0e8c87; color: #fff; }
+  .tag.th { background: #f6c945; color: #fff; }
+
+  /* 評価(1人分のカード) */
+  .child { position: relative; background: #fff; border: 1px solid #d6efeb; border-radius: 16px; padding: 26px 12px 12px; margin-top: 26px; box-shadow: 0 2px 6px rgba(0,0,0,.05); }
+  .ribbon { position: absolute; top: -12px; left: -6px; background: #0e8c87; color: #fff; font-weight: bold; font-size: 13px; padding: 4px 20px 4px 10px; letter-spacing: .05em;
+            clip-path: polygon(0 0, calc(100% - 11px) 0, 100% 50%, calc(100% - 11px) 100%, 0 100%); box-shadow: 0 2px 3px rgba(0,0,0,.15); }
+  .child-del { position: absolute; top: 8px; right: 8px; }
+  .child-top { display: flex; gap: 12px; align-items: center; padding-bottom: 10px; border-bottom: 1px solid #eef5f4; margin-bottom: 4px; }
+  .child-img { width: 72px; height: 72px; border-radius: 12px; background: #f2f7f6; object-fit: contain; padding: 4px; flex: none; }
+  .child-name { font-size: 17px; font-weight: bold; line-height: 1.4; }
+  .child-name small { font-size: 12px; font-weight: normal; color: #666; }
   .pts { display: flex; gap: 6px; margin-top: 8px; }
   .pts label { flex: 1; text-align: center; border: 1px solid #bfe6e1; border-radius: 10px; padding: 8px 2px; font-size: 13px; cursor: pointer; background: #fff; }
   .pts label b { display: block; font-size: 18px; }
@@ -88,11 +127,16 @@
       <h2 id="org"></h2>
       <label class="f" for="ev">実施イベント</label>
       <select id="ev" onchange="changeEvent()"></select>
+      <div class="evbtns">
+        <button class="linkbtn" onclick="openOverview()">イベント概要を見る</button>
+        <button class="linkbtn" id="btnEdit" onclick="openEventForm(true)">このイベントを修正</button>
+      </div>
+      <button class="sub" onclick="openEventForm(false)">＋ 新しいイベントを登録する</button>
     </div>
 
     <div class="card">
-      <h2>応募者</h2>
-      <div class="note" id="appCount"></div>
+      <div class="h2row"><h2>応募者</h2><span class="cnt" id="appCount"></span></div>
+      <div class="note" id="appNote"></div>
       <div id="apps" class="att"></div>
     </div>
 
@@ -109,7 +153,7 @@
 
     <div class="card">
       <h2>② 評価する</h2>
-      <p class="note">受付完了した子が自動で並んで表示されます。当日、会員証を忘れた子はこちらより名前で検索して追加してください。</p>
+      <p class="note">受付完了した子が自動で並んで表示されます。当日、会員証を忘れた子はこちらよりID・名前で検索して追加してください。</p>
       <div class="row">
         <input type="text" id="q" placeholder="例:U00001 / うだ">
         <button onclick="search()">探す</button>
@@ -120,8 +164,63 @@
 
     <button id="btnSend" onclick="send()">Yui+に申請する</button>
     <div id="formErr" class="err"></div>
-    <p class="note">送った申請は、Yui+が確認・承認してからポイントになります。</p>
+    <p class="note">ポイントは<span style="color:#c0392b;font-weight:bold">すぐに加算・反映されません</span>。Yui+が申請内容を確認・承認してからポイントになります。</p>
   </section>
+
+  <!-- イベント概要 -->
+  <div id="overview" class="modal hidden" onclick="if (event.target === this) closeOverview()">
+    <div class="sheet">
+      <img id="ovImg" class="ov-img hidden" alt="">
+      <div id="ovTags"></div>
+      <div class="ov-name" id="ovName"></div>
+      <div id="ovRows"></div>
+      <div class="ov-desc" id="ovDesc"></div>
+      <button class="sub" onclick="closeOverview()">閉じる</button>
+    </div>
+  </div>
+
+  <!-- イベントの登録・修正 -->
+  <div id="evForm" class="modal hidden">
+    <div class="sheet ef">
+      <h2 id="efTitle">イベントを登録</h2>
+      <div class="ef-st note" id="efStatus"></div>
+      <label class="f" for="efName">イベント名</label>
+      <input type="text" id="efName" placeholder="例:榛原マルシェ お手伝い">
+      <div class="two">
+        <div><label class="f" for="efStart">開始日時</label><input type="datetime-local" id="efStart"></div>
+        <div><label class="f" for="efEnd">終了日時</label><input type="datetime-local" id="efEnd"></div>
+      </div>
+      <label class="f" for="efPlace">場所</label>
+      <input type="text" id="efPlace" placeholder="例:榛原駅前広場">
+      <label class="f" for="efAddress">住所 <small>(地図で開けます)</small></label>
+      <input type="text" id="efAddress" placeholder="例:奈良県宇陀市榛原萩原">
+      <label class="f" for="efCat">カテゴリー</label>
+      <select id="efCat"><option value="">選んでください</option></select>
+      <label class="f">活動テーマ <small>(いくつでも)</small></label>
+      <div id="efThemes" class="chips"></div>
+      <div class="two">
+        <div><label class="f" for="efFee">必要経費</label><input type="text" id="efFee" placeholder="無料"></div>
+        <div><label class="f" for="efCap">募集人数 <small>(空欄=制限なし)</small></label><input type="text" id="efCap" inputmode="numeric" placeholder="例:20"></div>
+      </div>
+      <label class="f" for="efDesc">説明(PR文)</label>
+      <textarea id="efDesc" maxlength="1000" placeholder="子どもたちに向けて、どんな活動かを書いてください"></textarea>
+      <label class="f" for="efUrl">詳細URL <small>(チラシやホームページがあれば)</small></label>
+      <input type="text" id="efUrl" placeholder="https://…">
+      <label class="f">アイキャッチ画像</label>
+      <div class="ef-img">
+        <img id="efPrev" class="hidden" alt="">
+        <div style="flex:1">
+          <input type="file" id="efFile" accept="image/jpeg,image/png" onchange="efPickImage()">
+          <button type="button" id="efDel" class="mini sub hidden" style="margin-top:6px" onclick="efSetImage('')">画像を外す</button>
+          <div class="note">子どもの顔がわかる写真は使わないでください。</div>
+        </div>
+      </div>
+      <p class="note" id="efNote"></p>
+      <div id="efErr" class="err"></div>
+      <button id="efSave" onclick="saveEventForm()">登録する</button>
+      <button class="sub" onclick="closeEventForm()">閉じる</button>
+    </div>
+  </div>
 
   <!-- 送信完了 -->
   <section id="thanks" class="card hidden">
@@ -139,6 +238,8 @@
   let token = '';
   let events = [];
   let criteria = [];
+  let themes = [], categories = [];
+  let myPid = '', allEvents = false;
   const picked = {}; // うだまるID → 子どもの情報
   let scanner = null;
   let lastCode = '', lastTime = 0, busy = false;
@@ -180,11 +281,14 @@
       token = res.token;
       events = res.events;
       criteria = res.criteria || [];
+      themes = res.themes || []; categories = res.categories || [];
+      myPid = res.partnerId || ''; allEvents = !!res.allEvents;
       $('org').textContent = res.orgName + ' 様';
       $('hdOrg').textContent = res.orgName + ' 様';
       $('btnLogout').classList.remove('hidden');
       $('lpw').value = '';
       fillEvents();
+      updateEditBtn();
       show('form');
       await loadAttendees();
     } catch (e) {
@@ -198,18 +302,156 @@
     sel.innerHTML = '';
     if (events.length === 0) {
       const o = document.createElement('option');
-      o.value = ''; o.textContent = '申請できるイベントがありません(Yui+に連絡してください)';
+      o.value = ''; o.textContent = 'まだイベントがありません(下のボタンから登録できます)';
       sel.appendChild(o);
       return;
     }
     events.forEach(ev => {
       const o = document.createElement('option');
-      o.value = ev.id; o.textContent = (ev.days || String(ev.date || '').replace(/\/0/g, '/')) + ' ' + ev.name;
+      o.value = ev.id; o.textContent = (ev.status === '承認待ち' ? '【承認待ち】' : '') + (ev.days || String(ev.date || '').replace(/\/0/g, '/')) + ' ' + ev.name +
+        (allEvents && ev.mine === false && ev.host ? '(主催:' + ev.host + ')' : '');
       sel.appendChild(o);
     });
   }
 
+  // ===== イベントの登録・修正 =====
+  let efId = '', efImage = '';
+  function efSetImage(url) {
+    efImage = url || '';
+    $('efPrev').classList.toggle('hidden', !efImage);
+    $('efDel').classList.toggle('hidden', !efImage);
+    if (efImage) $('efPrev').src = efImage;
+    $('efFile').value = '';
+  }
+  function efFill(e) {
+    $('efName').value = e.name || ''; $('efStart').value = e.start || ''; $('efEnd').value = e.end || '';
+    $('efPlace').value = e.place || ''; $('efAddress').value = e.address || '';
+    $('efFee').value = e.fee || ''; $('efCap').value = e.capacity === '' || e.capacity === undefined ? '' : e.capacity;
+    $('efDesc').value = e.desc || ''; $('efUrl').value = e.url || '';
+    const cat = $('efCat');
+    cat.innerHTML = '<option value="">選んでください</option>';
+    categories.forEach(c => { const o = document.createElement('option'); o.value = c; o.textContent = c; cat.appendChild(o); });
+    cat.value = e.category || '';
+    const picked = String(e.theme || '').split(/[、,，]/).map(t => t.trim());
+    const box = $('efThemes'); box.innerHTML = '';
+    themes.forEach(t => {
+      const l = document.createElement('label'); l.className = 'chip';
+      const c = document.createElement('input'); c.type = 'checkbox'; c.value = t; c.checked = picked.indexOf(t) >= 0;
+      l.appendChild(c); l.appendChild(document.createTextNode(t)); box.appendChild(l);
+    });
+    efSetImage(e.image || '');
+  }
+  async function openEventForm(editing) {
+    $('efErr').textContent = '';
+    if (editing) {
+      const id = $('ev').value;
+      if (!id) return;
+      try {
+        const e = await api({ action: 'eventGet', eventId: id });
+        efId = id; efFill(e);
+        $('efTitle').textContent = 'イベントを修正';
+        $('efStatus').textContent = id + '(状態:' + e.status + ')';
+        $('efSave').textContent = '修正を保存する';
+        $('efNote').textContent = '修正した内容は、すぐに子どもたちのマイページにも反映されます。';
+      } catch (err) { handleErr(err); return; }
+    } else {
+      efId = ''; efFill({});
+      $('efTitle').textContent = '新しいイベントを登録';
+      $('efStatus').textContent = '';
+      $('efSave').textContent = '登録する';
+      $('efNote').textContent = '登録したイベントは「承認待ち」になります。Yui+が確認・承認すると、子どもたちのマイページに出ます。';
+    }
+    $('evForm').classList.remove('hidden');
+    $('evForm').querySelector('.sheet').scrollTop = 0;
+  }
+  function closeEventForm() { $('evForm').classList.add('hidden'); }
+
+  // 選んだ画像を800pxまでに縮めて保存する
+  function efPickImage() {
+    const f = $('efFile').files[0];
+    if (!f) return;
+    $('efErr').textContent = '';
+    $('efSave').disabled = true;
+    const img = new Image();
+    img.onload = async () => {
+      const max = 800, sc = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
+      const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src);
+      try { efSetImage(await api({ action: 'upload', dataUrl: c.toDataURL('image/jpeg', 0.85), fileName: f.name })); }
+      catch (e) { $('efErr').textContent = e.message; $('efFile').value = ''; }
+      $('efSave').disabled = false;
+    };
+    img.onerror = () => { $('efErr').textContent = '画像を読み込めませんでした。'; $('efSave').disabled = false; };
+    img.src = URL.createObjectURL(f);
+  }
+
+  async function saveEventForm() {
+    $('efErr').textContent = '';
+    $('efSave').disabled = true;
+    const ev = {
+      id: efId, name: $('efName').value, start: $('efStart').value, end: $('efEnd').value,
+      place: $('efPlace').value, address: $('efAddress').value, category: $('efCat').value,
+      themes: Array.from(document.querySelectorAll('#efThemes input:checked')).map(c => c.value),
+      fee: $('efFee').value, capacity: $('efCap').value, desc: $('efDesc').value, url: $('efUrl').value, image: efImage,
+    };
+    try {
+      const res = await api({ action: 'eventSave', event: ev });
+      events = res.events;
+      fillEvents();
+      $('ev').value = res.eventId;
+      closeEventForm();
+      await changeEvent();
+      alert(efId ? '修正しました。' : '登録しました(' + res.eventId + ')。\nYui+が承認すると、子どもたちのマイページに出ます。');
+    } catch (e) {
+      if ((e.message || '').indexOf('有効期限') >= 0) { closeEventForm(); handleErr(e); }
+      else $('efErr').textContent = e.message;
+    }
+    $('efSave').disabled = false;
+  }
+
+  // ===== イベント概要 =====
+  function openOverview() {
+    const ev = events.filter(e => e.id === $('ev').value)[0];
+    if (!ev) return;
+    $('ovImg').classList.toggle('hidden', !ev.image);
+    if (ev.image) { $('ovImg').src = ev.image; $('ovImg').onerror = () => $('ovImg').classList.add('hidden'); }
+    const tags = $('ovTags'); tags.innerHTML = '';
+    const tag = (t, cls) => { const s = document.createElement('span'); s.className = 'tag ' + cls; s.textContent = t; tags.appendChild(s); };
+    if (ev.category) tag(ev.category, 'cat');
+    (ev.themes || []).forEach(t => tag(t, 'th'));
+    $('ovName').textContent = ev.name;
+    const rows = $('ovRows'); rows.innerHTML = '';
+    const row = (k, v, href) => {
+      if (!v && v !== 0) return;
+      const d = document.createElement('div'); d.className = 'ov-row';
+      const a = document.createElement('span'); a.textContent = k;
+      const b = document.createElement(href ? 'a' : 'span'); b.textContent = v;
+      if (href) { b.href = href; b.target = '_blank'; b.rel = 'noopener'; }
+      d.appendChild(a); d.appendChild(b); rows.appendChild(d);
+    };
+    row('日時', ev.period);
+    row('主催', ev.host);
+    row('場所', ev.place);
+    row('住所', ev.address, ev.address ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(ev.address) : '');
+    row('必要経費', ev.fee);
+    row('募集人数', ev.capacity ? ev.capacity + '人' : '');
+    row('状態', ev.status);
+    $('ovDesc').textContent = ev.desc || '';
+    $('overview').classList.remove('hidden');
+  }
+  function closeOverview() { $('overview').classList.add('hidden'); }
+
+  // 修正ボタンは自分の団体のイベント(全イベント担当はすべて)
+  function updateEditBtn() {
+    const ev = events.filter(e => e.id === $('ev').value)[0];
+    $('btnEdit').classList.toggle('hidden', !ev || (ev.mine === false && !allEvents));
+  }
+
   async function changeEvent() {
+    updateEditBtn();
     clearChildren();
     await loadAttendees();
   }
@@ -241,8 +483,12 @@
   function renderApplicants(list, cap, attendees) {
     const here = {};
     (attendees || []).forEach(a => { here[a.id] = true; });
-    $('appCount').textContent = '応募 ' + list.length + '人' + (cap ? '(定員 ' + cap + '人)' : '') +
-      (list.length ? ' ・ 受付済みの人は色がうすくなります' : '');
+    const cnt = $('appCount');
+    cnt.innerHTML = '';
+    const b = document.createElement('b'); b.textContent = list.length;
+    cnt.appendChild(b);
+    cnt.appendChild(document.createTextNode('人' + (cap ? ' / 定員 ' + cap + '人' : '')));
+    $('appNote').textContent = list.length ? '受付済みの人は色がうすくなります' : '';
     const box = $('apps');
     box.innerHTML = '';
     list.forEach(a => {
@@ -335,16 +581,28 @@
     box.className = 'child';
     box.id = 'c_' + c.id;
 
-    const head = document.createElement('div');
-    head.className = 'child-head';
-    const nm = document.createElement('span');
-    nm.textContent = c.name + '(' + c.grade + ')';
+    const rb = document.createElement('div');
+    rb.className = 'ribbon'; rb.textContent = c.id;
+    box.appendChild(rb);
     const del = document.createElement('button');
-    del.className = 'mini sub';
+    del.className = 'mini sub child-del';
     del.textContent = '外す';
     del.onclick = () => { delete picked[c.id]; box.remove(); };
-    head.appendChild(nm); head.appendChild(del);
-    box.appendChild(head);
+    box.appendChild(del);
+    const top = document.createElement('div');
+    top.className = 'child-top';
+    const img = document.createElement('img');
+    img.className = 'child-img'; img.alt = '';
+    img.src = c.image || 'img/udamaru.png';
+    img.onerror = () => { img.onerror = null; img.src = 'img/udamaru.png'; };
+    const nm = document.createElement('div');
+    nm.className = 'child-name';
+    nm.textContent = c.name;
+    const sub = document.createElement('small');
+    sub.textContent = ' さん(' + [c.kana, c.grade].filter(Boolean).join('・') + ')';
+    nm.appendChild(sub);
+    top.appendChild(img); top.appendChild(nm);
+    box.appendChild(top);
 
     const pts = document.createElement('div');
     pts.className = 'pts';
@@ -401,7 +659,7 @@
 
     const lab = document.createElement('label');
     lab.className = 'f';
-    lab.textContent = '特に光っていた行動や工夫(50〜100字くらい)';
+    lab.textContent = '特に光っていた行動や工夫(20〜30字くらい)';
     const ta = document.createElement('textarea');
     ta.maxLength = 200;
     ta.placeholder = '例:受付で元気にあいさつして、お客さんを案内してくれました。';
@@ -467,7 +725,7 @@
     await stopScan();
     clearChildren();
     ['q', 'lid', 'lpw'].forEach(id => { $(id).value = ''; });
-    ['hits', 'att', 'apps', 'attCount', 'appCount', 'formErr', 'loginErr', 'org'].forEach(id => { $(id).textContent = ''; });
+    ['hits', 'att', 'apps', 'attCount', 'appCount', 'appNote', 'formErr', 'loginErr', 'org'].forEach(id => { $(id).textContent = ''; });
     $('toast').classList.add('hidden');
     $('hdOrg').textContent = '';
     $('btnLogout').classList.add('hidden');

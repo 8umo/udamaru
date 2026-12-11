@@ -10,6 +10,7 @@
   * { box-sizing: border-box; }
   body { margin: 0; font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif; background: #f4f8ec; color: #3a3a3a; }
   header { background: #7cb342; color: #fff; text-align: center; padding: 12px; font-weight: bold; font-size: 18px; letter-spacing: .1em; }
+  header small { font-size: 13px; letter-spacing: .05em; }
   main { max-width: 480px; margin: 0 auto; padding: 16px; }
   .card { background: #fff; border-radius: 18px; padding: 18px; margin-bottom: 14px; box-shadow: 0 2px 6px rgba(0,0,0,.06); }
   .center { text-align: center; }
@@ -27,6 +28,26 @@
   .tag.full { background: #f3e1df; color: #8a2c22; }
   .tag.mine { background: #7cb342; color: #fff; }
   .tag.cat { background: #6aab3c; color: #fff; }
+  .tap { cursor: pointer; }
+  .ytag.tap:active, .ribbon.tap:active { opacity: .7; }
+  .filter { display: flex; justify-content: space-between; align-items: center; background: #fff; border-radius: 12px; padding: 8px 12px; margin: 8px 0; font-size: 13px; font-weight: bold; }
+  .filter button { width: auto; margin: 0; padding: 4px 10px; font-size: 12px; background: #eef5e4; color: #558b2f; border-radius: 8px; }
+  .hc.ev { cursor: pointer; }
+  .hc.ev.closed .hc-img { filter: grayscale(.6); opacity: .8; }
+  .evtabs { display: flex; gap: 8px; margin: 6px 0 4px; }
+  .evtabs button { flex: 1; margin: 0; padding: 8px; font-size: 14px; background: #fff; color: #558b2f; border: 1px solid #c5dfa8; border-radius: 20px; }
+  .evtabs button.on { background: #558b2f; color: #fff; border-color: #558b2f; }
+  .chip.end { background: #e6e6e6; color: #666; }
+  .dcard { margin-top: 26px; }
+  .dcard .ev-img { margin-top: 4px; }
+  .dcard .ev-name { font-size: 19px; margin: 6px 0 2px; }
+  .dcard .hc-info a { color: #2a7ab8; word-break: break-all; }
+  .hc-line .sub2 { display: block; font-size: 12px; }
+  .pr { border-radius: 14px; padding: 12px 14px; margin-top: 12px; font-size: 15px; line-height: 1.8; white-space: pre-wrap; }
+  button.main.closedbtn, button.main.closedbtn:disabled { background: #cfcfcf; color: #777; opacity: 1; }
+  .chip { display: inline-block; font-size: 11px; border-radius: 10px; padding: 2px 8px; margin: 6px 4px 0 0; background: #eef5e4; color: #558b2f; font-weight: bold; }
+  .chip.mine { background: #7cb342; color: #fff; }
+  .chip.full { background: #f3e1df; color: #8a2c22; }
   .ev-desc { white-space: pre-wrap; font-size: 15px; line-height: 1.7; margin: 10px 0; }
   .ev-row { display: flex; font-size: 14px; padding: 6px 0; border-top: 1px solid #eef2e6; }
   .ev-row b { width: 80px; flex: none; color: #777; font-weight: normal; }
@@ -90,7 +111,7 @@
   .hc-pt img { width: 26px; height: 26px; object-fit: contain; }
   .hc-pt b { font-size: 24px; line-height: 1; }
   .hc-pt span { font-size: 13px; line-height: 1.2; }
-  .hc-kind { font-size: 11px; color: #888; margin-top: 2px; }
+  .hc-kind { font-size: 10px; color: #888; margin-top: 3px; }
   .hc-info { border-top: 1px solid #eee; margin-top: 12px; padding-top: 8px; font-size: 13px; color: #555; }
   .hc-info .ytag { margin-top: 0; margin-bottom: 4px; }
   .hc-line { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
@@ -138,7 +159,7 @@
   <!-- マイページ -->
   <div id="nav" class="nav hidden">
     <button id="navMy" class="on" onclick="showMy()">マイページ</button>
-    <button id="navEv" onclick="showEvents()">イベントをさがす</button>
+    <button id="navEv" onclick="evFilter = null; evTab = 'open'; showEvents()">イベントをさがす</button>
   </div>
 
   <section id="page" class="hidden">
@@ -149,10 +170,11 @@
       <div class="bubble" id="line"></div><br>
       <img id="chara" class="chara" src="img/udamaru.png" alt="うだまる">
       <div><span class="rank" id="rank"></span></div>
-      <div class="pts"><span id="pts">0</span><small> うだまる</small></div>
+      <div class="pts"><span id="pts">0</span><small> うだまるpt</small></div>
       <div class="bar"><div id="bar" style="width:0%"></div></div>
       <div class="next" id="next"></div>
       <button class="main qrbtn" onclick="openCard()">会員証を出す(出席のときに見せてね)</button>
+      <div class="next" id="myId" style="margin-top:8px"></div>
       <button class="main hidden" id="print" onclick="printReport()">活動報告書を印刷する</button>
     </div>
 
@@ -171,19 +193,25 @@
   <!-- イベントをさがす -->
   <section id="events" class="hidden">
     <p class="note" id="evFor"></p>
+    <div class="evtabs">
+      <button id="tabOpen" onclick="evTab = 'open'; showEvents()">応募受付中</button>
+      <button id="tabClosed" onclick="evTab = 'closed'; showEvents()">応募締切</button>
+    </div>
+    <div id="evFilter" class="filter hidden"><span id="evFilterText"></span><button onclick="evFilter = null; showEvents()">× すべて表示</button></div>
     <div id="evList"></div>
   </section>
 
   <!-- イベントの詳しい内容 -->
   <section id="evDetail" class="hidden">
     <button class="back" onclick="showEvents()">‹ イベントの一覧にもどる</button>
-    <div class="card">
+    <div class="hc dcard">
+      <div id="dRibbon"></div>
       <img id="dImg" class="ev-img hidden" alt="">
       <div id="dTags"></div>
       <div class="ev-name" id="dName"></div>
-      <div class="ev-desc" id="dDesc"></div>
-      <div id="dRows"></div>
-      <div id="dState" class="note" style="margin-top:10px"></div>
+      <div id="dRows" class="hc-info"></div>
+      <div class="pr hidden" id="dDesc"></div>
+      <div id="dState" class="note" style="margin-top:10px;white-space:pre-wrap"></div>
       <button class="main" id="dApply" onclick="applyEvent()">応募する</button>
       <button class="sub hidden" id="dCancel" onclick="cancelEvent()">応募を取り消す</button>
       <div id="dErr" class="err"></div>
@@ -319,8 +347,11 @@
     renderTabs();
     $('line').textContent = d.rank.line;
     $('chara').src = d.rank.image || DEFAULT_IMAGE;
-    $('rank').textContent = d.rank.name + '|' + d.rank.title;
-    $('hdr').textContent = d.name + ' さん(' + d.grade + ')';
+    $('rank').textContent = d.rank.name + ' | ' + d.rank.title;
+    $('myId').textContent = 'うだまるID : ' + d.id + '(' + d.name + ')';
+    $('hdr').textContent = d.name;
+    const hs = document.createElement('small'); hs.textContent = ' さん(' + d.grade + ')';
+    $('hdr').appendChild(hs);
     $('pts').textContent = d.points;
 
     if (d.next) {
@@ -378,11 +409,59 @@
     return CAT_EXTRA[h % CAT_EXTRA.length];
   }
 
+  // リボン(カテゴリー)と黄色いタグ(活動テーマ)は、タップするとそのイベントだけを探せる
+  let evFilter = null;
+  let evTab = 'open';   // 'open' 応募受付中 / 'closed' 応募締切
+  function filterBy(type, value, ev) {
+    if (ev) ev.stopPropagation();
+    evFilter = { type: type, value: value };
+    showEvents();
+  }
+  function ribbon(cat) {
+    const name = cat || 'イベント';
+    const rb = el('div', 'ribbon' + (cat ? ' tap' : ''), name);
+    rb.style.background = catColor(name);
+    if (cat) rb.onclick = (e) => filterBy('cat', cat, e);
+    return rb;
+  }
+  function themeTag(th) {
+    const t = el('span', 'ytag tap', th);
+    t.onclick = (e) => filterBy('theme', th, e);
+    return t;
+  }
+  const ICON_PIN = '<svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>';
+  const ICON_YEN = '<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm3.6 5-2.4 4H15v1.5h-2.2V14H15v1.5h-2.2V18h-1.6v-2.5H9V14h2.2v-1.5H9V11h1.8L8.4 7h1.8L12 10.2 13.8 7h1.8z"/></svg>';
+
+  // イベントをさがす:1件分のカード(これまでの活動と同じ形)
+  function eventCard(e) {
+    const card = el('div', 'hc ev' + (e.closed ? ' closed' : ''));
+    card.onclick = () => openEvent(e.id);
+    card.appendChild(ribbon(e.category));
+    const top = el('div', 'hc-top');
+    top.appendChild(thumb(e.image, 'hc-img'));
+    const main = el('div', 'hc-main');
+    main.appendChild(el('div', 'hc-title', e.name));
+    if (e.mine) main.appendChild(el('span', 'chip mine', '応募済み'));
+    if (e.closed) main.appendChild(el('span', 'chip ' + (e.closed === '応募締切' ? 'end' : 'full'), e.closed));
+    else if (e.remaining !== null && e.remaining !== undefined) main.appendChild(el('span', 'chip', '残り ' + e.remaining + '人'));
+    top.appendChild(main);
+    card.appendChild(top);
+    const info = el('div', 'hc-info');
+    if (e.themes && e.themes.length) {
+      const t = el('div');
+      e.themes.forEach(th => t.appendChild(themeTag(th)));
+      info.appendChild(t);
+    }
+    info.appendChild(infoLine(ICON_CAL, e.period));
+    if (e.place) info.appendChild(infoLine(ICON_PIN, e.place));
+    info.appendChild(infoLine(ICON_YEN, '費用:' + (e.fee || '無料')));
+    card.appendChild(info);
+    return card;
+  }
+
   function historyCard(x) {
     const card = el('div', 'hc');
-    const rb = el('div', 'ribbon', x.category || 'イベント');
-    rb.style.background = catColor(x.category || 'イベント');
-    card.appendChild(rb);
+    card.appendChild(ribbon(x.category));
     const top = el('div', 'hc-top');
     top.appendChild(thumb(x.image, 'hc-img'));
     const main = el('div', 'hc-main');
@@ -398,7 +477,7 @@
     const ico = el('img'); ico.src = DEFAULT_IMAGE; ico.alt = '';
     pt.appendChild(ico); pt.appendChild(el('b', '', '+' + x.point)); pt.appendChild(el('span', '', 'うだまるpt'));
     main.appendChild(pt);
-    if (x.categories) main.appendChild(el('div', 'hc-kind', x.categories));
+    if (x.categories) main.appendChild(el('div', 'hc-kind', kindText(x.categories)));
     top.appendChild(main);
     card.appendChild(top);
 
@@ -406,7 +485,7 @@
     const info = el('div', 'hc-info');
     if (x.themes && x.themes.length) {
       const t = el('div');
-      x.themes.forEach(th => t.appendChild(el('span', 'ytag', th)));
+      x.themes.forEach(th => t.appendChild(themeTag(th)));
       info.appendChild(t);
     }
     if (x.date) info.appendChild(infoLine(ICON_CAL, x.date));
@@ -439,27 +518,29 @@
   async function showEvents() {
     view('events');
     $('evFor').textContent = childName() + ' さんが参加できるイベントです。';
+    $('tabOpen').classList.toggle('on', evTab === 'open');
+    $('tabClosed').classList.toggle('on', evTab === 'closed');
+    $('evFilter').classList.toggle('hidden', !evFilter);
+    if (evFilter) $('evFilterText').textContent = '「' + evFilter.value + '」のイベント';
+    window.scrollTo(0, 0);
     const list = $('evList');
     list.innerHTML = '<p class="msg">読み込み中…</p>';
     try {
       const d = await api({ action: 'events', childId: currentId });
       list.innerHTML = '';
-      if (d.events.length === 0) { list.innerHTML = '<p class="msg">いま募集中のイベントはありません。</p>'; return; }
-      d.events.forEach(e => {
-        const c = document.createElement('div'); c.className = 'card ev';
-        c.onclick = () => openEvent(e.id);
-        c.appendChild(tags(e));
-        const row = el('div', 'ev-row2');
-        row.appendChild(thumb(e.image, 'ev-thumb'));
-        const body = el('div');
-        body.appendChild(el('div', 'ev-name', e.name));
-        const m = el('div', 'ev-meta', e.period + (e.place ? '\n' + e.place : '') + '\n費用:' + e.fee);
-        m.style.whiteSpace = 'pre-wrap';
-        body.appendChild(m);
-        row.appendChild(body);
-        c.appendChild(row);
-        list.appendChild(c);
-      });
+      const open = d.events || [], closed = d.closed || [];
+      $('tabOpen').textContent = '応募受付中(' + open.length + ')';
+      $('tabClosed').textContent = '応募締切(' + closed.length + ')';
+      let evs = evTab === 'closed' ? closed : open;
+      if (evFilter) {
+        evs = evs.filter(e => evFilter.type === 'cat' ? e.category === evFilter.value : (e.themes || []).indexOf(evFilter.value) >= 0);
+      }
+      if (evs.length === 0) {
+        const what = evTab === 'closed' ? '締め切ったイベント' : '募集中のイベント';
+        list.innerHTML = '<p class="msg">' + (evFilter ? 'このテーマの' + what + 'はありません。' : 'いま' + what + 'はありません。') + '</p>';
+        return;
+      }
+      evs.forEach(e => list.appendChild(eventCard(e)));
     } catch (e) { list.innerHTML = ''; const p = document.createElement('p'); p.className = 'err'; p.textContent = e.message; list.appendChild(p); }
   }
 
@@ -478,7 +559,7 @@
   async function openEvent(id) {
     detailId = id;
     view('evDetail');
-    $('dImg').classList.add('hidden');
+    $('dImg').classList.add('hidden'); $('dRibbon').innerHTML = ''; $('dDesc').classList.add('hidden');
     $('dName').textContent = '読み込み中…'; $('dDesc').textContent = ''; $('dRows').innerHTML = ''; $('dTags').innerHTML = '';
     $('dErr').textContent = ''; $('dState').textContent = '';
     $('dApply').classList.add('hidden'); $('dCancel').classList.add('hidden');
@@ -486,39 +567,73 @@
     catch (e) { $('dErr').textContent = e.message; }
   }
 
+  // 活動区分「参加・体験+役割・運営」→「参加・体験1pt + 役割・運営3pt」
+  function kindText(t) {
+    const pt = { '参加・体験': 1, '役割・運営': 3, '課題解決': 5 };
+    return String(t).split(/[+、,]/).map(x => x.trim()).filter(Boolean).map(x => x + (pt[x] ? pt[x] + 'pt' : '')).join(' + ');
+  }
+  // 色に透明度をつける(#rrggbb → rgba)
+  function tint(hex, a) {
+    const n = parseInt(hex.slice(1), 16);
+    return 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
+  }
+  const ICON_HOST = '<svg viewBox="0 0 24 24"><path d="M4 21V4h9l.5 2H20v10h-6l-.5-2H6v7H4z"/></svg>';
+  const ICON_BAG = '<svg viewBox="0 0 24 24"><path d="M9 2h6l-1.5 3h-3L9 2zm-1 5h8c3 2.5 5 6 5 9 0 3.3-2.7 6-6 6H9c-3.3 0-6-2.7-6-6 0-3 2-6.5 5-9zm3 4v1.2c-1.2.3-2 1.1-2 2.2 0 1.3 1 1.9 2.4 2.2 1 .2 1.3.4 1.3.8s-.4.7-1.1.7c-.8 0-1.4-.4-1.6-1l-1.4.5c.3.9 1.1 1.6 2.4 1.8V19h1.5v-1.2c1.3-.3 2-1.1 2-2.2 0-1.4-1-2-2.5-2.3-.9-.2-1.2-.4-1.2-.7s.3-.6 1-.6c.6 0 1.1.3 1.3.8l1.4-.5c-.3-.8-1-1.4-2-1.6V11H11z"/></svg>';
+  const ICON_GROUP = '<svg viewBox="0 0 24 24"><path d="M8 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zm8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8 13c-3.3 0-6 1.6-6 3.8V19h12v-2.2C14 14.6 11.3 13 8 13zm8 .2c-.6 0-1.2.1-1.7.2 1 .8 1.7 1.9 1.7 3.4V19h6v-2c0-2.1-2.7-3.8-6-3.8z"/></svg>';
+  const ICON_GLOBE = '<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm6.9 6h-2.9a15 15 0 0 0-1.4-3.6A8 8 0 0 1 18.9 8zM12 4c.8 1.2 1.5 2.5 1.9 4h-3.8c.4-1.5 1.1-2.8 1.9-4zM4.3 14a8 8 0 0 1 0-4h3.3a16 16 0 0 0 0 4H4.3zm.8 2h2.9c.3 1.3.8 2.5 1.4 3.6A8 8 0 0 1 5.1 16zM8 8H5.1a8 8 0 0 1 4.3-3.6C8.8 5.5 8.3 6.7 8 8zm4 12c-.8-1.2-1.5-2.5-1.9-4h3.8c-.4 1.5-1.1 2.8-1.9 4zm2.3-6H9.7a14 14 0 0 1 0-4h4.6a14 14 0 0 1 0 4zm.3 5.6c.6-1.1 1.1-2.3 1.4-3.6h2.9a8 8 0 0 1-4.3 3.6zm1.8-5.6a16 16 0 0 0 0-4h3.3a8 8 0 0 1 0 4h-3.3z"/></svg>';
+
   function renderEvent(d) {
-    $('dTags').innerHTML = ''; $('dTags').appendChild(tags(d));
+    const color = catColor(d.category || 'イベント');
+    const rb = $('dRibbon'); rb.innerHTML = ''; rb.appendChild(ribbon(d.category));
     $('dImg').classList.toggle('hidden', !d.image);
     if (d.image) { $('dImg').src = d.image; $('dImg').onerror = () => $('dImg').classList.add('hidden'); }
+    const tg = $('dTags'); tg.innerHTML = '';
+    (d.themes || []).forEach(th => tg.appendChild(themeTag(th)));
+    if (d.mine) tg.appendChild(el('span', 'chip mine', '応募済み'));
+    else if (d.open && d.remaining !== null && d.remaining !== undefined && d.remaining > 0) tg.appendChild(el('span', 'chip', '残り ' + d.remaining + '人'));
     $('dName').textContent = d.name;
-    $('dDesc').textContent = d.desc;
-    const rows = $('dRows'); rows.innerHTML = '';
-    const row = (label, value, link) => {
-      if (!value) return;
-      const r = document.createElement('div'); r.className = 'ev-row';
-      const b = document.createElement('b'); b.textContent = label; r.appendChild(b);
-      if (link) { const a = document.createElement('a'); a.href = link; a.target = '_blank'; a.textContent = value; r.appendChild(a); }
-      else { const v = document.createElement('span'); v.textContent = value; r.appendChild(v); }
-      rows.appendChild(r);
-    };
-    row('日時', d.period);
-    row('場所', d.place);
-    row('住所', d.address, d.address ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(d.address) : '');
-    row('費用', d.fee);
-    row('募集人数', d.capacity === null ? '制限なし' : d.capacity + '人(応募 ' + d.applied + '人)');
-    row('主催', d.partner);
 
+    const rows = $('dRows'); rows.innerHTML = '';
+    rows.appendChild(infoLine(ICON_CAL, d.days || d.period));
+    if (d.partner) rows.appendChild(infoLine(ICON_HOST, '主催:' + d.partner));
+    if (d.place || d.address) {
+      const pl = infoLine(ICON_PIN, d.place || '');
+      if (d.address) {
+        const a = el('a', 'sub2', d.address);
+        a.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(d.address);
+        a.target = '_blank'; a.rel = 'noopener';
+        pl.lastChild.appendChild(a);
+      }
+      rows.appendChild(pl);
+    }
+    rows.appendChild(infoLine(ICON_BAG, '費用:' + (d.fee || '無料')));
+    rows.appendChild(infoLine(ICON_GROUP, '募集人数:' + (d.capacity === null ? '制限なし' : d.capacity + '人(応募 ' + d.applied + '人)')));
+    if (d.url) {
+      const u = infoLine(ICON_GLOBE, '');
+      const a = el('a', '', 'くわしくはこちら'); a.href = d.url; a.target = '_blank'; a.rel = 'noopener';
+      u.lastChild.appendChild(a);
+      rows.appendChild(u);
+    }
+    const pr = $('dDesc');
+    pr.textContent = d.desc || '';
+    pr.classList.toggle('hidden', !d.desc);
+    pr.style.background = tint(color, .16);
+    pr.style.border = '1px solid ' + tint(color, .35);
+
+    $('dApply').disabled = false;
+    $('dApply').classList.remove('closedbtn');
     const name = childName();
     if (d.mine) {
-      $('dState').textContent = name + ' さんは応募済みです。当日は会員証を見せてね!';
+      $('dState').textContent = name + ' さんは応募済みです。当日は会員証を見せてね!' +
+        (d.ended ? '' : '\n参加できなくなったときは、イベントが終わる日までここから取り消せます。');
       $('dApply').classList.add('hidden');
-      $('dCancel').classList.toggle('hidden', d.started);
-    } else if (!d.open) {
-      $('dState').textContent = 'このイベントは今は応募できません。';
-      $('dApply').classList.add('hidden'); $('dCancel').classList.add('hidden');
-    } else if (d.remaining === 0) {
-      $('dState').textContent = '定員に達したため、締め切りました。';
-      $('dApply').classList.add('hidden'); $('dCancel').classList.add('hidden');
+      $('dCancel').classList.toggle('hidden', !!d.ended);
+    } else if (!d.open || d.remaining === 0) {
+      $('dState').textContent = d.remaining === 0 && d.open ? '定員に達しました。' : '';
+      $('dApply').textContent = '募集は締め切りました';
+      $('dApply').disabled = true;
+      $('dApply').classList.add('closedbtn');
+      $('dApply').classList.remove('hidden'); $('dCancel').classList.add('hidden');
     } else {
       $('dState').textContent = '';
       $('dApply').textContent = name + ' さんとして応募する';
