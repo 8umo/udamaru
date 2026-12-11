@@ -442,7 +442,7 @@
     top.appendChild(thumb(e.image, 'hc-img'));
     const main = el('div', 'hc-main');
     main.appendChild(el('div', 'hc-title', e.name));
-    if (e.mine) main.appendChild(el('span', 'chip mine', '応募済み'));
+    if (e.mine) { const m = el('span', 'chip mine', '応募済み'); m.style.background = catColor(e.category || 'イベント'); main.appendChild(m); }
     if (e.closed) main.appendChild(el('span', 'chip ' + (e.closed === '応募締切' ? 'end' : 'full'), e.closed));
     else if (e.remaining !== null && e.remaining !== undefined) main.appendChild(el('span', 'chip', '残り ' + e.remaining + '人'));
     top.appendChild(main);
@@ -453,9 +453,9 @@
       e.themes.forEach(th => t.appendChild(themeTag(th)));
       info.appendChild(t);
     }
-    info.appendChild(infoLine(ICON_CAL, e.period));
     if (e.place) info.appendChild(infoLine(ICON_PIN, e.place));
-    info.appendChild(infoLine(ICON_YEN, '費用:' + (e.fee || '無料')));
+    info.appendChild(infoLine(ICON_CAL, e.period));
+    info.appendChild(infoLine(ICON_BAG, '費用 : ' + (e.fee || '無料')));
     card.appendChild(info);
     return card;
   }
