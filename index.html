@@ -118,7 +118,7 @@
   /* これまでの活動(1件ずつのカード) */
   h2.sec { font-size: 16px; margin: 22px 4px 4px; }
   .hc { position: relative; background: #fff; border-radius: 16px; padding: 26px 14px 14px; margin: 22px 0 14px; box-shadow: 0 2px 6px rgba(0,0,0,.06); }
-  .ribbon { position: absolute; top: -12px; left: -6px; background: #6aab3c; color: #fff; font-weight: bold; font-size: 14px; padding: 5px 22px 5px 12px; letter-spacing: .05em;
+  .ribbon { position: absolute; top: -10px; left: -6px; background: #6aab3c; color: #fff; font-weight: bold; font-size: 12px; padding: 4px 18px 4px 10px; letter-spacing: .05em;
             clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%); box-shadow: 0 2px 3px rgba(0,0,0,.15); }
   .hc-top { display: flex; gap: 12px; }
   .hc-img { width: 96px; height: 96px; border-radius: 12px; background: #f2f2f2; object-fit: cover; flex: none; }
@@ -465,10 +465,10 @@
 
   // リボン(カテゴリー)と黄色いタグ(活動テーマ)は、タップするとそのイベントだけを探せる
   // 絞り込みの条件(status: open=応募受付中 / closed=応募締切、cats: カテゴリー、themes: 活動テーマ)
-  let filt = { status: [], cats: [], themes: [] };
+  let filt = { status: [], cats: [], themes: [], mine: false };
   let evData = { open: [], closed: [] };
-  function resetFilt() { filt = { status: [], cats: [], themes: [] }; }
-  function filtCount(f) { return f.status.length + f.cats.length + f.themes.length; }
+  function resetFilt() { filt = { status: [], cats: [], themes: [], mine: false }; }
+  function filtCount(f) { return f.status.length + f.cats.length + f.themes.length + (f.mine ? 1 : 0); }
   // タグをタップした元のページ(もどるボタン用)
   let filterOrigin = null;
   function currentView() { return VIEWS.filter(v => !$(v).classList.contains('hidden'))[0]; }
@@ -478,7 +478,7 @@
     if (cv === 'page') filterOrigin = { view: 'page', y: window.scrollY };
     else if (cv === 'evDetail') filterOrigin = { view: 'evDetail', id: detailId, from: detailFrom };
     else if (!filterOrigin) filterOrigin = null;   // 一覧の中でタップしたときは「イベントの一覧にもどる」だけ
-    filt = { status: [], cats: type === 'cat' ? [value] : [], themes: type === 'theme' ? [value] : [] };
+    filt = { status: [], cats: type === 'cat' ? [value] : [], themes: type === 'theme' ? [value] : [], mine: type === 'mine' };
     showEvents();
   }
   function backToOrigin() {
@@ -490,10 +490,17 @@
   }
   function ribbon(cat) {
     const name = cat || 'イベント';
-    const rb = el('div', 'ribbon' + (cat ? ' tap' : ''), name);
+    const rb = el('div', 'ribbon tap', name);
     rb.style.background = catColor(name);
-    if (cat) rb.onclick = (e) => filterBy('cat', cat, e);
+    rb.onclick = (e) => filterBy('cat', name, e);
     return rb;
+  }
+  // 「応募済み」:タップすると応募済みのイベントだけを表示
+  function mineChip(cat) {
+    const m = el('span', 'chip mine tap', '応募済み');
+    m.style.background = catColor(cat || 'イベント');
+    m.onclick = (e) => filterBy('mine', true, e);
+    return m;
   }
   function themeTag(th) {
     const t = el('span', 'ytag tap', th);
@@ -521,7 +528,7 @@
     top.appendChild(thumb(e.image, 'hc-img'));
     const main = el('div', 'hc-main');
     main.appendChild(el('div', 'hc-title', e.name));
-    if (e.mine) { const m = el('span', 'chip mine', '応募済み'); m.style.background = catColor(e.category || 'イベント'); main.appendChild(m); }
+    if (e.mine) main.appendChild(mineChip(e.category));
     if (e.closed) main.appendChild(el('span', 'chip ' + (e.closed === '応募締切' ? 'end' : 'full'), e.closed));
     else if (e.remaining !== null && e.remaining !== undefined) main.appendChild(restChip(e.remaining, e.category));
     top.appendChild(main);
@@ -653,6 +660,7 @@
     return a.sort((x, y) => (y.isOpen - x.isOpen) || ((y.ts || 0) - (x.ts || 0)));
   }
   function matchFilt(e, f) {
+    if (f.mine && !e.mine) return false;
     if (f.status.length && f.status.indexOf(e.isOpen ? 'open' : 'closed') < 0) return false;
     if (f.cats.length && f.cats.indexOf(e.category || 'イベント') < 0) return false;
     if (f.themes.length && !(e.themes || []).some(t => f.themes.indexOf(t) >= 0)) return false;
@@ -677,7 +685,7 @@
     $('evBack').classList.toggle('hidden', !n);
     $('btnOrigin').classList.toggle('hidden', !filterOrigin);
     if (filterOrigin) $('originText').textContent = filterOrigin.view === 'page' ? 'マイページにもどる' : 'イベントのページにもどる';
-    const words = filt.status.map(x => x === 'open' ? '応募受付中' : '応募締切').concat(filt.cats, filt.themes);
+    const words = (filt.mine ? ['応募済み'] : []).concat(filt.status.map(x => x === 'open' ? '応募受付中' : '応募締切'), filt.cats, filt.themes);
     $('evFilterText').textContent = '「' + words.join('・') + '」のイベント';
   }
 
@@ -695,6 +703,11 @@
     draft.cats.forEach(c => { if (cats.indexOf(c) < 0) cats.push(c); });
     draft.themes.forEach(t => { if (themes.indexOf(t) < 0) themes.push(t); });
     fillOpts('fStatus', [['open', '応募受付中'], ['closed', '応募締切']], 'status');
+    // 応募済みだけ
+    const mb = el('button', 'fopt' + (draft.mine ? ' on' : ''), '応募済み');
+    mb.type = 'button';
+    mb.onclick = () => { draft.mine = !draft.mine; mb.classList.toggle('on', draft.mine); countDraft(); };
+    $('fStatus').appendChild(mb);
     fillOpts('fCats', cats.map(c => [c, c]), 'cats');
     fillOpts('fThemes', themes.map(t => [t, t]), 'themes');
     countDraft();
@@ -721,7 +734,7 @@
     $('fApply').textContent = '絞り込む(' + n + '件)';
   }
   function resetDraft() {
-    draft = { status: [], cats: [], themes: [] };
+    draft = { status: [], cats: [], themes: [], mine: false };
     document.querySelectorAll('#filterPanel .fopt').forEach(b => b.classList.remove('on'));
     countDraft();
   }
@@ -793,7 +806,7 @@
     if (d.image) { $('dImg').src = d.image; $('dImg').onerror = () => $('dImg').classList.add('hidden'); }
     const tg = $('dTags'); tg.innerHTML = '';
     (d.themes || []).forEach(th => tg.appendChild(themeTag(th)));
-    if (d.mine) { const m = el('span', 'chip mine', '応募済み'); m.style.background = color; tg.appendChild(m); }
+    if (d.mine) tg.appendChild(mineChip(d.category));
     else if (d.open && d.remaining !== null && d.remaining !== undefined && d.remaining > 0) tg.appendChild(restChip(d.remaining, d.category));
     $('dName').textContent = d.name;
 
