@@ -368,7 +368,7 @@
     $('rank').textContent = d.rank.name + ' | ' + d.rank.title;
     $('myId').textContent = 'うだまるID : ' + d.id + '\u3000(' + d.name + ')';
     $('hdr').textContent = d.name;
-    const hs = document.createElement('small'); hs.textContent = ' さん(' + [d.kana, d.grade].filter(Boolean).join('・') + ')';
+    const hs = document.createElement('small'); hs.textContent = 'さん\u3000(' + [d.kana, d.grade].filter(Boolean).join('・') + ')';
     $('hdr').appendChild(hs);
     $('pts').textContent = d.points;
 
