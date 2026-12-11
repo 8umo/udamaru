@@ -73,7 +73,7 @@
   .dc-stars { display: none !important; }
   .dc-stars small { color: #999; font-size: 12px; letter-spacing: 0; margin-left: 4px; }
   .dc-pt { display: flex; align-items: flex-end; justify-content: flex-end; gap: 5px; margin-top: 4px; color: #0e8c87; font-weight: bold; }
-  .dc-pt img { width: 26px; height: 26px; object-fit: contain; }
+  .dc-pt img { width: 20px; height: 20px; margin-bottom: 2px; object-fit: contain; }
   .dc-pt b { font-size: 24px; line-height: 1; }
   .dc-pt span { font-size: 13px; line-height: 1.2; }
   .dc-kind { font-size: inherit; color: inherit; margin: 3px 0 2px; text-align: right; }
@@ -592,7 +592,7 @@
     }
     if (d.point) {
       const pt = mk('div', 'dc-pt');
-      const ic = mk('img'); ic.src = 'img/udamaru.png'; ic.alt = '';
+      const ic = mk('img'); ic.src = 'img/coin.png'; ic.alt = '';
       pt.appendChild(ic); pt.appendChild(mk('b', '', '+' + d.point)); pt.appendChild(mk('span', '', 'pt'));
       main.appendChild(pt);
     }

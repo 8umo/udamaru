@@ -134,7 +134,7 @@
   .stars { display: none !important; }
   .stars small { color: #999; font-size: 12px; letter-spacing: 0; margin-left: 4px; }
   .hc-pt { display: flex; align-items: flex-end; justify-content: flex-end; gap: 5px; margin-top: 6px; color: #558b2f; font-weight: bold; }
-  .hc-pt img { width: 26px; height: 26px; object-fit: contain; }
+  .hc-pt img { width: 20px; height: 20px; margin-bottom: 2px; object-fit: contain; }
   .hc-pt b { font-size: 24px; line-height: 1; }
   .hc-pt span { font-size: 13px; line-height: 1.2; }
   .hc-kind { font-size: inherit; color: inherit; margin: 3px 0 2px; text-align: right; }
@@ -637,7 +637,7 @@
       main.appendChild(st);
     }
     const pt = el('div', 'hc-pt');
-    const ico = el('img'); ico.src = DEFAULT_IMAGE; ico.alt = '';
+    const ico = el('img'); ico.src = 'img/coin.png'; ico.alt = '';
     pt.appendChild(ico); pt.appendChild(el('b', '', '+' + x.point)); pt.appendChild(el('span', '', 'pt'));
     main.appendChild(pt);
     if (rs.length || x.categories) {   // 評価のくわしい内容(中の一番上に活動区分)
