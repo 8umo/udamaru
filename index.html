@@ -152,6 +152,9 @@
   .reply-bub .dv { white-space: pre-wrap; }
   .reply-bub .dby { font-size: 11px; color: #999; margin-top: 2px; text-align: right; }
   .reply-bub .dwrap { text-align: right; }
+  a.gobtn { display: table; margin: 10px 0 0 auto; background: #7cb342; color: #fff; font-size: 13px; font-weight: bold; border-radius: 16px; padding: 6px 14px; cursor: pointer; text-decoration: none; }
+  a.gobtn svg { width: 12px; height: 12px; fill: #fff; vertical-align: -1px; margin-right: 5px; }
+  .hc.flash { box-shadow: 0 0 0 3px #aed581; transition: box-shadow .3s; }
   .reply-bub a.dedit { display: table; margin: 8px 0 0 auto; background: #7cb342; color: #fff; font-size: 12px; font-weight: bold; border-radius: 16px; padding: 5px 12px; }
   .reply-bub a.dedit svg { width: 13px; height: 13px; fill: #fff; vertical-align: -2px; margin-right: 4px; }
   .dy-ev { font-weight: bold; font-size: 15px; margin-top: 8px; }
@@ -231,7 +234,7 @@
       <div id="apps" class="apps"></div>
     </div>
 
-    <h2 class="sec">これまでの活動</h2>
+    <h2 class="sec" id="histTitle">これまでの活動</h2>
     <div id="history"></div>
 
     <button class="sub" onclick="showLink()">子どもを追加する・引き継ぐ</button>
@@ -532,12 +535,24 @@
     return rb;
   }
   // 「応募済み」:タップすると応募済みのイベントだけを表示
-  function mineChip(cat, went) {
+  function mineChip(cat, went, eventId) {
     const c = catColor(cat || 'イベント');
     const m = el('span', 'chip mine tap' + (went ? ' went' : ''), went ? '✓ 参加済み' : '応募済み');
     if (went) { m.style.color = c; m.style.borderColor = c; } else m.style.background = c;
-    m.onclick = (e) => filterBy('mine', true, e);
+    // 参加済みは「これまでの活動」のそのイベントへ、応募済みは応募済みのイベント一覧へ
+    m.onclick = went ? (e) => { e.stopPropagation(); goHistory(eventId); } : (e) => filterBy('mine', true, e);
     return m;
+  }
+  // マイページの「これまでの活動」の、そのイベントのカードまでジャンプ
+  function goHistory(eventId) {
+    resetFilt(); filterOrigin = null;
+    showMy();
+    setTimeout(() => {
+      const c = document.getElementById('hc-' + eventId) || $('histTitle');
+      if (!c) return;
+      window.scrollTo({ top: c.getBoundingClientRect().top + window.scrollY - 24, behavior: 'smooth' });
+      if (c.classList.contains('hc')) { c.classList.add('flash'); setTimeout(() => c.classList.remove('flash'), 1600); }
+    }, 50);
   }
   function themeTag(th) {
     const t = el('span', 'ytag tap', th);
@@ -565,7 +580,7 @@
     top.appendChild(thumb(e.image, 'hc-img'));
     const main = el('div', 'hc-main');
     main.appendChild(el('div', 'hc-title', e.name));
-    if (e.mine || e.attended) main.appendChild(mineChip(e.category, e.attended));
+    if (e.mine || e.attended) main.appendChild(mineChip(e.category, e.attended, e.id));
     if (e.closed) main.appendChild(el('span', 'chip ' + (e.closed === '応募締切' ? 'end' : 'full'), e.closed));
     else if (e.remaining !== null && e.remaining !== undefined) main.appendChild(restChip(e.remaining, e.category));
     top.appendChild(main);
@@ -611,6 +626,8 @@
   }
 
 
+  // 白い▶(じぶんの活動をみるボタン)
+  const PLAY_W = '<svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg>';
   // 白い鉛筆(日記をなおすボタン)
   const PENCIL_W = '<svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.8 9.94l-3.75-3.75L3 17.25zM20.7 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>';
   // 笑顔アイコン(色つきの丸)
@@ -622,6 +639,7 @@
 
   function historyCard(x) {
     const card = el('div', 'hc');
+    if (x.eventId) card.id = 'hc-' + x.eventId;
     card.appendChild(ribbon(x.category));
     const top = el('div', 'hc-top');
     top.appendChild(thumb(x.image, 'hc-img'));
@@ -892,7 +910,7 @@
     if (d.image) { $('dImg').src = d.image; $('dImg').onerror = () => $('dImg').classList.add('hidden'); }
     const tg = $('dTags'); tg.innerHTML = '';
     (d.themes || []).forEach(th => tg.appendChild(themeTag(th)));
-    if (d.mine || d.attended) tg.appendChild(mineChip(d.category, d.attended));
+    if (d.mine || d.attended) tg.appendChild(mineChip(d.category, d.attended, d.id || detailId));
     else if (d.open && d.remaining !== null && d.remaining !== undefined && d.remaining > 0) tg.appendChild(restChip(d.remaining, d.category));
     $('dName').textContent = d.name;
 
@@ -930,7 +948,11 @@
     if (d.attended) {
       const st = $('dState'); st.innerHTML = '';
       st.appendChild(el('b', '', name + ' さん、参加ありがとう!'));
-      st.appendChild(document.createTextNode('\nマイページの「これまでの活動」から、振り返り日記も書いてみてね。'));
+      const go = el('a', 'gobtn');
+      go.innerHTML = PLAY_W;
+      go.appendChild(document.createTextNode('じぶんの活動をみる'));
+      go.onclick = () => goHistory(d.id || detailId);
+      st.appendChild(go);
       $('dApply').classList.add('hidden'); $('dCancel').classList.add('hidden');
     } else if (d.mine && d.ended) {
       const st = $('dState'); st.innerHTML = '';
