@@ -53,6 +53,9 @@
   .ev-row { display: flex; font-size: 14px; padding: 6px 0; border-top: 1px solid #eef2e6; }
   .ev-row b { width: 80px; flex: none; color: #777; font-weight: normal; }
   .ev-row a { color: #558b2f; }
+  .backbtn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; margin: 16px 0 24px; padding: 12px;
+             background: #fff; color: #3a3a3a; font-weight: bold; font-size: 14px; border: 1px solid #e3e8dc; border-radius: 26px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  .backbtn .bk { width: 22px; height: 22px; border-radius: 50%; background: #7cb342; color: #fff; font-size: 18px; line-height: 20px; text-align: center; flex: none; }
   .back { background: none; border: none; color: #558b2f; font-size: 14px; padding: 0; margin: 0 0 8px; width: auto; }
   .apps a { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid #eef2e6; color: #3a3a3a; text-decoration: none; font-size: 14px; }
   .apps img { width: 34px; height: 34px; object-fit: contain; flex: none; }
@@ -204,7 +207,6 @@
 
   <!-- イベントの詳しい内容 -->
   <section id="evDetail" class="hidden">
-    <button class="back" onclick="showEvents()">‹ イベントの一覧にもどる</button>
     <div class="hc dcard">
       <div id="dRibbon"></div>
       <img id="dImg" class="ev-img hidden" alt="">
@@ -217,6 +219,7 @@
       <div id="dState" class="note" style="margin-top:10px;white-space:pre-wrap"></div>
       <div id="dErr" class="err"></div>
     </div>
+    <button class="backbtn" onclick="showEvents()"><span class="bk">&lsaquo;</span>イベントの一覧にもどる</button>
   </section>
 
   <!-- 登録・引き継ぎ -->
