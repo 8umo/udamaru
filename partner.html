@@ -76,7 +76,10 @@
   .dc-pt img { width: 20px; height: 20px; margin-bottom: 2px; object-fit: contain; }
   .dc-pt b { font-size: 24px; line-height: 1; }
   .dc-pt span { font-size: 13px; line-height: 1.2; }
-  .dc-kind { font-size: inherit; color: inherit; margin: 3px 0 2px; text-align: right; }
+  .dc-kind { display: block !important; font-weight: bold; color: #555; margin: 3px 0 4px; }
+  .dc-kind > div { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+  .dc-kind b { color: inherit !important; letter-spacing: 0 !important; display: inline-flex; align-items: center; gap: 3px; min-width: 66px; justify-content: flex-end; }
+  .dc-kind img { width: 14px; height: 14px; }
   .dc-rates { font-size: 12px; color: #666; margin-top: 4px; text-align: right; }
   .dc-rates summary { cursor: pointer; color: #0e8c87; }
   .dc-rates div { display: flex; justify-content: flex-end; gap: 8px; }
@@ -569,6 +572,20 @@
     '<circle cx="14" cy="16" r="2.6" fill="#fff"/><circle cx="26" cy="16" r="2.6" fill="#fff"/>' +
     '<path d="M12 23.5c2 4 5 5.5 8 5.5s6-1.5 8-5.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>';
   function starText(v) { const n = Math.round(v); return '★'.repeat(n) + '☆'.repeat(5 - n); }
+  // 活動区分を1行ずつ(区分名 コイン +Npt)
+  function kindRows(t, cls) {
+    const pt = { '参加・体験': 1, '役割・運営': 3, '課題解決': 5 };
+    const box = mk('div', cls);
+    String(t).split(/[+、,]/).map(x => x.trim()).filter(Boolean).forEach(k => {
+      const row = mk('div');
+      row.appendChild(mk('span', '', k));
+      const v = mk('b');
+      if (pt[k]) { const c = mk('img'); c.src = 'img/coin.png'; c.alt = ''; v.appendChild(c); v.appendChild(document.createTextNode('+' + pt[k] + 'pt')); }
+      row.appendChild(v);
+      box.appendChild(row);
+    });
+    return box;
+  }
   function kindText(t) {
     const pt = { '参加・体験': 1, '役割・運営': 3, '課題解決': 5 };
     return String(t).split(/[+、,]/).map(x => x.trim()).filter(Boolean).map(x => x + (pt[x] ? pt[x] + 'pt' : '')).join(' + ');
@@ -599,7 +616,7 @@
     if (rs.length || d.categories) {   // 評価のくわしい内容(中の一番上に活動区分)
       const dt = mk('details', 'dc-rates');
       dt.appendChild(mk('summary', '', '評価のくわしい内容'));
-      if (d.categories) dt.appendChild(mk('p', 'dc-kind', kindText(d.categories)));
+      if (d.categories) dt.appendChild(kindRows(d.categories, 'dc-kind'));
       rs.forEach(r => { const row = mk('div'); row.appendChild(mk('span', '', r.name)); row.appendChild(mk('b', '', starText(r.value))); dt.appendChild(row); });
       main.appendChild(dt);
     }

@@ -137,7 +137,10 @@
   .hc-pt img { width: 20px; height: 20px; margin-bottom: 2px; object-fit: contain; }
   .hc-pt b { font-size: 24px; line-height: 1; }
   .hc-pt span { font-size: 13px; line-height: 1.2; }
-  .hc-kind { font-size: inherit; color: inherit; margin: 3px 0 2px; text-align: right; }
+  .hc-kind { display: block !important; font-weight: bold; color: #555; margin: 3px 0 4px; }
+  .hc-kind > div { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+  .hc-kind b { color: inherit !important; letter-spacing: 0 !important; display: inline-flex; align-items: center; gap: 3px; min-width: 66px; justify-content: flex-end; }
+  .hc-kind img { width: 14px; height: 14px; }
   .hc-info { border-top: 1px solid #eee; margin-top: 12px; padding-top: 8px; font-size: 13px; color: #555; }
   .hc-info .ytag { margin-top: 0; margin-bottom: 4px; }
   .hc-line { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
@@ -661,7 +664,7 @@
     if (rs.length || x.categories) {   // 評価のくわしい内容(中の一番上に活動区分)
       const dt = el('details', 'rates');
       dt.appendChild(el('summary', '', '評価のくわしい内容'));
-      if (x.categories) dt.appendChild(el('p', 'hc-kind', kindText(x.categories)));
+      if (x.categories) dt.appendChild(kindRows(x.categories, 'hc-kind'));
       rs.forEach(r => { const row = el('div'); row.appendChild(el('span', '', r.name)); row.appendChild(el('b', '', starText(r.value))); dt.appendChild(row); });
       main.appendChild(dt);
     }
@@ -884,6 +887,20 @@
   }
 
   // 活動区分「参加・体験+役割・運営」→「参加・体験1pt + 役割・運営3pt」
+  // 活動区分を1行ずつ(区分名 コイン +Npt)
+  function kindRows(t, cls) {
+    const pt = { '参加・体験': 1, '役割・運営': 3, '課題解決': 5 };
+    const box = el('div', cls);
+    String(t).split(/[+、,]/).map(x => x.trim()).filter(Boolean).forEach(k => {
+      const row = el('div');
+      row.appendChild(el('span', '', k));
+      const v = el('b');
+      if (pt[k]) { const c = el('img'); c.src = 'img/coin.png'; c.alt = ''; v.appendChild(c); v.appendChild(document.createTextNode('+' + pt[k] + 'pt')); }
+      row.appendChild(v);
+      box.appendChild(row);
+    });
+    return box;
+  }
   function kindText(t) {
     const pt = { '参加・体験': 1, '役割・運営': 3, '課題解決': 5 };
     return String(t).split(/[+、,]/).map(x => x.trim()).filter(Boolean).map(x => x + (pt[x] ? pt[x] + 'pt' : '')).join(' + ');
