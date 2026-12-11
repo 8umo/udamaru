@@ -669,7 +669,7 @@
       const rep = el('div', 'hc-reply');
       const bub = el('div', 'reply-bub');
       if (x.diary) {
-        const q = [['😊 楽しかったこと', x.diary.fun], ['💪 がんばったこと', x.diary.effort], ['🌱 次にやってみたいこと', x.diary.next]];
+        const q = [['楽しかったこと', x.diary.fun], ['がんばったこと', x.diary.effort], ['次にやってみたいこと', x.diary.next]];
         q.forEach(([k, v]) => {
           if (!v) return;
           const d = el('div', 'dline');
