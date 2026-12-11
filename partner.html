@@ -53,9 +53,9 @@
   #allNote { display: none; }
   #tabAttend.allmode > * { display: none; }
   #tabAttend.allmode > #allNote { display: block; }
-  .dy-group { margin-top: 26px; }
-  .dy-group .dy-ev { margin-bottom: 0; }
-  .dy-ev { display: flex; gap: 12px; align-items: center; margin-top: 8px; padding-bottom: 10px; margin-bottom: 8px; border-bottom: 1px solid #e3f1ef; }
+  .dy-group > .child:first-of-type { margin-top: 22px; }
+  .dy-ev { display: flex; gap: 12px; align-items: center; margin-top: 4px; }
+  #atEv { margin-top: 12px; }
   .dy-ev img { width: 64px; height: 64px; border-radius: 10px; object-fit: cover; background: #f2f7f6; flex: none; }
   .dy-ev img.def { object-fit: contain; padding: 6px; box-sizing: border-box; }
   .dy-ev .t { font-weight: bold; font-size: 15px; line-height: 1.35; }
@@ -183,6 +183,7 @@
       <h2 id="org"></h2>
       <label class="f" for="ev">実施イベント</label>
       <select id="ev" onchange="changeEvent()"></select>
+      <div id="atEv" class="dy-ev hidden"></div>
       <div class="evbtns">
         <button class="linkbtn" onclick="openOverview()">イベント概要を見る</button>
         <button class="linkbtn" id="btnEdit" onclick="openEventForm(true)">このイベントを修正</button>
@@ -224,10 +225,11 @@
     <p class="note">ポイントは<span style="color:#c0392b;font-weight:bold">すぐに加算・反映されません</span>。Yui+が申請内容を確認・承認してからポイントになります。</p>
     </div>
 
-    <div class="card hidden" id="tabDiary">
-      <div class="h2row"><h2>子どもたちの振り返り日記</h2><button class="mini sub" onclick="loadDiaries()">更新</button></div>
-      <div id="dyEv" class="dy-ev"></div>
-      <p class="note">評価が承認されたあと、子どもたちがマイページから書いた日記です(イベントが終わってから7日間書けます)。</p>
+    <div class="hidden" id="tabDiary">
+      <div class="card">
+        <div class="h2row"><h2>子どもたちの振り返り日記</h2><button class="mini sub" onclick="loadDiaries()">更新</button></div>
+        <p class="note" style="margin-bottom:0">評価が承認されたあと、子どもたちがマイページから書いた日記です(イベントが終わってから7日間書けます)。</p>
+      </div>
       <div id="diaries"></div>
     </div>
     <!-- イベントの登録・修正 -->
@@ -361,8 +363,10 @@
     $('btnLogin').disabled = false;
   }
 
+  let curTab = 'attend';
   function fillEvents() {
     const sel = $('ev');
+    const before = sel.value;
     sel.innerHTML = '';
     if (events.length === 0) {
       const o = document.createElement('option');
@@ -370,17 +374,21 @@
       sel.appendChild(o);
       return;
     }
-    const all = document.createElement('option');
-    all.value = ALL; all.textContent = '全てのイベント';
-    sel.appendChild(all);
+    if (curTab === 'diary') {   // 「全てのイベント」は振り返り日記のときだけ
+      const all = document.createElement('option');
+      all.value = ALL; all.textContent = '全てのイベント';
+      sel.appendChild(all);
+    }
     events.forEach(ev => {
       const o = document.createElement('option');
       o.value = ev.id; o.textContent = (ev.status === '承認待ち' ? '【承認待ち】' : '') + String(ev.days || String(ev.date || '').replace(/\/0/g, '/')).split('-')[0] + ' ' + ev.name +
-        (allEvents && ev.mine === false && ev.host ? '(主催:' + ev.host + ')' : '');
+        (allEvents && ev.mine === false && ev.host ? ' (主催:' + ev.host + ')' : '');
       sel.appendChild(o);
     });
-    sel.value = events[0].id;   // はじめは一番上のイベントを選んでおく
+    // 前に選んでいたイベントのまま(なければ一番上のイベント)
+    sel.value = [...sel.options].some(o => o.value === before) ? before : events[0].id;
     updateAllMode();
+    renderAttendEvent();
   }
   const ALL = 'ALL';   // 「全てのイベント」
   // 全てのイベントのときは、出欠・評価の入力はかくして案内だけ出す
@@ -442,7 +450,8 @@
   function closeEventForm() { setTab('attend'); }
 
   // 上のボタンで画面を切りかえる(attend 出欠・評価 / new 新しいイベント / edit イベントの修正 / diary 振り返り日記)
-  function setTab(t) {
+  async function setTab(t) {
+    curTab = t;
     $('ptAttend').classList.toggle('on', t === 'attend');
     $('ptNew').classList.toggle('on', t === 'new');
     $('ptDiary').classList.toggle('on', t === 'diary');
@@ -450,8 +459,12 @@
     $('tabAttend').classList.toggle('hidden', t !== 'attend');
     $('tabDiary').classList.toggle('hidden', t !== 'diary');
     $('evForm').classList.toggle('hidden', t !== 'new' && t !== 'edit');
-    if (t === 'diary') loadDiaries();
     window.scrollTo(0, 0);
+    if (t !== 'attend' && t !== 'diary') return;
+    const before = $('ev').value;
+    fillEvents();
+    if ($('ev').value !== before) await changeEvent();
+    else if (t === 'diary') loadDiaries();
   }
 
   // 選んだ画像を800pxまでに縮めて保存する
@@ -540,6 +553,7 @@
 
   async function changeEvent() {
     updateAllMode();
+    renderAttendEvent();
     updateEditBtn();
     clearChildren();
     await loadAttendees();
@@ -613,12 +627,13 @@
   // 振り返り日記の上に出す、イベントの見出し(アイキャッチ・名前・場所・日付)
   const IC_PIN = '<svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>';
   const IC_CAL = '<svg viewBox="0 0 24 24"><path d="M7 2h2v2h6V2h2v2h3a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3V2zm12 8H5v9h14v-9z"/></svg>';
-  function renderDiaryEvent() {
-    const box = $('dyEv'); box.innerHTML = '';
+  // 出欠・評価:選んだイベントの見出しを、選ぶ欄の下に出す
+  function renderAttendEvent() {
+    const box = $('atEv'); box.innerHTML = '';
     const ev = events.find(e => e.id === $('ev').value);
-    if (!ev) { box.classList.add('hidden'); return; }
-    box.classList.remove('hidden');
-    fillEventHead(box, ev);
+    const show = !!ev && curTab === 'attend';   // 振り返り日記では各カードに出るので、ここには出さない
+    box.classList.toggle('hidden', !show);
+    if (show) fillEventHead(box, ev);
   }
   function fillEventHead(box, ev) {
     const img = mk('img', ev.image ? '' : 'def'); img.alt = '';
@@ -633,26 +648,27 @@
   }
 
   async function loadDiaries() {
-    renderDiaryEvent();
     const box = $('diaries');
     const eventId = $('ev').value;
     box.innerHTML = '';
     if (!eventId) return;
-    box.appendChild(Object.assign(document.createElement('p'), { className: 'note', textContent: '読み込み中…' }));
+    const msg = (t) => { const c = mk('div', 'card'); c.appendChild(mk('p', 'note', t)); return c; };
+    box.appendChild(msg('読み込み中…'));
     try {
       const res = await api({ action: 'diaries', eventId: eventId });
       box.innerHTML = '';
-      if (!res.diaries.length) { box.appendChild(Object.assign(document.createElement('p'), { className: 'note', textContent: 'まだ日記はありません。' })); return; }
-      if (eventId !== ALL) { res.diaries.forEach(d => box.appendChild(diaryCard(d))); return; }
-      // 全てのイベント:イベントごとにまとめて、見出しをつけて出す
-      events.forEach(ev => {
-        const list = res.diaries.filter(d => d.eventId === ev.id);
-        if (!list.length) return;
-        const g = mk('div', 'dy-group');
+      // イベントごとに1枚のカード(見出し+日記)
+      const list = eventId === ALL ? events : events.filter(e => e.id === eventId);
+      list.forEach(ev => {
+        const ds = res.diaries.filter(d => (d.eventId || eventId) === ev.id);
+        if (!ds.length && eventId === ALL) return;
+        const g = mk('div', 'card dy-group');
         const h = mk('div', 'dy-ev'); fillEventHead(h, ev); g.appendChild(h);
-        list.forEach(d => g.appendChild(diaryCard(d)));
+        if (!ds.length) g.appendChild(mk('p', 'note', 'まだ日記はありません。'));
+        ds.forEach(d => g.appendChild(diaryCard(d)));
         box.appendChild(g);
       });
+      if (!box.children.length) box.appendChild(msg('まだ日記はありません。'));
     } catch (e) { box.innerHTML = ''; handleErr(e); }
   }
 
