@@ -43,6 +43,11 @@
   .att span { background: #d6f2ee; border-radius: 14px; padding: 4px 10px; font-size: 13px; }
   .att span.done { background: #eee; color: #999; }
 
+  /* 上の切りかえボタン */
+  .ptabs { display: flex; gap: 6px; margin: 0 0 12px; }
+  .ptabs button { flex: 1; margin: 0; padding: 10px 2px; font-size: 12px; white-space: nowrap; letter-spacing: -.02em; font-weight: bold; background: #fff; color: #0e8c87; border: 1px solid #9fd6d0; border-radius: 10px; }
+  .ptabs button.on { background: #0e8c87; color: #fff; border-color: #0e8c87; }
+
   /* 振り返り日記 */
   .diary { border-top: 1px solid #e3f1ef; padding: 10px 0; }
   .diary-head { font-weight: bold; font-size: 14px; }
@@ -130,7 +135,12 @@
 
   <!-- メイン -->
   <section id="form" class="hidden">
-    <div class="card">
+    <div class="ptabs">
+      <button id="ptAttend" class="on" onclick="setTab('attend')">出欠・評価</button>
+      <button id="ptNew" onclick="openEventForm(false)">新しいイベント追加</button>
+      <button id="ptDiary" onclick="setTab('diary')">振り返り日記</button>
+    </div>
+    <div class="card" id="evCard">
       <h2 id="org"></h2>
       <label class="f" for="ev">実施イベント</label>
       <select id="ev" onchange="changeEvent()"></select>
@@ -138,9 +148,9 @@
         <button class="linkbtn" onclick="openOverview()">イベント概要を見る</button>
         <button class="linkbtn" id="btnEdit" onclick="openEventForm(true)">このイベントを修正</button>
       </div>
-      <button class="sub" onclick="openEventForm(false)">＋ 新しいイベントを登録する</button>
     </div>
 
+    <div id="tabAttend">
     <div class="card">
       <div class="h2row"><h2>応募者</h2><span class="cnt" id="appCount"></span></div>
       <div class="note" id="appNote"></div>
@@ -172,29 +182,15 @@
     <button id="btnSend" onclick="send()">Yui+に申請する</button>
     <div id="formErr" class="err"></div>
     <p class="note">ポイントは<span style="color:#c0392b;font-weight:bold">すぐに加算・反映されません</span>。Yui+が申請内容を確認・承認してからポイントになります。</p>
+    </div>
 
-    <div class="card" style="margin-top:16px">
-      <div class="h2row"><h2>③ 子どもたちの振り返り日記</h2><button class="mini sub" onclick="loadDiaries()">更新</button></div>
+    <div class="card hidden" id="tabDiary">
+      <div class="h2row"><h2>子どもたちの振り返り日記</h2><button class="mini sub" onclick="loadDiaries()">更新</button></div>
       <p class="note">評価が承認されたあと、子どもたちがマイページから書いた日記です(イベントが終わってから7日間書けます)。</p>
       <div id="diaries"></div>
     </div>
-  </section>
-
-  <!-- イベント概要 -->
-  <div id="overview" class="modal hidden" onclick="if (event.target === this) closeOverview()">
-    <div class="sheet">
-      <img id="ovImg" class="ov-img hidden" alt="">
-      <div id="ovTags"></div>
-      <div class="ov-name" id="ovName"></div>
-      <div id="ovRows"></div>
-      <div class="ov-desc" id="ovDesc"></div>
-      <button class="sub" onclick="closeOverview()">閉じる</button>
-    </div>
-  </div>
-
-  <!-- イベントの登録・修正 -->
-  <div id="evForm" class="modal hidden">
-    <div class="sheet ef">
+    <!-- イベントの登録・修正 -->
+    <div id="evForm" class="card ef hidden">
       <h2 id="efTitle">イベントを登録</h2>
       <div class="ef-st note" id="efStatus"></div>
       <label class="f" for="efName">イベント名</label>
@@ -231,9 +227,22 @@
       <p class="note" id="efNote"></p>
       <div id="efErr" class="err"></div>
       <button id="efSave" onclick="saveEventForm()">登録する</button>
-      <button class="sub" onclick="closeEventForm()">閉じる</button>
+      <button class="sub" onclick="closeEventForm()">やめる</button>
+    </div>
+  </section>
+
+  <!-- イベント概要 -->
+  <div id="overview" class="modal hidden" onclick="if (event.target === this) closeOverview()">
+    <div class="sheet">
+      <img id="ovImg" class="ov-img hidden" alt="">
+      <div id="ovTags"></div>
+      <div class="ov-name" id="ovName"></div>
+      <div id="ovRows"></div>
+      <div class="ov-desc" id="ovDesc"></div>
+      <button class="sub" onclick="closeOverview()">閉じる</button>
     </div>
   </div>
+
 
   <!-- 送信完了 -->
   <section id="thanks" class="card hidden">
@@ -302,6 +311,7 @@
       $('lpw').value = '';
       fillEvents();
       updateEditBtn();
+      setTab('attend');
       show('form');
       await loadAttendees();
     } catch (e) {
@@ -374,10 +384,22 @@
       $('efSave').textContent = '登録する';
       $('efNote').textContent = '登録したイベントは「承認待ち」になります。Yui+が確認・承認すると、子どもたちのマイページに出ます。';
     }
-    $('evForm').classList.remove('hidden');
-    $('evForm').querySelector('.sheet').scrollTop = 0;
+    setTab(editing ? 'edit' : 'new');
   }
-  function closeEventForm() { $('evForm').classList.add('hidden'); }
+  function closeEventForm() { setTab('attend'); }
+
+  // 上のボタンで画面を切りかえる(attend 出欠・評価 / new 新しいイベント / edit イベントの修正 / diary 振り返り日記)
+  function setTab(t) {
+    $('ptAttend').classList.toggle('on', t === 'attend');
+    $('ptNew').classList.toggle('on', t === 'new');
+    $('ptDiary').classList.toggle('on', t === 'diary');
+    $('evCard').classList.toggle('hidden', t === 'new' || t === 'edit');
+    $('tabAttend').classList.toggle('hidden', t !== 'attend');
+    $('tabDiary').classList.toggle('hidden', t !== 'diary');
+    $('evForm').classList.toggle('hidden', t !== 'new' && t !== 'edit');
+    if (t === 'diary') loadDiaries();
+    window.scrollTo(0, 0);
+  }
 
   // 選んだ画像を800pxまでに縮めて保存する
   function efPickImage() {
@@ -467,7 +489,7 @@
     updateEditBtn();
     clearChildren();
     await loadAttendees();
-    loadDiaries();
+    if (!$('tabDiary').classList.contains('hidden')) loadDiaries();
   }
 
   // ===== 振り返り日記 =====
