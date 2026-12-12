@@ -184,7 +184,7 @@
 
   /* 登録 */
   label.f { display: block; font-size: 14px; font-weight: bold; margin: 12px 0 4px; }
-  input[type=text] { width: 100%; font-size: 16px; padding: 10px; border: 1px solid #cfd8c4; border-radius: 10px; text-transform: uppercase; }
+  input[type=text], input[type=password] { width: 100%; font-size: 16px; padding: 10px; border: 1px solid #cfd8c4; border-radius: 10px; text-transform: uppercase; }
   .roles { display: flex; gap: 8px; }
   .roles label { flex: 1; text-align: center; border: 1px solid #cfd8c4; border-radius: 10px; padding: 10px; font-size: 14px; }
   .roles input { display: none; }
@@ -246,7 +246,7 @@
     <h2 class="sec" id="histTitle">これまでの活動</h2>
     <div id="history"></div>
 
-    <button class="sub" onclick="showLink()">メンバーを追加する・引き継ぐ</button>
+    <button class="sub" onclick="showLink()">新規メンバーを追加する</button>
     <button class="sub unlink" onclick="unlinkChild()">このメンバーをこのLINEから外す</button>
   </section>
 
@@ -299,18 +299,12 @@
 
   <!-- 登録・引き継ぎ -->
   <section id="link" class="card hidden">
-    <h2>うだまるIDを登録する</h2>
-    <p class="note">Yui+からもらった「うだまるID」と「引き継ぎコード」を入れてください。家族やグループで使うときは、1人ずつ登録できます。</p>
+    <h2>新規メンバーを追加する</h2>
+    <p class="note">Yui+から発行された「うだまるID」と「引き継ぎコード」を入れてください。</p>
     <label class="f" for="cid">うだまるID</label>
     <input type="text" id="cid" placeholder="例:U00001" autocapitalize="characters">
     <label class="f" for="code">引き継ぎコード</label>
     <input type="password" id="code" placeholder="8文字" autocapitalize="characters" autocomplete="off">
-    <label class="f">このLINEは</label>
-    <div class="roles">
-      <label><input type="radio" name="role" value="グループ" checked>グループのLINE<small>(家族・友だち・サークルなどで使う)</small></label>
-      <label><input type="radio" name="role" value="個人">個人のLINE<small>(本人だけで使う)</small></label>
-    </div>
-    <p class="note">「個人のLINE」で登録すると、ほかのLINEからは見られなくなり、ポイントと記録はこのLINEに引き継がれます。</p>
     <button class="main" id="btnLink" onclick="link()">登録する</button>
     <button class="sub hidden" id="btnBack" onclick="backToPage()">もどる</button>
     <div id="linkErr" class="err"></div>
@@ -1069,8 +1063,7 @@
     $('linkErr').textContent = '';
     $('btnLink').disabled = true;
     try {
-      const role = document.querySelector('input[name=role]:checked').value;
-      const data = await api({ action: 'link', childId: $('cid').value, code: $('code').value, role: role });
+      const data = await api({ action: 'link', childId: $('cid').value, code: $('code').value, role: 'グループ' });
       children = data.children;
       $('cid').value = ''; $('code').value = '';
       const added = children[children.length - 1];
