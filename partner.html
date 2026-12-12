@@ -84,6 +84,7 @@
   .dc-rates summary { cursor: pointer; color: #0e8c87; }
   .dc-rates div { display: flex; justify-content: flex-end; gap: 8px; }
   .dc-rates b { color: #f6b93b; letter-spacing: 1px; }
+  .dc-by { font-size: 11px; color: #999; text-align: right; margin-top: 4px; }
   .dc-say { display: flex; align-items: flex-start; gap: 20px; margin-top: 12px; }
   .dc-say .face { width: 20px; height: 20px; flex: none; margin-top: 11px; }
   .dc-say .face svg { width: 100%; height: 100%; display: block; }
@@ -632,6 +633,7 @@
       const face = mk('div', 'face'); face.innerHTML = SMILE;
       say.appendChild(face); say.appendChild(mk('div', 'dc-comment', d.comment));
       card.appendChild(say);
+      if (d.inputBy) card.appendChild(mk('div', 'dc-by', '評価の入力 : ' + d.inputBy + '(代筆)'));
     }
     const rep = mk('div', 'dc-reply');
     const bub = mk('div', 'reply-bub');
