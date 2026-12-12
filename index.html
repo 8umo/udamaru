@@ -1166,8 +1166,18 @@
     $('card').classList.add('hidden');
   }
 
-  function printReport() {
-    alert('活動報告書の印刷は、ベータ版(2月)で使えるようになります。');
+  // 活動報告書:合言葉つきのページを、LINEの外のブラウザで開く(印刷・PDF保存はブラウザで)
+  async function printReport() {
+    $('print').disabled = true;
+    try {
+      const r = await api({ action: 'cert', childId: currentId });
+      if (liff.isInClient && liff.isInClient()) liff.openWindow({ url: r.url, external: true });
+      else window.open(r.url, '_blank');
+    } catch (e) {
+      await askConfirm('活動報告書を開けませんでした', null, false, e.message);
+    } finally {
+      $('print').disabled = false;
+    }
   }
 
   start();
