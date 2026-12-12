@@ -421,7 +421,7 @@
     render();
   }
   async function approveEvent(id, btn) {
-    if (!confirm(id + ' を「受付中」にして、子どもたちのマイページに公開しますか?')) return;
+    if (!confirm(id + ' を「受付中」にして、メンバーのマイページに公開しますか?')) return;
     btn.disabled = true;
     try { await api({ action: 'eventApprove', id: id }); render(); }
     catch (e) { btn.disabled = false; if (!handleErr(e)) alert(e.message); }
@@ -435,7 +435,7 @@
       rCur = r; rRates = Object.assign({}, r.ratings);
       $('rId').textContent = r.id;
       const info = $('rInfo'); info.innerHTML = '';
-      [['子ども', r.child], ['イベント', r.event], ['パートナー', r.partner], ['提出日', r.submitted], ['承認', r.approved || '―']].forEach(([k, v]) => {
+      [['メンバー', r.child], ['イベント', r.event], ['パートナー', r.partner], ['提出日', r.submitted], ['承認', r.approved || '―']].forEach(([k, v]) => {
         const d = el('div'); d.appendChild(el('span', '', k)); d.appendChild(document.createTextNode(v)); info.appendChild(d);
       });
       document.querySelectorAll('#rForm .cats input').forEach(c => { c.checked = r.cats.indexOf(Number(c.value)) >= 0; });

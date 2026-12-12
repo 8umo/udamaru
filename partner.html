@@ -65,7 +65,7 @@
   .dy-ev .t { font-weight: bold; font-size: 15px; line-height: 1.35; }
   .dy-ev .l { display: flex; align-items: center; gap: 5px; font-size: 12px; color: #555; margin-top: 3px; }
   .dy-ev .l svg { width: 14px; height: 14px; fill: #0e8c87; flex: none; }
-  /* 振り返り日記(子どものマイページと同じ形) */
+  /* 振り返り日記(メンバーのマイページと同じ形) */
   .dcard .child-top { align-items: flex-start; }
   .dc-main { flex: 1; min-width: 0; }
   .dc-stars { color: #f6b93b; font-size: 17px; letter-spacing: 1px; margin-top: 4px; }
@@ -212,7 +212,7 @@
 
     <div class="card">
       <h2>① 出欠をとる</h2>
-      <p class="note">子どものLINEのマイページにある「会員証」のQRを、1人ずつ読み取ってください。</p>
+      <p class="note">メンバーのLINEのマイページにある「会員証」のQRを、1人ずつ読み取ってください。</p>
       <button id="btnScan" onclick="startScan()">カメラで会員証を読む</button>
       <button id="btnStop" class="sub hidden" onclick="stopScan()">読み取りを終わる</button>
       <div id="reader" class="hidden"></div>
@@ -239,8 +239,8 @@
 
     <div class="hidden" id="tabDiary">
       <div class="card">
-        <div class="h2row"><h2>子どもたちの振り返り日記</h2><button class="mini sub" onclick="loadDiaries()">更新</button></div>
-        <p class="note" style="margin-bottom:0">評価が承認されたあと、子どもたちがマイページから書いた日記です(イベントが終わってから7日間書けます)。</p>
+        <div class="h2row"><h2>メンバーの振り返り日記</h2><button class="mini sub" onclick="loadDiaries()">更新</button></div>
+        <p class="note" style="margin-bottom:0">評価が承認されたあと、メンバーがマイページから書いた日記です(イベントが終わってから7日間書けます)。</p>
       </div>
       <div id="diaries"></div>
     </div>
@@ -267,7 +267,7 @@
         <div><label class="f" for="efCap">募集人数 <small>(空欄=制限なし)</small></label><input type="text" id="efCap" inputmode="numeric" placeholder="例:20"></div>
       </div>
       <label class="f" for="efDesc">説明(PR文)</label>
-      <textarea id="efDesc" maxlength="1000" placeholder="子どもたちに向けて、どんな活動かを書いてください"></textarea>
+      <textarea id="efDesc" maxlength="1000" placeholder="メンバーに向けて、どんな活動かを書いてください"></textarea>
       <label class="f" for="efUrl">詳細URL <small>(チラシやホームページがあれば)</small></label>
       <input type="text" id="efUrl" placeholder="https://…">
       <label class="f">アイキャッチ画像</label>
@@ -317,7 +317,7 @@
   let criteria = [];
   let themes = [], categories = [];
   let myPid = '', allEvents = false;
-  const picked = {}; // うだまるID → 子どもの情報
+  const picked = {}; // うだまるID → メンバーの情報
   let scanner = null;
   let lastCode = '', lastTime = 0, busy = false;
 
@@ -447,14 +447,14 @@
         $('efTitle').textContent = 'イベントを修正';
         $('efStatus').textContent = id + '(状態:' + e.status + ')';
         $('efSave').textContent = '修正を保存する';
-        $('efNote').textContent = '修正した内容は、すぐに子どもたちのマイページにも反映されます。';
+        $('efNote').textContent = '修正した内容は、すぐにメンバーのマイページにも反映されます。';
       } catch (err) { handleErr(err); return; }
     } else {
       efId = ''; efFill({});
       $('efTitle').textContent = '新しいイベントを登録';
       $('efStatus').textContent = '';
       $('efSave').textContent = '登録する';
-      $('efNote').textContent = '登録したイベントは「承認待ち」になります。Yui+が確認・承認すると、子どもたちのマイページに出ます。';
+      $('efNote').textContent = '登録したイベントは「承認待ち」になります。Yui+が確認・承認すると、メンバーのマイページに出ます。';
     }
     setTab(editing ? 'edit' : 'new');
   }
@@ -516,7 +516,7 @@
       $('ev').value = res.eventId;
       closeEventForm();
       await changeEvent();
-      alert(efId ? '修正しました。' : '登録しました(' + res.eventId + ')。\nYui+が承認すると、子どもたちのマイページに出ます。');
+      alert(efId ? '修正しました。' : '登録しました(' + res.eventId + ')。\nYui+が承認すると、メンバーのマイページに出ます。');
     } catch (e) {
       if ((e.message || '').indexOf('有効期限') >= 0) { closeEventForm(); handleErr(e); }
       else $('efErr').textContent = e.message;
@@ -572,7 +572,7 @@
   }
 
   // ===== 振り返り日記 =====
-  // 日記カード(子どものマイページ「これまでの活動」と同じ形)
+  // 日記カード(メンバーのマイページ「これまでの活動」と同じ形)
   const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
   const SMILE = '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#0e8c87"/>' +
     '<circle cx="14" cy="16" r="2.6" fill="#fff"/><circle cx="26" cy="16" r="2.6" fill="#fff"/>' +
@@ -933,7 +933,7 @@
     const eventId = $('ev').value;
     if (!eventId || eventId === ALL) { $('formErr').textContent = 'イベントを選んでください。'; return; }
     const ids = Object.keys(picked);
-    if (ids.length === 0) { $('formErr').textContent = '評価する子どもがいません。出欠をとるか、名前で探して追加してください。'; return; }
+    if (ids.length === 0) { $('formErr').textContent = '評価するメンバーがいません。出欠をとるか、名前で探して追加してください。'; return; }
 
     const items = [];
     for (const id of ids) {

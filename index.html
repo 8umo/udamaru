@@ -87,7 +87,7 @@
   .msg { color: #888; text-align: center; padding: 40px 0; }
   .err { color: #c0392b; font-size: 14px; margin-top: 8px; white-space: pre-wrap; }
 
-  /* 子どもの切りかえ */
+  /* メンバーの切りかえ */
   .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
   .tabs button { flex: none; margin: 0; width: auto; max-width: 100%; border: 2px solid #7cb342; background: #fff; color: #558b2f; border-radius: 20px; padding: 6px 14px; font-size: 14px; }
   .tabs button.on { background: #7cb342; color: #fff; }
@@ -246,7 +246,7 @@
     <h2 class="sec" id="histTitle">これまでの活動</h2>
     <div id="history"></div>
 
-    <button class="sub" onclick="showLink()">子どもを追加する・引き継ぐ</button>
+    <button class="sub" onclick="showLink()">メンバーを追加する・引き継ぐ</button>
     <button class="sub unlink" onclick="unlinkChild()">この子をこのLINEから外す</button>
   </section>
 
@@ -343,7 +343,7 @@
         <textarea id="dyEffort" class="dy" maxlength="200" placeholder="例:大きな声で応援した"></textarea>
         <label class="flabel" for="dyNext">🌱 次にやってみたいこと</label>
         <textarea id="dyNext" class="dy" maxlength="200" placeholder="例:次は受付もやってみたい"></textarea>
-        <p class="note">書いた日記は、イベントの主催者さんも読みます。保護者の方が代わりに書いてもOKです。</p>
+        <p class="note">書いた日記は、イベントの主催者さんも読みます。グループ代表者の方が代わりに書いてもOKです。</p>
         <div id="dyErr" class="err"></div>
       </div>
       <div class="ffoot"><button class="main" id="dySave" onclick="saveDiary()">日記を保存する</button></div>
