@@ -256,6 +256,8 @@
     <div id="history"></div>
 
     <button class="sub" onclick="showLink()">新規メンバーを追加する</button>
+    <button class="sub" id="btnPersonal" onclick="makePersonal()">個人の利用に切り替える</button>
+    <p class="note hidden" id="personalNote" style="text-align:center;margin-top:-4px">このメンバーは、このLINEだけで使っています(個人)</p>
     <button class="sub unlink" onclick="unlinkChild()">このメンバーをこのLINEから外す</button>
   </section>
 
@@ -420,6 +422,7 @@
   }
 
   function renderTabs() {
+    updatePersonalBtn();
     const t = $('tabs');
     t.innerHTML = '';
     if (children.length < 2) return;
@@ -1054,9 +1057,46 @@
       const done = (v) => { bg.remove(); resolve(v); };
       no.onclick = () => done(false); ok.onclick = () => done(true);
       bg.onclick = (e) => { if (e.target === bg) done(false); };
-      row.appendChild(no); row.appendChild(ok); box.appendChild(row);
+      if (okLabel !== null) row.appendChild(no);   // okLabel が null のときは「OK」だけのお知らせ
+      row.appendChild(ok); box.appendChild(row);
       bg.appendChild(box); document.body.appendChild(bg);
     });
+  }
+
+  // 「個人の利用に切り替える」ボタンの出し分け(すでに個人なら、ボタンのかわりに説明を出す)
+  function updatePersonalBtn() {
+    const c = children.find(x => x.id === currentId);
+    const isPersonal = !!c && c.role === '個人';
+    $('btnPersonal').classList.toggle('hidden', isPersonal);
+    $('personalNote').classList.toggle('hidden', !isPersonal);
+  }
+
+  // 個人の利用に切り替える:このLINEにほかのメンバーがいないときだけ
+  async function makePersonal() {
+    const name = childName();
+    const others = children.filter(x => x.id !== currentId);
+    if (others.length) {
+      await askConfirm('個人の利用に切り替えられません', null, false,
+        'このLINEには、ほかのメンバー(' + others.map(x => x.name + ' さん').join('、') + ')も登録されています。\n' +
+        '個人の利用に切り替えるには、先にほかのメンバーを「このメンバーをこのLINEから外す」で外してください。');
+      return;
+    }
+    if (!await askConfirm(name + ' さんを、個人の利用に切り替えます。\nよろしいですか?', '切り替える', false,
+      '・このLINEだけで使うようになります\n・ほかのLINEのマイページからは見られなくなります\n・今の引き継ぎコードは使えなくなります(新しいコードはYui+に聞いてください)')) return;
+    $('updating').textContent = '切り替えています…';
+    $('updating').classList.remove('hidden');
+    try {
+      const data = await api({ action: 'personal', childId: currentId });
+      children = data.children;
+      updatePersonalBtn();
+      await askConfirm(name + ' さんを、個人の利用に切り替えました。', null, false,
+        data.otherLines ? 'ほかのLINE ' + data.otherLines + '件からは見られなくなりました。' : '');
+    } catch (e) {
+      await askConfirm('切り替えられませんでした', null, false, e.message);
+    } finally {
+      $('updating').textContent = '最新の情報に更新中…';
+      $('updating').classList.add('hidden');
+    }
   }
 
   // このメンバーを、このLINEのマイページから外す(記録は消えない)
