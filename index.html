@@ -188,6 +188,7 @@
   .roles { display: flex; gap: 8px; }
   .roles label { flex: 1; text-align: center; border: 1px solid #cfd8c4; border-radius: 10px; padding: 10px; font-size: 14px; }
   .roles input { display: none; }
+  .roles label small { display: block; font-size: 11px; color: #888; margin-top: 2px; }
   .roles label:has(input:checked) { background: #7cb342; color: #fff; border-color: #7cb342; }
   button.main { width: 100%; font-size: 16px; padding: 12px; border: none; border-radius: 12px; background: #7cb342; color: #fff; margin-top: 14px; }
   button.sub { width: 100%; font-size: 14px; padding: 10px; border: none; border-radius: 12px; background: #e8f0dc; color: #3a3a3a; margin-top: 8px; }
@@ -299,17 +300,17 @@
   <!-- 登録・引き継ぎ -->
   <section id="link" class="card hidden">
     <h2>うだまるIDを登録する</h2>
-    <p class="note">Yui+からもらった「うだまるID」と「引き継ぎコード」を入れてください。兄弟がいるときは、1人ずつ登録できます。</p>
+    <p class="note">Yui+からもらった「うだまるID」と「引き継ぎコード」を入れてください。家族やグループで使うときは、1人ずつ登録できます。</p>
     <label class="f" for="cid">うだまるID</label>
     <input type="text" id="cid" placeholder="例:U00001" autocapitalize="characters">
     <label class="f" for="code">引き継ぎコード</label>
     <input type="password" id="code" placeholder="8文字" autocapitalize="characters" autocomplete="off">
     <label class="f">このLINEは</label>
     <div class="roles">
-      <label><input type="radio" name="role" value="保護者" checked>保護者のLINE</label>
-      <label><input type="radio" name="role" value="本人">子ども本人のLINE</label>
+      <label><input type="radio" name="role" value="グループ" checked>グループのLINE<small>(家族・友だち・サークルなどで使う)</small></label>
+      <label><input type="radio" name="role" value="個人">個人のLINE<small>(本人だけで使う)</small></label>
     </div>
-    <p class="note">「子ども本人のLINE」で登録すると、保護者のLINEからは見られなくなり、ポイントと記録はこのLINEに引き継がれます。</p>
+    <p class="note">「個人のLINE」で登録すると、ほかのLINEからは見られなくなり、ポイントと記録はこのLINEに引き継がれます。</p>
     <button class="main" id="btnLink" onclick="link()">登録する</button>
     <button class="sub hidden" id="btnBack" onclick="backToPage()">もどる</button>
     <div id="linkErr" class="err"></div>
