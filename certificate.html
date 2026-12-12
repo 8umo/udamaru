@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <title>活動報告書 | うだまる</title>
 <style>
-  @page { size: A4 portrait; margin: 14mm 14mm 16mm; }
+  @page { size: A4 portrait; margin: 8mm; }
   * { box-sizing: border-box; }
   body { margin: 0; background: #eef2ea; color: #222; font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif; }
   .bar { position: sticky; top: 0; z-index: 5; background: #7cb342; color: #fff; padding: 10px 14px; display: flex; gap: 10px; align-items: center; justify-content: space-between; font-family: sans-serif; font-size: 13px; }
@@ -42,6 +42,7 @@
   .acts tfoot td { font-weight: bold; background: #f9fbf6; }
 
   .state { margin: 5mm 2mm 0; font-size: 11pt; line-height: 1.9; }
+  .sign { break-inside: avoid; page-break-inside: avoid; }
   .issued { text-align: right; margin: 3mm 2mm 0; font-size: 11pt; }
   .issuers { display: flex; justify-content: flex-end; gap: 10mm; margin: 3mm 2mm 0; page-break-inside: avoid; align-items: flex-end; }
   .iss { text-align: center; font-size: 11pt; }
@@ -58,7 +59,9 @@
   @media print {
     body { background: #fff; }
     .bar, .msg.note, .backbtn { display: none !important; }
-    .paper { margin: 0; box-shadow: none; width: auto; min-height: auto; padding: 0; transform: none !important; }
+    /* スマホの印刷は、プリンターの余白を無視することがあるので、紙の内側にも余白をとる */
+    .paper { margin: 0 !important; box-shadow: none; width: auto; min-height: auto; padding: 8mm 7mm 4mm; transform: none !important; }
+    .frame { outline-offset: 2px; }
     .wrap { height: auto !important; }
     .frame { min-height: 0; }
     .foot { position: static; margin-top: 3mm; }
@@ -99,12 +102,14 @@
         <tfoot><tr><td colspan="3" style="text-align:right">合計</td><td class="c" id="total"></td><td></td></tr></tfoot>
       </table>
 
+      <div class="sign">
       <p class="state">上記の者は、地域貢献ポイント「うだまる」の対象となる地域の活動に参加し、
         その取り組みを実施パートナーおよびYui+が確認したことを証明します。</p>
       <p class="issued" id="issued"></p>
       <div class="issuers">
         <div class="iss"><span class="nm">宇陀市</span><span class="seal">印</span></div>
         <div class="iss"><img src="img/yuitasu.png" alt=""><span class="nm">Yui+</span><span class="seal">印</span></div>
+      </div>
       </div>
     </div>
     <div class="foot">地域貢献ポイント「うだまる」 ― 発行:宇陀市 × Yui+</div>
