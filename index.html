@@ -214,6 +214,22 @@
   .cfm-btn { flex: 1; margin: 0; border: none; border-radius: 22px; background: #e4e4e4; color: #222; font-size: 16px; font-weight: bold; padding: 13px 0; cursor: pointer; }
   .cfm-btn.danger { color: #d32f2f; }
   .cfm-btn.go { color: #4a8f1f; }
+  .seg { display: flex; gap: 6px; margin: 4px 0 6px; }
+  .seg button { flex: 1; padding: 9px 4px; font-size: 13px; font-weight: bold; border-radius: 10px; border: 1.5px solid #7cb342; background: #fff; color: #558b2f; }
+  .seg button.on { background: #7cb342; color: #fff; }
+  input.nocap { text-transform: none; }
+  .fsel { width: 100%; font-size: 16px; padding: 10px; border: 1px solid #cfd8c4; border-radius: 10px; background: #fff; color: #333; }
+  div.f { font-size: 14px; font-weight: bold; margin: 12px 0 4px; }
+  .req, .opt { font-size: 11px; font-weight: bold; border-radius: 8px; padding: 1px 6px; margin-left: 4px; vertical-align: 1px; }
+  .req { background: #e8553e; color: #fff; }
+  .opt { background: #e6e6e6; color: #666; }
+  .gsel { display: flex; flex-wrap: wrap; gap: 6px; }
+  .gsel label { flex: 1 1 22%; }
+  .gsel input { display: none; }
+  .gsel span { display: block; text-align: center; padding: 9px 0; border: 1.5px solid #cfd8c4; border-radius: 10px; font-size: 14px; color: #555; background: #fff; }
+  .gsel input:checked + span { border-color: #7cb342; background: #eef5e4; color: #33691e; font-weight: bold; }
+  .agree { display: flex; gap: 8px; align-items: flex-start; margin: 16px 0 4px; font-size: 12.5px; color: #555; line-height: 1.6; }
+  .agree input { width: 20px; height: 20px; flex: 0 0 auto; margin-top: 2px; accent-color: #7cb342; }
   .pwwrap { position: relative; }
   .pwwrap input { padding-right: 46px !important; width: 100%; box-sizing: border-box; }
   .pweye { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; margin: 0 !important; padding: 8px !important; background: none !important; border: none !important; box-shadow: none !important; cursor: pointer; }
@@ -310,15 +326,49 @@
 
   <!-- 登録・引き継ぎ -->
   <section id="link" class="card hidden">
-    <h2>新規メンバーを追加する</h2>
-    <p class="note">Yui+から発行された「うだまるID」と「引き継ぎコード」を入れてください。</p>
-    <label class="f" for="cid">うだまるID</label>
-    <input type="text" id="cid" placeholder="例:U00001" autocapitalize="characters">
-    <label class="f" for="code">引き継ぎコード</label>
-    <input type="password" id="code" placeholder="8文字" autocapitalize="characters" autocomplete="off">
-    <button class="main" id="btnLink" onclick="link()">登録する</button>
+    <h2 id="linkTitle">うだまるに登録する</h2>
+    <div class="seg">
+      <button id="mReg" class="on" onclick="linkMode('reg')">はじめて登録する</button>
+      <button id="mCode" onclick="linkMode('code')">うだまるIDで追加する</button>
+    </div>
+    <div id="regBox">
+      <p class="note">参加する人の名前などを入れてください。小さい子は、保護者の方が入れてください。</p>
+      <label class="f" for="rName">名前 <span class="req">必須</span></label>
+      <input type="text" id="rName" class="nocap" placeholder="例:宇陀 太郎" maxlength="30" autocomplete="off">
+      <label class="f" for="rKana">ふりがな <span class="req">必須</span></label>
+      <input type="text" id="rKana" class="nocap" placeholder="例:うだ たろう" maxlength="40" autocomplete="off">
+      <label class="f" for="rGrade">学年・区分 <span class="req">必須</span></label>
+      <select id="rGrade" class="fsel">
+        <option value="">選んでください</option>
+        <option>小1</option><option>小2</option><option>小3</option><option>小4</option><option>小5</option><option>小6</option>
+        <option>中1</option><option>中2</option><option>中3</option>
+        <option>高1</option><option>高2</option><option>高3</option>
+        <option>大学生</option><option>成人</option>
+      </select>
+      <label class="f" for="rSchool">学校 <span class="opt">任意</span></label>
+      <input type="text" id="rSchool" class="nocap" placeholder="例:榛原小学校" maxlength="30" autocomplete="off">
+      <div class="f">性別 <span class="opt">任意</span></div>
+      <div class="gsel" id="rGender">
+        <label><input type="radio" name="rg" value="男性"><span>男性</span></label>
+        <label><input type="radio" name="rg" value="女性"><span>女性</span></label>
+        <label><input type="radio" name="rg" value="その他"><span>その他</span></label>
+        <label><input type="radio" name="rg" value="" checked><span>答えない</span></label>
+      </div>
+      <label class="agree"><input type="checkbox" id="rAgree">
+        <span>入力した内容は、Yui+がうだまるの運営(ポイントの記録、活動報告書、参加人数などの集計)にだけ使います。名前は、Yui+と参加したイベントの主催者だけが見ます。</span></label>
+      <button class="main" id="btnReg" onclick="register()">登録する</button>
+      <div id="regErr" class="err"></div>
+    </div>
+    <div id="codeBox" class="hidden">
+      <p class="note">Yui+から発行された「うだまるID」と「引き継ぎコード」を入れてください。</p>
+      <label class="f" for="cid">うだまるID</label>
+      <input type="text" id="cid" placeholder="例:U00001" autocapitalize="characters">
+      <label class="f" for="code">引き継ぎコード</label>
+      <input type="password" id="code" placeholder="8文字" autocapitalize="characters" autocomplete="off">
+      <button class="main" id="btnLink" onclick="link()">登録する</button>
+      <div id="linkErr" class="err"></div>
+    </div>
     <button class="sub hidden" id="btnBack" onclick="backToPage()">もどる</button>
-    <div id="linkErr" class="err"></div>
   </section>
 </main>
 
@@ -1103,7 +1153,7 @@
   async function unlinkChild() {
     const name = childName();
     if (!await askConfirm(name + ' さんを、このLINEのマイページから外します。\nよろしいですか?', '外す', true,
-      '・ポイントや活動の記録は消えません\n・もう一度見るときは、うだまるIDと引き継ぎコードで登録し直してください')) return;
+      '・ポイントや活動の記録は消えません\n・もう一度見るときは、うだまるIDと引き継ぎコードで登録し直してください(わからないときはYui+に聞いてください)')) return;
     $('updating').textContent = '外しています…';
     $('updating').classList.remove('hidden');
     try {
@@ -1121,11 +1171,49 @@
 
   function showLink() {
     view('link');
-    $('btnBack').classList.toggle('hidden', children.length === 0);
-    $('linkErr').textContent = '';
+    const first = children.length === 0;
+    $('linkTitle').textContent = first ? 'うだまるに登録する' : '新規メンバーを追加する';
+    $('btnBack').classList.toggle('hidden', first);
+    $('linkErr').textContent = ''; $('regErr').textContent = '';
+    linkMode('reg');
+  }
+
+  // 「はじめて登録する」と「うだまるIDで追加する」の切りかえ
+  function linkMode(m) {
+    $('mReg').classList.toggle('on', m === 'reg');
+    $('mCode').classList.toggle('on', m === 'code');
+    $('regBox').classList.toggle('hidden', m !== 'reg');
+    $('codeBox').classList.toggle('hidden', m !== 'code');
   }
 
   function backToPage() { view('page'); }
+
+  // LINEの友だち追加から、新しく登録する
+  async function register() {
+    $('regErr').textContent = '';
+    const g = document.querySelector('input[name=rg]:checked');
+    const req = { action: 'register', name: $('rName').value, kana: $('rKana').value, grade: $('rGrade').value,
+                  school: $('rSchool').value, gender: g ? g.value : '', agree: $('rAgree').checked };
+    if (!req.name.trim()) { $('regErr').textContent = '名前を入れてください。'; return; }
+    if (!req.kana.trim()) { $('regErr').textContent = 'ふりがなを入れてください。'; return; }
+    if (!req.grade) { $('regErr').textContent = '学年・区分を選んでください。'; return; }
+    if (!req.agree) { $('regErr').textContent = '「入力した内容の使い方」を読んで、チェックを入れてください。'; return; }
+    $('btnReg').disabled = true;
+    try {
+      const data = await api(req);
+      children = data.children;
+      ['rName', 'rKana', 'rSchool'].forEach(id => { $(id).value = ''; });
+      $('rGrade').value = ''; $('rAgree').checked = false;
+      document.querySelector('input[name=rg][value=""]').checked = true;
+      const a = data.added;
+      await openChild(a.id);
+      await askConfirm('登録できました!\n' + a.name + ' さんのうだまるIDは ' + a.id + ' です。', null, false,
+        '引き継ぎコード : ' + a.code + '\n\n別のLINEで見るときや、大きくなって本人のLINEに移すときに使います。スクリーンショットなどで残しておいてください。');
+    } catch (e) {
+      $('regErr').textContent = e.message;
+    }
+    $('btnReg').disabled = false;
+  }
 
   async function link() {
     $('linkErr').textContent = '';
