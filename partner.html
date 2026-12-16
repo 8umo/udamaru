@@ -133,6 +133,16 @@
   .req { background: #e8553e; color: #fff; } .opt { background: #e6e6e6; color: #666; }
   .agree { display: flex; gap: 8px; align-items: flex-start; margin: 14px 0 0; font-size: 12.5px; color: #555; line-height: 1.6; }
   .agree input { width: 20px; height: 20px; flex: 0 0 auto; margin-top: 2px; accent-color: #06c755; }
+  .cfm-bg { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 24px; }
+  .cfm { background: rgba(250,250,250,.97); border-radius: 30px; padding: 26px 18px 18px; width: 100%; max-width: 340px; box-shadow: 0 10px 40px rgba(0,0,0,.2); }
+  .cfm-msg { font-size: 14px; font-weight: bold; line-height: 1.6; color: #222; margin: 0 8px 10px; white-space: pre-wrap; }
+  .cfm-cred { background: #fff; border: 1.5px solid #7fe0a6; border-radius: 14px; padding: 10px 14px; margin: 0 8px 12px; }
+  .cfm-cred div { display: flex; flex-direction: column; padding: 4px 0; }
+  .cfm-cred div + div { border-top: 1px dashed #a8e8c2; }
+  .cfm-cred span { font-size: 12px; color: #666; }
+  .cfm-cred b { font-size: 22px; letter-spacing: .06em; color: #03793a; font-family: ui-monospace, Menlo, monospace; word-break: break-all; }
+  .cfm-sub { font-size: 13px; color: #666; line-height: 1.6; margin: 0 8px 14px; white-space: pre-wrap; }
+  .cfm-btn { width: 100%; margin: 0; border: none; border-radius: 22px; background: #e4e4e4; color: #04a046; font-size: 16px; font-weight: bold; padding: 13px 0; }
   .forgot { display: block; margin: 12px auto 0; font-size: 13px; }
   .okmsg { white-space: pre-line; margin-top: 10px; background: #e6f9ee; border-radius: 10px; padding: 10px 12px; font-size: 13px; line-height: 1.6; color: #03793a; }
   .linkbtn { background: none; color: #06c755; text-decoration: underline; padding: 6px 0 0; margin: 0; width: auto; font-size: 14px; }
@@ -223,7 +233,7 @@
   <!-- パスワードを忘れたとき -->
   <section id="forgot" class="card hidden">
     <h2>パスワードの再設定</h2>
-    <p class="note">ログインID(またはメールアドレス)を入れてください。登録のメールアドレスに、新しいパスワードを決めるためのリンクを送ります(30分間だけ使えます)。</p>
+    <p class="note">ログインID(またはメールアドレス)を入れてください。登録のメールアドレスに、本人確認のリンクを送ります(30分間だけ使えます)。リンクを開くと、新しいパスワードがメールで届きます。</p>
     <label class="f" for="fid">ログインID または メールアドレス</label>
     <input type="text" id="fid" autocomplete="username" autocapitalize="off">
     <button id="btnForgot" onclick="sendForgot()">再設定のメールを送る</button>
@@ -232,15 +242,11 @@
     <button class="linkbtn" onclick="backToLogin()">‹ ログインにもどる</button>
   </section>
 
-  <!-- メールのリンクから開いたとき:新しいパスワードを決める -->
+  <!-- メールのリンクから開いたとき:新しいパスワードを発行する -->
   <section id="reset" class="card hidden">
-    <h2>新しいパスワードを決める</h2>
-    <p class="note">8文字以上で、英字と数字をまぜてください。</p>
-    <label class="f" for="npw1">新しいパスワード</label>
-    <input type="password" id="npw1" autocomplete="new-password">
-    <label class="f" for="npw2">もう一度入れてください</label>
-    <input type="password" id="npw2" autocomplete="new-password">
-    <button id="btnReset" onclick="doReset()">このパスワードにする</button>
+    <h2>パスワードの再発行</h2>
+    <p class="note">メールアドレスの確認ができました。下のボタンを押すと、新しいパスワードを発行して、登録のメールアドレスにお送りします。</p>
+    <button id="btnReset" onclick="doReset()">新しいパスワードを発行する</button>
     <div id="resetErr" class="err"></div>
   </section>
 
@@ -456,21 +462,33 @@
   const resetToken = new URLSearchParams(location.search).get('reset') || '';
   async function doReset() {
     $('resetErr').textContent = '';
-    const a = $('npw1').value, b = $('npw2').value;
-    if (a.length < 8) { $('resetErr').textContent = 'パスワードは8文字以上にしてください。'; return; }
-    if (!/[A-Za-z]/.test(a) || !/[0-9]/.test(a)) { $('resetErr').textContent = '英字と数字をまぜてください。'; return; }
-    if (a !== b) { $('resetErr').textContent = '2回入れたパスワードがちがいます。'; return; }
     $('btnReset').disabled = true;
     try {
-      const r = await api({ action: 'resetPw', resetToken: resetToken, password: a });
+      const r = await api({ action: 'resetPw', resetToken: resetToken });
       history.replaceState(null, '', location.pathname);
-      $('npw1').value = ''; $('npw2').value = '';
       $('lid').value = r.loginId;
-      $('loginMsg').textContent = '新しいパスワードにしました。そのパスワードでログインしてください。';
-      $('loginMsg').classList.remove('hidden');
       show('login');
+      await showCred(r.orgName + ' 様の認証が完了しました。',
+        [['ログインID', r.loginId], ['新しいパスワード', '********']],
+        '新しいパスワードは登録メールにお送りしています。\n※今までのパスワードは使用出来ません');
     } catch (e) { $('resetErr').textContent = e.message; }
     $('btnReset').disabled = false;
+  }
+
+  // IDなどを大きく見せるお知らせ(OKだけ)
+  function showCred(msg, cred, sub) {
+    return new Promise(resolve => {
+      const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
+      const bg = mk('div', 'cfm-bg'), box = mk('div', 'cfm');
+      box.appendChild(mk('p', 'cfm-msg', msg));
+      const c = mk('div', 'cfm-cred');
+      cred.forEach(([k, v]) => { const d = mk('div'); d.appendChild(mk('span', '', k)); d.appendChild(mk('b', '', v)); c.appendChild(d); });
+      box.appendChild(c);
+      if (sub) box.appendChild(mk('p', 'cfm-sub', sub));
+      const ok = mk('button', 'cfm-btn', 'OK');
+      ok.onclick = () => { bg.remove(); resolve(); };
+      box.appendChild(ok); bg.appendChild(box); document.body.appendChild(bg);
+    });
   }
   if (resetToken) show('reset');
 
