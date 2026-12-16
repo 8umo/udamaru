@@ -531,12 +531,13 @@
     try { const c = await api({ action: 'adminCounts' }); $('admR').textContent = c.reports; $('admE').textContent = c.events; } catch (e) {}
   }
   async function openAdmin() {
+    // LINEの中のブラウザは新しい画面を開けないことがあるので、この画面のまま開く(左上の「<」で戻れる)
     $('btnAdm').disabled = true;
-    // 新しい画面で開く(開けないときは、この画面で開く)
-    const w = window.open('', '_blank');
-    try { const r = await api({ action: 'adminLink' }); if (w) { w.location.href = r.url; $('btnAdm').disabled = false; } else location.href = r.url; }
-    catch (e) { if (w) w.close(); alert(e.message); $('btnAdm').disabled = false; }
+    try { const r = await api({ action: 'adminLink' }); location.href = r.url; }
+    catch (e) { alert(e.message); }
+    $('btnAdm').disabled = false;
   }
+  window.addEventListener('pageshow', (e) => { if (e.persisted) { $('btnAdm').disabled = false; if (token && allEvents) loadAdminCounts(); } });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && token && allEvents) loadAdminCounts(); });
 
   // ===== ログイン =====
