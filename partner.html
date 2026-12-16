@@ -547,32 +547,53 @@
   document.addEventListener('visibilitychange', () => { if (!document.hidden && token && allEvents) loadAdminCounts(); });
 
   // ===== ログイン =====
+  const SESSION_KEY = 'udamaru_partner_token';
+  function saveToken(t) { try { t ? localStorage.setItem(SESSION_KEY, t) : localStorage.removeItem(SESSION_KEY); } catch (e) {} }
+  function loadToken() { try { return localStorage.getItem(SESSION_KEY) || ''; } catch (e) { return ''; } }
+
+  // ログインできたあとの画面づくり(ログインしたときと、開き直したときの両方で使う)
+  async function applySession(res) {
+    token = res.token;
+    saveToken(token);
+    events = res.events;
+    criteria = res.criteria || [];
+    themes = res.themes || []; categories = res.categories || [];
+    myPid = res.partnerId || ''; allEvents = !!res.allEvents;
+    $('org').textContent = res.orgName + ' 様';
+    $('hdOrg').textContent = res.orgName + ' 様';
+    $('btnLogout').classList.remove('hidden');
+    $('lpw').value = '';
+    fillEvents();
+    updateEditBtn();
+    $('admCard').classList.toggle('hidden', !allEvents);
+    if (allEvents) loadAdminCounts();
+    setTab('attend');
+    show('form');
+    await loadAttendees();
+  }
+
   async function login() {
     $('loginErr').textContent = '';
     $('btnLogin').disabled = true;
     try {
       const res = await api({ action: 'login', loginId: $('lid').value, password: $('lpw').value });
-      token = res.token;
-      events = res.events;
-      criteria = res.criteria || [];
-      themes = res.themes || []; categories = res.categories || [];
-      myPid = res.partnerId || ''; allEvents = !!res.allEvents;
-      $('org').textContent = res.orgName + ' 様';
-      $('hdOrg').textContent = res.orgName + ' 様';
-      $('btnLogout').classList.remove('hidden');
-      $('lpw').value = '';
-      fillEvents();
-      updateEditBtn();
-      $('admCard').classList.toggle('hidden', !allEvents);
-      if (allEvents) loadAdminCounts();
-      setTab('attend');
-      show('form');
-      await loadAttendees();
+      await applySession(res);
     } catch (e) {
       $('loginErr').textContent = e.message;
     }
     $('btnLogin').disabled = false;
   }
+
+  // ページを開き直したとき:6時間以内ならログインしたままにする
+  (async function resume() {
+    const t = loadToken();
+    if (!t || resetToken || verifyToken) return;
+    $('loginMsg').textContent = '読み込み中…'; $('loginMsg').classList.remove('hidden');
+    try { token = t; await applySession(await api({ action: 'resume' })); }
+    catch (e) { token = ''; saveToken(''); }
+    $('loginMsg').classList.add('hidden');
+  })();
+
 
   let curTab = 'attend';
   function fillEvents() {
@@ -1175,7 +1196,7 @@
     await resetSession_();
   }
   async function resetSession_() {
-    token = ''; events = []; criteria = [];
+    token = ''; saveToken(''); events = []; criteria = [];
     await stopScan();
     clearChildren();
     ['q', 'lid', 'lpw'].forEach(id => { $(id).value = ''; });
