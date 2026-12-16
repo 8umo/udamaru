@@ -230,7 +230,9 @@
   .seg button { flex: 1; padding: 9px 4px; font-size: 13px; font-weight: bold; border-radius: 10px; border: 1.5px solid #0e8c87; background: #fff; color: #0e6e6a; }
   .seg button.on { background: #0e8c87; color: #fff; }
   input.nocap { text-transform: none; }
-  .fsel { width: 100%; font-size: 16px; padding: 10px; border: 1px solid #c9dcd9; border-radius: 10px; background: #fff; color: #333; }
+  input[type=date] { box-sizing: border-box; -webkit-appearance: none; appearance: none; display: block; width: 100%; max-width: 100%; min-height: 46px; text-align: left; }
+  input[type=date]::-webkit-date-and-time-value { text-align: left; }
+  .fsel { box-sizing: border-box; width: 100%; font-size: 16px; padding: 10px; border: 1px solid #c9dcd9; border-radius: 10px; background: #fff; color: #333; }
   div.f { font-size: 14px; font-weight: bold; margin: 12px 0 4px; }
   .req, .opt { font-size: 11px; font-weight: bold; border-radius: 8px; padding: 1px 6px; margin-left: 4px; vertical-align: 1px; }
   .req { background: #e8553e; color: #fff; }
@@ -1261,6 +1263,7 @@
     $('regBox').classList.toggle('hidden', m !== 'reg');
     $('codeBox').classList.toggle('hidden', m !== 'code');
     $('recBox').classList.toggle('hidden', m !== 'rec');
+    $('btnBack').classList.toggle('hidden', m === 'rec' || children.length === 0);   // 「‹ もどる」と重ならないように
     $('mCode').classList.toggle('on', m === 'code' || m === 'rec');
   }
 
