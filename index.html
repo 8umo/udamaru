@@ -248,6 +248,11 @@
   .pwwrap input { padding-right: 46px !important; width: 100%; box-sizing: border-box; }
   .pweye { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; margin: 0 !important; padding: 8px !important; background: none !important; border: none !important; box-shadow: none !important; cursor: pointer; }
   .pweye svg { width: 22px; height: 22px; fill: none; stroke: #888; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: block; }
+  .totop { position: fixed; right: 16px; bottom: 22px; width: 48px; height: 48px; border-radius: 50%; border: none; margin: 0; padding: 0;
+    background: #0e8c87; color: #fff; box-shadow: 0 3px 10px rgba(0,0,0,.25); display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 900; cursor: pointer; }
+  .totop.show { opacity: .92; pointer-events: auto; }
+  .totop svg { width: 22px; height: 22px; stroke: #fff; stroke-width: 3; fill: none; stroke-linecap: round; stroke-linejoin: round; }
 </style>
 </head>
 <body>
@@ -1390,6 +1395,11 @@
       w.appendChild(b);
     });
   })();
+</script>
+<button class="totop" id="toTop" aria-label="ページのいちばん上へ" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })"><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg></button>
+<script>
+  // 下までスクロールしたら「上へ」ボタンを出す
+  window.addEventListener('scroll', () => { document.getElementById('toTop').classList.toggle('show', window.scrollY > 500); }, { passive: true });
 </script>
 </body>
 </html>
