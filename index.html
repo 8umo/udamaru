@@ -356,6 +356,9 @@
       <input type="text" id="rName" class="nocap" placeholder="例:宇陀 太郎" maxlength="30" autocomplete="off">
       <label class="f" for="rKana">ふりがな <span class="req">必須</span></label>
       <input type="text" id="rKana" class="nocap" placeholder="例:うだ たろう" maxlength="40" autocomplete="off">
+      <label class="f" for="rBirth">生年月日 <span class="req">必須</span></label>
+      <input type="date" id="rBirth" class="fsel" max="2030-12-31">
+      <p class="note" style="margin:4px 0 0">引き継ぎコードを忘れたときの本人確認に使います。</p>
       <label class="f" for="rGrade">学年・区分 <span class="req">必須</span></label>
       <select id="rGrade" class="fsel">
         <option value="">選んでください</option>
@@ -386,6 +389,17 @@
       <input type="password" id="code" placeholder="8文字" autocapitalize="characters" autocomplete="off">
       <button class="main" id="btnLink" onclick="link()">登録する</button>
       <div id="linkErr" class="err"></div>
+      <button class="sub" onclick="linkMode('rec')">引き継ぎコードがわからない方</button>
+    </div>
+    <div id="recBox" class="hidden">
+      <p class="note">登録したときの「ふりがな」と「生年月日」で確かめます。合っていれば、このLINEにつないで、新しい引き継ぎコードをお知らせします。</p>
+      <label class="f" for="cKana">ふりがな</label>
+      <input type="text" id="cKana" class="nocap" placeholder="例:うだ たろう" autocomplete="off">
+      <label class="f" for="cBirth">生年月日</label>
+      <input type="date" id="cBirth" class="fsel">
+      <button class="main" id="btnRec" onclick="recover()">確かめる</button>
+      <div id="recErr" class="err"></div>
+      <button class="sub" onclick="linkMode('code')">‹ もどる</button>
     </div>
     <button class="sub hidden" id="btnBack" onclick="backToPage()">もどる</button>
   </section>
@@ -1235,25 +1249,47 @@
     $('mCode').classList.toggle('on', m === 'code');
     $('regBox').classList.toggle('hidden', m !== 'reg');
     $('codeBox').classList.toggle('hidden', m !== 'code');
+    $('recBox').classList.toggle('hidden', m !== 'rec');
+    $('mCode').classList.toggle('on', m === 'code' || m === 'rec');
   }
 
   function backToPage() { view('page'); }
+
+  // 引き継ぎコードがわからないとき:ふりがなと生年月日で確かめる
+  async function recover() {
+    $('recErr').textContent = '';
+    if (!$('cKana').value.trim() || !$('cBirth').value) { $('recErr').textContent = 'ふりがなと生年月日を入れてください。'; return; }
+    $('btnRec').disabled = true;
+    try {
+      const data = await api({ action: 'recover', kana: $('cKana').value, birth: $('cBirth').value });
+      children = data.children;
+      $('cKana').value = ''; $('cBirth').value = '';
+      const a = data.added;
+      await openChild(a.id);
+      await askConfirm(a.name + ' さんを、このLINEにつなぎました。', null, false,
+        '新しい引き継ぎコード : ' + a.code + '\n\n今までのコードは使えなくなりました。スクリーンショットなどで残しておいてください。');
+    } catch (e) {
+      $('recErr').textContent = e.message;
+    }
+    $('btnRec').disabled = false;
+  }
 
   // LINEの友だち追加から、新しく登録する
   async function register() {
     $('regErr').textContent = '';
     const g = document.querySelector('input[name=rg]:checked');
     const req = { action: 'register', name: $('rName').value, kana: $('rKana').value, grade: $('rGrade').value,
-                  school: $('rSchool').value, gender: g ? g.value : '', agree: $('rAgree').checked };
+                  school: $('rSchool').value, gender: g ? g.value : '', birth: $('rBirth').value, agree: $('rAgree').checked };
     if (!req.name.trim()) { $('regErr').textContent = '名前を入れてください。'; return; }
     if (!req.kana.trim()) { $('regErr').textContent = 'ふりがなを入れてください。'; return; }
+    if (!req.birth) { $('regErr').textContent = '生年月日を入れてください。'; return; }
     if (!req.grade) { $('regErr').textContent = '学年・区分を選んでください。'; return; }
     if (!req.agree) { $('regErr').textContent = '「入力した内容の使い方」を読んで、チェックを入れてください。'; return; }
     $('btnReg').disabled = true;
     try {
       const data = await api(req);
       children = data.children;
-      ['rName', 'rKana', 'rSchool'].forEach(id => { $(id).value = ''; });
+      ['rName', 'rKana', 'rSchool', 'rBirth'].forEach(id => { $(id).value = ''; });
       $('rGrade').value = ''; $('rAgree').checked = false;
       document.querySelector('input[name=rg][value=""]').checked = true;
       const a = data.added;
