@@ -141,8 +141,17 @@
   .cfm-cred div + div { border-top: 1px dashed #a8e8c2; }
   .cfm-cred span { font-size: 12px; color: #666; }
   .cfm-cred b { font-size: 22px; letter-spacing: .06em; color: #03793a; font-family: ui-monospace, Menlo, monospace; word-break: break-all; }
+  .cfm-ev { font-size: 17px; font-weight: bold; color: #03793a; margin: 0 8px 6px; line-height: 1.5; }
+  .cfm-names { max-height: 40vh; overflow-y: auto; }
+  .cfm-names div { display: block; font-size: 16px; font-weight: bold; color: #222; padding: 7px 0; }
+  .cfm-names small { font-size: 12px; font-weight: normal; color: #555; }
+  .cfm-sub.cfm-warn { color: #b3261e; }
   .cfm-sub { font-size: 13px; color: #666; line-height: 1.6; margin: 0 8px 14px; white-space: pre-wrap; }
   .cfm-btn { width: 100%; margin: 0; border: none; border-radius: 22px; background: #e4e4e4; color: #04a046; font-size: 16px; font-weight: bold; padding: 13px 0; }
+  .admcard { background: #fff; border: 2px solid #06c755; border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+  .adm-t { font-weight: bold; color: #03793a; font-size: 14px; flex: 1 1 100%; }
+  .adm-n { font-size: 14px; flex: 1; } .adm-n b { color: #c0392b; font-size: 18px; }
+  .admcard button { width: auto; margin: 0; padding: 9px 14px; font-size: 14px; font-weight: bold; }
   .forgot { display: block; margin: 12px auto 0; font-size: 13px; }
   .okmsg { white-space: pre-line; margin-top: 10px; background: #e6f9ee; border-radius: 10px; padding: 10px 12px; font-size: 13px; line-height: 1.6; color: #03793a; }
   .linkbtn { background: none; color: #06c755; text-decoration: underline; padding: 6px 0 0; margin: 0; width: auto; font-size: 14px; }
@@ -252,6 +261,12 @@
 
   <!-- メイン -->
   <section id="form" class="hidden">
+    <!-- Yui+(全イベント担当)でログインしているときだけ出す -->
+    <div id="admCard" class="admcard hidden">
+      <div class="adm-t">Yui+ 承認待ち</div>
+      <div class="adm-n">評価 <b id="admR">-</b> 件 ・ イベント <b id="admE">-</b> 件</div>
+      <button id="btnAdm" onclick="openAdmin()">確認・承認する</button>
+    </div>
     <div class="ptabs">
       <button id="ptAttend" class="on" onclick="setTab('attend')">出欠・評価</button>
       <button id="ptNew" onclick="openEventForm(false)">新しいイベント追加</button>
@@ -475,6 +490,25 @@
     $('btnReset').disabled = false;
   }
 
+  // 申請した人の一覧を見せるお知らせ(OKだけ)
+  function showList(title, msg, names, note) {
+    return new Promise(resolve => {
+      const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
+      const bg = mk('div', 'cfm-bg'), box = mk('div', 'cfm');
+      if (title) box.appendChild(mk('p', 'cfm-ev', title));
+      box.appendChild(mk('p', 'cfm-msg', msg));
+      if (names.length) {
+        const c = mk('div', 'cfm-cred cfm-names');
+        names.forEach(n => { const d = mk('div', '', n); d.appendChild(mk('small', '', ' さん')); c.appendChild(d); });
+        box.appendChild(c);
+      }
+      if (note) box.appendChild(mk('p', 'cfm-sub cfm-warn', note));
+      const ok = mk('button', 'cfm-btn', 'OK');
+      ok.onclick = () => { bg.remove(); resolve(); };
+      box.appendChild(ok); bg.appendChild(box); document.body.appendChild(bg);
+    });
+  }
+
   // IDなどを大きく見せるお知らせ(OKだけ)
   function showCred(msg, cred, sub) {
     return new Promise(resolve => {
@@ -491,6 +525,19 @@
     });
   }
   if (resetToken) show('reset');
+
+  // ===== Yui+:承認待ちの確認 =====
+  async function loadAdminCounts() {
+    try { const c = await api({ action: 'adminCounts' }); $('admR').textContent = c.reports; $('admE').textContent = c.events; } catch (e) {}
+  }
+  async function openAdmin() {
+    $('btnAdm').disabled = true;
+    // 新しい画面で開く(開けないときは、この画面で開く)
+    const w = window.open('', '_blank');
+    try { const r = await api({ action: 'adminLink' }); if (w) { w.location.href = r.url; $('btnAdm').disabled = false; } else location.href = r.url; }
+    catch (e) { if (w) w.close(); alert(e.message); $('btnAdm').disabled = false; }
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && token && allEvents) loadAdminCounts(); });
 
   // ===== ログイン =====
   async function login() {
@@ -509,6 +556,8 @@
       $('lpw').value = '';
       fillEvents();
       updateEditBtn();
+      $('admCard').classList.toggle('hidden', !allEvents);
+      if (allEvents) loadAdminCounts();
       setTab('attend');
       show('form');
       await loadAttendees();
@@ -1099,10 +1148,11 @@
     try {
       await stopScan();
       const res = await api({ action: 'submit', eventId: eventId, items: items });
-      let msg = res.added + '人分の申請を受け付けました。';
-      if (res.skipped.length) msg += '\n(' + res.skipped.length + '人は、このイベントですでに申請済みのため登録しませんでした)';
-      $('thanksMsg').textContent = msg;
+      const evName = res.eventName || ((events.find(e => e.id === eventId) || {}).name || '');
+      $('thanksMsg').textContent = '';
       show('thanks');
+      await showList(evName, res.added + '人の評価をYui+に申請しました。', res.addedNames || [],
+        (res.skippedNames || []).map(n => '※' + n + ' さん は既にこのイベントで申請済みのため申請していません。').join('\n'));
     } catch (e) { handleErr(e); }
     $('btnSend').disabled = false;
   }
