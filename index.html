@@ -208,6 +208,12 @@
   /* 確認の画面 */
   .cfm-bg { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 24px; }
   .cfm { background: rgba(250,250,250,.97); border-radius: 30px; padding: 26px 18px 18px; width: 100%; max-width: 340px; box-shadow: 0 10px 40px rgba(0,0,0,.2); }
+  .cfm-msg.small { font-size: 14px; }
+  .cfm-cred { background: #fff; border: 1.5px solid #81d8d0; border-radius: 14px; padding: 10px 14px; margin: 0 8px 12px; }
+  .cfm-cred div { display: flex; flex-direction: column; padding: 4px 0; }
+  .cfm-cred div + div { border-top: 1px dashed #bfe6e1; }
+  .cfm-cred span { font-size: 12px; color: #666; }
+  .cfm-cred b { font-size: 24px; letter-spacing: .08em; color: #0d3f3c; font-family: ui-monospace, Menlo, monospace; }
   .cfm-msg { font-size: 17px; font-weight: bold; line-height: 1.6; color: #222; margin: 0 8px 10px; white-space: pre-wrap; }
   .cfm-sub { font-size: 13px; color: #666; line-height: 1.6; margin: 0 8px 14px; white-space: pre-wrap; }
   .cfm-btns { display: flex; gap: 10px; margin-top: 8px; }
@@ -1146,11 +1152,16 @@
   }
 
   // 確認の画面(LINEアプリの確認と同じ形)。OKなら true を返す
-  function askConfirm(msg, okLabel, danger, sub) {
+  function askConfirm(msg, okLabel, danger, sub, cred) {
     return new Promise(resolve => {
       const bg = el('div', 'cfm-bg');
       const box = el('div', 'cfm');
-      box.appendChild(el('p', 'cfm-msg', msg));
+      box.appendChild(el('p', 'cfm-msg' + (cred ? ' small' : ''), msg));
+      if (cred) {   // IDやコードを大きく見せる [[ラベル, 値], ...]
+        const c = el('div', 'cfm-cred');
+        cred.forEach(([k, v]) => { const d = el('div'); d.appendChild(el('span', '', k)); d.appendChild(el('b', '', v)); c.appendChild(d); });
+        box.appendChild(c);
+      }
       if (sub) box.appendChild(el('p', 'cfm-sub', sub));
       const row = el('div', 'cfm-btns');
       const no = el('button', 'cfm-btn', 'キャンセル');
@@ -1208,8 +1219,8 @@
       '・今までのコードは使えなくなります\n・このLINEや、もうつながっているLINEは、そのまま使えます')) return;
     try {
       const r = await api({ action: 'newCode', childId: currentId });
-      await askConfirm('新しい引き継ぎコードです', null, false,
-        'うだまるID : ' + r.id + '\n引き継ぎコード : ' + r.code + '\n\n別のLINEで見るときに使います。スクリーンショットなどで残しておいてください。');
+      await askConfirm(name + ' さんの引き継ぎコードを新しくしました。', null, false,
+        'この画面をスクリーンショット等で残しておいてください。\n※今までのコードは使用出来ません', [['うだまるID', r.id], ['新しい引き継ぎコード', r.code]]);
     } catch (e) {
       alert(e.message);
     }
@@ -1267,7 +1278,7 @@
       const a = data.added;
       await openChild(a.id);
       await askConfirm(a.name + ' さんを、このLINEにつなぎました。', null, false,
-        '新しい引き継ぎコード : ' + a.code + '\n\n今までのコードは使えなくなりました。スクリーンショットなどで残しておいてください。');
+        'この画面をスクリーンショット等で残しておいてください。\n※今までのコードは使用出来ません', [['うだまるID', a.id], ['新しい引き継ぎコード', a.code]]);
     } catch (e) {
       $('recErr').textContent = e.message;
     }
@@ -1294,8 +1305,8 @@
       document.querySelector('input[name=rg][value=""]').checked = true;
       const a = data.added;
       await openChild(a.id);
-      await askConfirm('登録できました!\n' + a.name + ' さんのうだまるIDは ' + a.id + ' です。', null, false,
-        '引き継ぎコード : ' + a.code + '\n\n別のLINEで見るときや、大きくなって本人のLINEに移すときに使います。スクリーンショットなどで残しておいてください。');
+      await askConfirm('登録できました! ' + a.name + ' さん', null, false,
+        'この画面をスクリーンショット等で残しておいてください。\n※別のLINEで見るときや、本人のLINEに移すときに使います', [['うだまるID', a.id], ['引き継ぎコード', a.code]]);
     } catch (e) {
       $('regErr').textContent = e.message;
     }
