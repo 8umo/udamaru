@@ -214,6 +214,12 @@
   .cfm-btn { flex: 1; margin: 0; border: none; border-radius: 22px; background: #e4e4e4; color: #222; font-size: 16px; font-weight: bold; padding: 13px 0; cursor: pointer; }
   .cfm-btn.danger { color: #d32f2f; }
   .cfm-btn.go { color: #4a8f1f; }
+  .fcard { border: 2px solid #06c755; background: #f2fcf5; }
+  .fc-row { display: flex; gap: 12px; align-items: center; }
+  .fc-img { width: 64px; height: 64px; object-fit: contain; flex: 0 0 auto; }
+  .fc-t { font-size: 14px; font-weight: bold; color: #1b5e20; }
+  .fc-s { font-size: 12.5px; color: #555; margin: 4px 0 10px; line-height: 1.6; }
+  .fc-btn { display: block; text-align: center; background: #06c755; color: #fff; font-weight: bold; font-size: 15px; padding: 11px 0; border-radius: 10px; text-decoration: none; }
   .seg { display: flex; gap: 6px; margin: 4px 0 6px; }
   .seg button { flex: 1; padding: 9px 4px; font-size: 13px; font-weight: bold; border-radius: 10px; border: 1.5px solid #7cb342; background: #fff; color: #558b2f; }
   .seg button.on { background: #7cb342; color: #fff; }
@@ -247,6 +253,18 @@
     <button id="navMy" class="on" onclick="showMy()">マイページ</button>
     <button id="navEv" onclick="resetFilt(); filterOrigin = null; showEvents()">イベントをさがす</button>
   </div>
+
+  <!-- うだまるのLINE公式アカウントと友だちでないときだけ出す(登録はしなくても使える) -->
+  <section id="friendCard" class="card fcard hidden">
+    <div class="fc-row">
+      <img class="fc-img" src="img/udamaru.png" alt="">
+      <div>
+        <div class="fc-t">うだまるのLINEを友だち追加してね</div>
+        <div class="fc-s">ポイントがもらえたときなどに、LINEでお知らせが届くようになります。</div>
+      </div>
+    </div>
+    <a class="fc-btn" id="friendBtn" href="#">友だち追加する</a>
+  </section>
 
   <section id="page" class="hidden">
     <div id="updating" class="updating hidden">最新の情報に更新中…</div>
@@ -326,13 +344,13 @@
 
   <!-- 登録・引き継ぎ -->
   <section id="link" class="card hidden">
-    <h2 id="linkTitle">うだまるに登録する</h2>
+    <h2 id="linkTitle">最初の設定をしましょう!</h2>
     <div class="seg">
       <button id="mReg" class="on" onclick="linkMode('reg')">はじめて登録する</button>
       <button id="mCode" onclick="linkMode('code')">うだまるIDで追加する</button>
     </div>
     <div id="regBox">
-      <p class="note">参加する人の名前などを入れてください。小さい子は、保護者の方が入れてください。</p>
+      <p class="note">小さなお子様の場合は、保護者の方が入力してください。入力した内容は非公開情報です。</p>
       <label class="f" for="rName">名前 <span class="req">必須</span></label>
       <input type="text" id="rName" class="nocap" placeholder="例:宇陀 太郎" maxlength="30" autocomplete="off">
       <label class="f" for="rKana">ふりがな <span class="req">必須</span></label>
@@ -345,8 +363,8 @@
         <option>高1</option><option>高2</option><option>高3</option>
         <option>大学生</option><option>成人</option>
       </select>
-      <label class="f" for="rSchool">学校 <span class="opt">任意</span></label>
-      <input type="text" id="rSchool" class="nocap" placeholder="例:榛原小学校" maxlength="30" autocomplete="off">
+      <label class="f" for="rSchool">学校・職業 <span class="opt">任意</span></label>
+      <input type="text" id="rSchool" class="nocap" placeholder="例:榛原小学校、会社員" maxlength="30" autocomplete="off">
       <div class="f">性別 <span class="opt">任意</span></div>
       <div class="gsel" id="rGender">
         <label><input type="radio" name="rg" value="男性"><span>男性</span></label>
@@ -409,6 +427,8 @@
   const LIFF_ID = '2013069390-uXbyZby1';
   const API_URL = 'https://script.google.com/macros/s/AKfycbxt7Q3GeDspqzPdmMYlcOB66nGV_2B4bxgSKay86gZZ1U985XAVaQ4Xje4OrwGmMPXYNw/exec';
   const DEFAULT_IMAGE = 'img/udamaru.png';
+  // うだまるのLINE公式アカウントのID(@から)。Yui+の本番アカウントに移すときはここも書きかえる
+  const OA_ID = '@671geupp';
 
   let children = [];
   let currentId = '';
@@ -437,10 +457,26 @@
   function saveCache(data) { try { localStorage.setItem(CACHE_KEY, JSON.stringify(data)); } catch (e) {} }
   function loadCache() { try { return JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); } catch (e) { return null; } }
 
+  // 友だちかどうかを確かめて、まだならカードを出す(確かめられないときは何も出さない)
+  async function checkFriend() {
+    try {
+      const f = await liff.getFriendship();
+      $('friendCard').classList.toggle('hidden', !!f.friendFlag);
+    } catch (e) {
+      $('friendCard').classList.add('hidden');
+    }
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && window.liff && liff.isLoggedIn && liff.isLoggedIn()) checkFriend(); });
+  document.addEventListener('DOMContentLoaded', () => {
+    const b = $('friendBtn');
+    if (b) b.onclick = (e) => { e.preventDefault(); liff.openWindow({ url: 'https://line.me/R/ti/p/' + encodeURIComponent(OA_ID), external: false }); };
+  });
+
   async function start() {
     try {
       await liff.init({ liffId: LIFF_ID });
       if (!liff.isLoggedIn()) { liff.login(); return; }
+      checkFriend();
 
       // 1. 前回の表示があれば、すぐに出す
       const cached = loadCache();
@@ -1172,7 +1208,7 @@
   function showLink() {
     view('link');
     const first = children.length === 0;
-    $('linkTitle').textContent = first ? 'うだまるに登録する' : '新規メンバーを追加する';
+    $('linkTitle').textContent = first ? '最初の設定をしましょう!' : '新規メンバーを追加する';
     $('btnBack').classList.toggle('hidden', first);
     $('linkErr').textContent = ''; $('regErr').textContent = '';
     linkMode('reg');
