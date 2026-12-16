@@ -18,7 +18,7 @@
   .card { background: #fff; border-radius: 14px; padding: 16px; margin-bottom: 14px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
   h2 { font-size: 16px; margin: 0 0 8px; }
   label.f { display: block; font-size: 14px; margin: 12px 0 4px; font-weight: bold; }
-  input[type=text], input[type=password], select, textarea {
+  input[type=text], input[type=password], input[type=tel], input[type=email], select, textarea {
     width: 100%; font-size: 16px; padding: 10px; border: 1px solid #a8e8c2; border-radius: 10px; background: #fff; }
   textarea { min-height: 80px; resize: vertical; }
   button { font-size: 16px; padding: 12px; border: none; border-radius: 10px; background: #06c755; color: #fff; width: 100%; margin-top: 14px; cursor: pointer; }
@@ -126,8 +126,13 @@
   .ef-st { font-size: 13px; margin-top: 6px; }
 
   /* イベント概要 */
+  .subbtn { background: #fff; color: #04a046; border: 1.5px solid #06c755; font-weight: bold; }
+  .req, .opt { font-size: 11px; font-weight: bold; border-radius: 8px; padding: 1px 6px; margin-left: 4px; }
+  .req { background: #e8553e; color: #fff; } .opt { background: #e6e6e6; color: #666; }
+  .agree { display: flex; gap: 8px; align-items: flex-start; margin: 14px 0 0; font-size: 12.5px; color: #555; line-height: 1.6; }
+  .agree input { width: 20px; height: 20px; flex: 0 0 auto; margin-top: 2px; accent-color: #06c755; }
   .forgot { display: block; margin: 12px auto 0; font-size: 13px; }
-  .okmsg { margin-top: 10px; background: #e6f9ee; border-radius: 10px; padding: 10px 12px; font-size: 13px; line-height: 1.6; color: #03793a; }
+  .okmsg { white-space: pre-line; margin-top: 10px; background: #e6f9ee; border-radius: 10px; padding: 10px 12px; font-size: 13px; line-height: 1.6; color: #03793a; }
   .linkbtn { background: none; color: #06c755; text-decoration: underline; padding: 6px 0 0; margin: 0; width: auto; font-size: 14px; }
   .modal { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 50; display: flex; align-items: flex-end; justify-content: center; }
   .modal .sheet { background: #fff; width: 100%; max-width: 560px; max-height: 88vh; overflow-y: auto; border-radius: 16px 16px 0 0; padding: 16px; }
@@ -181,8 +186,8 @@
   <!-- ログイン -->
   <section id="login" class="card">
     <h2>ログイン</h2>
-    <p class="note">Yui+から届いたログインIDとパスワードを入力してください。</p>
-    <label class="f" for="lid">ログインID</label>
+    <p class="note">ログインID(または登録のメールアドレス)とパスワードを入力してください。</p>
+    <label class="f" for="lid">ログインID または メールアドレス</label>
     <input type="text" id="lid" autocomplete="username" autocapitalize="off">
     <label class="f" for="lpw">パスワード</label>
     <input type="password" id="lpw" autocomplete="current-password">
@@ -190,13 +195,34 @@
     <div id="loginErr" class="err"></div>
     <div id="loginMsg" class="okmsg hidden"></div>
     <button class="linkbtn forgot" onclick="showForgot()">パスワードを忘れた方</button>
+    <button class="subbtn" onclick="showSignup()">はじめての方(新規登録)</button>
+  </section>
+
+  <!-- 新規登録(Yui+の承認後に使える) -->
+  <section id="signup" class="card hidden">
+    <h2>実施パートナーの新規登録</h2>
+    <p class="note">①入力したメールアドレスに確認のメールが届きます → ②メールのリンクを開くと申し込み完了 → ③Yui+が承認すると、ログインIDとパスワードがメールで届きます。</p>
+    <label class="f" for="sOrg">団体名 <span class="req">必須</span></label>
+    <input type="text" id="sOrg" maxlength="40" placeholder="例:榛原マルシェ実行委員会">
+    <label class="f" for="sName">担当者のお名前 <span class="req">必須</span></label>
+    <input type="text" id="sName" maxlength="30" placeholder="例:宇陀 花子">
+    <label class="f" for="sTel">電話番号 <span class="opt">任意</span></label>
+    <input type="tel" id="sTel" maxlength="20" placeholder="例:0745-00-0000">
+    <label class="f" for="sMail">メールアドレス <span class="req">必須</span></label>
+    <input type="email" id="sMail" autocapitalize="off" autocomplete="email" placeholder="例:info@example.com">
+    <label class="agree"><input type="checkbox" id="sAgree">
+      <span>入力した内容は、Yui+がうだまるの運営(パートナーの確認、ご連絡、活動の記録)にだけ使います。</span></label>
+    <button id="btnSignup" onclick="doSignup()">確認のメールを送る</button>
+    <div id="signupErr" class="err"></div>
+    <div id="signupMsg" class="okmsg hidden"></div>
+    <button class="linkbtn" onclick="backToLogin()">‹ ログインにもどる</button>
   </section>
 
   <!-- パスワードを忘れたとき -->
   <section id="forgot" class="card hidden">
     <h2>パスワードの再設定</h2>
-    <p class="note">ログインIDを入れてください。登録のメールアドレスに、新しいパスワードを決めるためのリンクを送ります(30分間だけ使えます)。</p>
-    <label class="f" for="fid">ログインID</label>
+    <p class="note">ログインID(またはメールアドレス)を入れてください。登録のメールアドレスに、新しいパスワードを決めるためのリンクを送ります(30分間だけ使えます)。</p>
+    <label class="f" for="fid">ログインID または メールアドレス</label>
     <input type="text" id="fid" autocomplete="username" autocapitalize="off">
     <button id="btnForgot" onclick="sendForgot()">再設定のメールを送る</button>
     <div id="forgotErr" class="err"></div>
@@ -350,7 +376,7 @@
   let lastCode = '', lastTime = 0, busy = false;
 
   const $ = (id) => document.getElementById(id);
-  const show = (id) => ['login', 'forgot', 'reset', 'form', 'thanks'].forEach(s => $(s).classList.toggle('hidden', s !== id));
+  const show = (id) => ['login', 'forgot', 'reset', 'signup', 'form', 'thanks'].forEach(s => $(s).classList.toggle('hidden', s !== id));
 
   // GASに問い合わせる(30秒で打ち切り)
   async function api(body) {
@@ -376,6 +402,36 @@
     if (m.indexOf('有効期限') >= 0) { resetSession_(); $('loginErr').textContent = m; return; }
     $(where || 'formErr').textContent = m;
   }
+
+  // ===== 新規登録 =====
+  function showSignup() { $('signupErr').textContent = ''; $('signupMsg').classList.add('hidden'); $('btnSignup').classList.remove('hidden'); show('signup'); }
+  async function doSignup() {
+    $('signupErr').textContent = ''; $('signupMsg').classList.add('hidden');
+    const req = { action: 'register', orgName: $('sOrg').value, contact: $('sName').value, tel: $('sTel').value,
+                  email: $('sMail').value, agree: $('sAgree').checked };
+    if (!req.orgName.trim() || !req.contact.trim()) { $('signupErr').textContent = '団体名と担当者のお名前を入れてください。'; return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(req.email.trim())) { $('signupErr').textContent = 'メールアドレスを正しく入れてください。'; return; }
+    if (!req.agree) { $('signupErr').textContent = '「入力した内容の使い方」を読んで、チェックを入れてください。'; return; }
+    $('btnSignup').disabled = true;
+    try {
+      const r = await api(req);
+      $('signupMsg').textContent = r.msg; $('signupMsg').classList.remove('hidden');
+      $('btnSignup').classList.add('hidden');
+    } catch (e) { $('signupErr').textContent = e.message; }
+    $('btnSignup').disabled = false;
+  }
+
+  // メールの確認リンク(?verify=...)から開いたとき
+  const verifyToken = new URLSearchParams(location.search).get('verify') || '';
+  async function doVerify() {
+    history.replaceState(null, '', location.pathname);
+    $('loginMsg').textContent = 'メールアドレスを確認しています…'; $('loginMsg').classList.remove('hidden');
+    try {
+      const r = await api({ action: 'verify', verifyToken: verifyToken });
+      $('loginMsg').textContent = r.msg;
+    } catch (e) { $('loginMsg').classList.add('hidden'); $('loginErr').textContent = e.message; }
+  }
+  if (verifyToken) doVerify();
 
   // ===== パスワードを忘れたとき =====
   function showForgot() {
