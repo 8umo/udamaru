@@ -44,7 +44,8 @@
   .item-title { font-weight: bold; font-size: 15px; }
   .item-id { font-size: 11px; color: #999; flex: none; }
   .meta { font-size: 12px; color: #666; margin-top: 4px; line-height: 1.6; }
-  .pt { color: #0e6e6a; font-weight: bold; font-size: 15px; margin-top: 6px; }
+  .pt { color: #0e6e6a; font-weight: bold; font-size: 22px; margin-top: 6px; text-align: right; }
+  .pt small { font-size: 13px; }
   .pt small { color: #888; font-weight: normal; font-size: 11px; margin-left: 4px; }
   .stars { color: #f6b93b; letter-spacing: 1px; }
   .comment { background: #eef7f6; border-radius: 10px; padding: 8px 10px; margin-top: 8px; font-size: 14px; white-space: pre-wrap; }
@@ -62,8 +63,14 @@
   .ev-row { display: flex; gap: 10px; }
   .ev-row img { width: 70px; height: 70px; border-radius: 10px; object-fit: cover; background: #f2f2f2; flex: none; }
   .empty { text-align: center; color: #888; padding: 30px 0; font-size: 14px; }
-  details.rates { font-size: 12px; color: #666; margin-top: 4px; }
-  details.rates div { display: flex; justify-content: space-between; }
+  details.rates { font-size: 13px; color: #666; margin-top: 4px; text-align: right; }
+  details.rates summary { cursor: pointer; color: #0e8c87; font-weight: bold; margin-bottom: 4px; }
+  details.rates div { display: flex; justify-content: flex-end; align-items: center; gap: 10px; padding: 1px 0; }
+  details.rates .kind { font-weight: bold; color: #444; }
+  details.rates .kind b { display: inline-flex; align-items: center; justify-content: flex-end; gap: 3px; min-width: 70px; }
+  details.rates .kind img { width: 15px; height: 15px; }
+  details.rates .stars { min-width: 70px; text-align: right; }
+  .pt-coin { width: 22px; height: 22px; vertical-align: -3px; margin-right: 4px; }
 
   /* 修正フォーム(下から出る画面) */
   .modal { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 50; display: flex; align-items: flex-end; justify-content: center; }
@@ -96,6 +103,25 @@
     opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 900; cursor: pointer; }
   .totop.show { opacity: .92; pointer-events: auto; }
   .totop svg { width: 22px; height: 22px; stroke: #fff; stroke-width: 3; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .ui-bg { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; z-index: 2000; padding: 24px; }
+  .ui-box { background: rgba(250,250,250,.98); border-radius: 26px; padding: 24px 18px 16px; width: 100%; max-width: 320px; box-shadow: 0 10px 40px rgba(0,0,0,.2); }
+  .ui-msg { font-size: 15px; line-height: 1.7; color: #222; margin: 0 6px 16px; white-space: pre-wrap; text-align: center; }
+  .ui-btns { display: flex; gap: 8px; }
+  .ui-btns button { flex: 1; margin: 0; border: none; border-radius: 20px; padding: 12px 0; font-size: 15px; font-weight: bold; background: #e4e4e4; color: #444; }
+  .ui-btns button.ui-ok { background: #0e6e6a; color: #fff; }
+  /* 処理中の「ちょっと待ってね」 */
+  #waitBox { position: fixed; inset: 0; z-index: 9998; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.55); opacity: 0; pointer-events: none; transition: opacity .2s; }
+  #waitBox.on { opacity: 1; pointer-events: auto; }
+  #waitBox .w-card { background: #fff; border-radius: 20px; padding: 22px 30px 18px; box-shadow: 0 6px 24px rgba(0,0,0,.15); text-align: center; }
+  #waitBox .w-chara { width: 92px; height: 92px; object-fit: contain; display: block; margin: 0 auto; transform-origin: 50% 100%; animation: wHop .9s ease-in-out infinite; }
+  #waitBox .w-shadow { width: 56px; height: 8px; margin: 2px auto 10px; border-radius: 50%; background: rgba(0,0,0,.14); animation: wShadow .9s ease-in-out infinite; }
+  #waitBox .w-text { font-size: 15px; font-weight: bold; color: #0e8c87; }
+  #waitBox .w-text span { display: inline-block; animation: wDot 1.2s infinite; }
+  #waitBox .w-text span:nth-child(2) { animation-delay: .2s; }
+  #waitBox .w-text span:nth-child(3) { animation-delay: .4s; }
+  @keyframes wHop { 0%,100% { transform: translateY(0) scale(1.08,.92); } 15% { transform: translateY(0) scale(1,1); } 50% { transform: translateY(-26px) scale(.96,1.05); } 85% { transform: translateY(0) scale(1,1); } }
+  @keyframes wShadow { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(.55); opacity: .5; } }
+  @keyframes wDot { 0%,60%,100% { opacity: .25; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-4px); } }
 </style>
 </head>
 <body>
@@ -213,6 +239,22 @@
 </div>
 
 <script>
+
+  // ブラウザの標準の「alert / confirm」は上にページのアドレスが出るので、ページの中のお知らせ画面で出す
+  function uiDialog(msg, withCancel) {
+    return new Promise(resolve => {
+      const bg = document.createElement('div'); bg.className = 'ui-bg';
+      const box = document.createElement('div'); box.className = 'ui-box';
+      const p = document.createElement('p'); p.className = 'ui-msg'; p.textContent = String(msg); box.appendChild(p);
+      const btns = document.createElement('div'); btns.className = 'ui-btns';
+      const done = (v) => { bg.remove(); resolve(v); };
+      if (withCancel) { const c = document.createElement('button'); c.textContent = 'キャンセル'; c.onclick = () => done(false); btns.appendChild(c); }
+      const ok = document.createElement('button'); ok.className = 'ui-ok'; ok.textContent = 'OK'; ok.onclick = () => done(true); btns.appendChild(ok);
+      box.appendChild(btns); bg.appendChild(box); document.body.appendChild(bg);
+    });
+  }
+  function uiAlert(msg) { return uiDialog(msg, false); }
+  function uiConfirm(msg) { return uiDialog(msg, true); }
   const API_URL = 'https://script.google.com/macros/s/AKfycbxt7Q3GeDspqzPdmMYlcOB66nGV_2B4bxgSKay86gZZ1U985XAVaQ4Xje4OrwGmMPXYNw/exec';
   const $ = (id) => document.getElementById(id);
   const TOKEN_KEY = 'udamaru_admin_token';
@@ -223,7 +265,19 @@
   function store(k, v) { try { if (v) sessionStorage.setItem(k, v); else sessionStorage.removeItem(k); } catch (e) {} }
   function load(k) { try { return sessionStorage.getItem(k) || ''; } catch (e) { return ''; } }
 
-  async function api(body) {
+  // 処理に時間がかかるとき(0.6秒以上)だけ「ちょっと待ってね」を出す
+  let waitCount = 0, waitTimer = null;
+  function waitStart() {
+    waitCount++;
+    if (waitCount === 1) waitTimer = setTimeout(() => document.getElementById('waitBox').classList.add('on'), 600);
+  }
+  function waitEnd() {
+    waitCount = Math.max(0, waitCount - 1);
+    if (waitCount === 0) { clearTimeout(waitTimer); document.getElementById('waitBox').classList.remove('on'); }
+  }
+
+  async function api(body, quiet) {
+    if (!quiet) waitStart();
     body.app = 'admin';
     if (token) body.token = token;
     const ctrl = new AbortController();
@@ -236,7 +290,7 @@
     } catch (e) {
       if (e.name === 'AbortError') throw new Error('時間がかかっています。少し待ってから、もう一度お試しください。');
       throw e;
-    } finally { clearTimeout(timer); }
+    } finally { clearTimeout(timer); if (!quiet) waitEnd(); }
   }
 
   function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
@@ -345,15 +399,21 @@
       c.appendChild(el('span', 'note', ' ' + x.approved + ' ' + x.approver));
       if (x.reason) c.appendChild(el('div', 'meta', '差し戻し理由:' + x.reason));
     }
-    const pt = el('div', 'pt', '+' + x.point + ' pt');
-    pt.appendChild(el('small', '', kindText(x.categories)));
+    const pt = el('div', 'pt');
+    const coin = el('img', 'pt-coin'); coin.src = 'img/coin.png'; coin.alt = '';
+    pt.appendChild(coin); pt.appendChild(document.createTextNode('+' + x.point)); pt.appendChild(el('small', '', ' pt'));
     c.appendChild(pt);
-    if (x.ratings && x.ratings.length) {
-      const avg = x.ratings.reduce((a, r) => a + r.value, 0) / x.ratings.length;
-      const d = el('details', 'rates');
-      const sm = el('summary'); sm.appendChild(el('span', 'stars', starText(avg))); sm.appendChild(document.createTextNode(' ' + avg.toFixed(1)));
-      d.appendChild(sm);
-      x.ratings.forEach(r => { const row = el('div'); row.appendChild(el('span', '', r.name)); row.appendChild(el('span', 'stars', starText(r.value))); d.appendChild(row); });
+    if ((x.ratings && x.ratings.length) || x.categories) {   // 評価のくわしい内容(はじめから開いておく)
+      const d = el('details', 'rates'); d.open = true;
+      d.appendChild(el('summary', '', '評価のくわしい内容'));
+      const pts = { '参加・体験': 1, '役割・運営': 3, '課題解決': 5 };
+      String(x.categories || '').split(/[+、,]/).map(k => k.trim()).filter(Boolean).forEach(k => {
+        const row = el('div', 'kind'); row.appendChild(el('span', '', k));
+        const v = el('b');
+        if (pts[k]) { const ci = el('img'); ci.src = 'img/coin.png'; ci.alt = ''; v.appendChild(ci); v.appendChild(document.createTextNode('+' + pts[k] + 'pt')); }
+        row.appendChild(v); d.appendChild(row);
+      });
+      (x.ratings || []).forEach(r => { const row = el('div'); row.appendChild(el('span', '', r.name)); row.appendChild(el('span', 'stars', starText(r.value))); d.appendChild(row); });
       c.appendChild(d);
     }
     if (x.comment) c.appendChild(el('div', 'comment', x.comment));
@@ -409,28 +469,28 @@
   async function approve(id, btn) {
     btn.disabled = true;
     try { await api({ action: 'approve', id: id }); render(); }
-    catch (e) { btn.disabled = false; if (!handleErr(e)) alert(e.message); }
+    catch (e) { btn.disabled = false; if (!handleErr(e)) uiAlert(e.message); }
   }
   async function doReturn(id, reason, btn) {
-    if (!reason.trim()) { alert('差し戻しの理由を入力してください。'); return; }
+    if (!reason.trim()) { uiAlert('差し戻しの理由を入力してください。'); return; }
     btn.disabled = true;
     try { await api({ action: 'return', id: id, reason: reason }); render(); }
-    catch (e) { btn.disabled = false; if (!handleErr(e)) alert(e.message); }
+    catch (e) { btn.disabled = false; if (!handleErr(e)) uiAlert(e.message); }
   }
   async function approveAll() {
     const ids = current.map(x => x.id);
-    if (!confirm('表示中の評価 ' + ids.length + '件を、まとめて承認しますか?')) return;
+    if (!await uiConfirm('表示中の評価 ' + ids.length + '件を、まとめて承認しますか?')) return;
     $('bulk').classList.add('hidden');
     let ng = 0;
     for (const id of ids) { try { await api({ action: 'approve', id: id }); } catch (e) { if (handleErr(e)) return; ng++; } }
-    if (ng) alert(ng + '件は承認できませんでした(すでに処理済みなど)。');
+    if (ng) uiAlert(ng + '件は承認できませんでした(すでに処理済みなど)。');
     render();
   }
   async function approveEvent(id, btn) {
-    if (!confirm(id + ' を「受付中」にして、メンバーのマイページに公開しますか?')) return;
+    if (!await uiConfirm(id + ' を「受付中」にして、メンバーのマイページに公開しますか?')) return;
     btn.disabled = true;
     try { await api({ action: 'eventApprove', id: id }); render(); }
-    catch (e) { btn.disabled = false; if (!handleErr(e)) alert(e.message); }
+    catch (e) { btn.disabled = false; if (!handleErr(e)) uiAlert(e.message); }
   }
 
   // ===== 評価の修正 =====
@@ -451,7 +511,7 @@
       $('rReasonBox').classList.toggle('hidden', r.status !== '差し戻し');
       $('rErr').textContent = '';
       $('rForm').classList.remove('hidden');
-    } catch (e) { if (!handleErr(e)) alert(e.message); }
+    } catch (e) { if (!handleErr(e)) uiAlert(e.message); }
   }
   function rTotal() {
     let t = 0; document.querySelectorAll('#rForm .cats input:checked').forEach(c => { t += Number(c.value); });
@@ -514,7 +574,7 @@
       eSetImage(e.image || '');
       $('eErr').textContent = '';
       $('eForm').classList.remove('hidden');
-    } catch (err) { if (!handleErr(err)) alert(err.message); }
+    } catch (err) { if (!handleErr(err)) uiAlert(err.message); }
   }
   function ePickImage() {
     const f = $('eFile').files[0];
@@ -569,6 +629,8 @@
   })();
 </script>
 <button class="totop" id="toTop" aria-label="ページのいちばん上へ" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })"><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg></button>
+<!-- 処理中の「ちょっと待ってね」 -->
+<div id="waitBox" aria-live="polite"><div class="w-card"><img class="w-chara" src="img/udamaru.png" alt=""><div class="w-shadow"></div><div class="w-text">ちょっと待ってね<span>.</span><span>.</span><span>.</span></div></div></div>
 <script>
   // 下までスクロールしたら「上へ」ボタンを出す
   window.addEventListener('scroll', () => { document.getElementById('toTop').classList.toggle('show', window.scrollY > 500); }, { passive: true });

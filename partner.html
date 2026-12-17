@@ -84,6 +84,7 @@
   .dc-rates summary { cursor: pointer; color: #06c755; }
   .dc-rates div { display: flex; justify-content: flex-end; gap: 8px; }
   .dc-rates b { color: #f6b93b; letter-spacing: 1px; }
+  .dc-kana { font-size: 12px; color: #777; margin-top: 2px; }
   .dc-edit { margin-top: 6px; font-size: 13px; }
   .dc-by { font-size: 11px; color: #999; text-align: right; margin-top: 4px; }
   .dc-say { display: flex; align-items: flex-start; gap: 20px; margin-top: 12px; }
@@ -204,6 +205,25 @@
     opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 900; cursor: pointer; }
   .totop.show { opacity: .92; pointer-events: auto; }
   .totop svg { width: 22px; height: 22px; stroke: #fff; stroke-width: 3; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .ui-bg { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; z-index: 2000; padding: 24px; }
+  .ui-box { background: rgba(250,250,250,.98); border-radius: 26px; padding: 24px 18px 16px; width: 100%; max-width: 320px; box-shadow: 0 10px 40px rgba(0,0,0,.2); }
+  .ui-msg { font-size: 15px; line-height: 1.7; color: #222; margin: 0 6px 16px; white-space: pre-wrap; text-align: center; }
+  .ui-btns { display: flex; gap: 8px; }
+  .ui-btns button { flex: 1; margin: 0; border: none; border-radius: 20px; padding: 12px 0; font-size: 15px; font-weight: bold; background: #e4e4e4; color: #444; }
+  .ui-btns button.ui-ok { background: #06c755; color: #fff; }
+  /* 処理中の「ちょっと待ってね」 */
+  #waitBox { position: fixed; inset: 0; z-index: 9998; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.55); opacity: 0; pointer-events: none; transition: opacity .2s; }
+  #waitBox.on { opacity: 1; pointer-events: auto; }
+  #waitBox .w-card { background: #fff; border-radius: 20px; padding: 22px 30px 18px; box-shadow: 0 6px 24px rgba(0,0,0,.15); text-align: center; }
+  #waitBox .w-chara { width: 92px; height: 92px; object-fit: contain; display: block; margin: 0 auto; transform-origin: 50% 100%; animation: wHop .9s ease-in-out infinite; }
+  #waitBox .w-shadow { width: 56px; height: 8px; margin: 2px auto 10px; border-radius: 50%; background: rgba(0,0,0,.14); animation: wShadow .9s ease-in-out infinite; }
+  #waitBox .w-text { font-size: 15px; font-weight: bold; color: #05a847; }
+  #waitBox .w-text span { display: inline-block; animation: wDot 1.2s infinite; }
+  #waitBox .w-text span:nth-child(2) { animation-delay: .2s; }
+  #waitBox .w-text span:nth-child(3) { animation-delay: .4s; }
+  @keyframes wHop { 0%,100% { transform: translateY(0) scale(1.08,.92); } 15% { transform: translateY(0) scale(1,1); } 50% { transform: translateY(-26px) scale(.96,1.05); } 85% { transform: translateY(0) scale(1,1); } }
+  @keyframes wShadow { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(.55); opacity: .5; } }
+  @keyframes wDot { 0%,60%,100% { opacity: .25; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-4px); } }
 </style>
 </head>
 <body>
@@ -392,6 +412,22 @@
 </main>
 
 <script>
+
+  // ブラウザの標準の「alert / confirm」は上にページのアドレスが出るので、ページの中のお知らせ画面で出す
+  function uiDialog(msg, withCancel) {
+    return new Promise(resolve => {
+      const bg = document.createElement('div'); bg.className = 'ui-bg';
+      const box = document.createElement('div'); box.className = 'ui-box';
+      const p = document.createElement('p'); p.className = 'ui-msg'; p.textContent = String(msg); box.appendChild(p);
+      const btns = document.createElement('div'); btns.className = 'ui-btns';
+      const done = (v) => { bg.remove(); resolve(v); };
+      if (withCancel) { const c = document.createElement('button'); c.textContent = 'キャンセル'; c.onclick = () => done(false); btns.appendChild(c); }
+      const ok = document.createElement('button'); ok.className = 'ui-ok'; ok.textContent = 'OK'; ok.onclick = () => done(true); btns.appendChild(ok);
+      box.appendChild(btns); bg.appendChild(box); document.body.appendChild(bg);
+    });
+  }
+  function uiAlert(msg) { return uiDialog(msg, false); }
+  function uiConfirm(msg) { return uiDialog(msg, true); }
   // ===== 設定 =====
   const API_URL = 'https://script.google.com/macros/s/AKfycbxt7Q3GeDspqzPdmMYlcOB66nGV_2B4bxgSKay86gZZ1U985XAVaQ4Xje4OrwGmMPXYNw/exec';
 
@@ -408,7 +444,19 @@
   const show = (id) => ['login', 'forgot', 'reset', 'signup', 'form', 'thanks'].forEach(s => $(s).classList.toggle('hidden', s !== id));
 
   // GASに問い合わせる(30秒で打ち切り)
-  async function api(body) {
+  // 処理に時間がかかるとき(0.6秒以上)だけ「ちょっと待ってね」を出す
+  let waitCount = 0, waitTimer = null;
+  function waitStart() {
+    waitCount++;
+    if (waitCount === 1) waitTimer = setTimeout(() => document.getElementById('waitBox').classList.add('on'), 600);
+  }
+  function waitEnd() {
+    waitCount = Math.max(0, waitCount - 1);
+    if (waitCount === 0) { clearTimeout(waitTimer); document.getElementById('waitBox').classList.remove('on'); }
+  }
+
+  async function api(body, quiet) {
+    if (!quiet) waitStart();
     body.app = 'partner';
     if (token) body.token = token;
     const ctrl = new AbortController();
@@ -423,6 +471,7 @@
       throw e;
     } finally {
       clearTimeout(timer);
+      if (!quiet) waitEnd();
     }
   }
 
@@ -540,7 +589,7 @@
     // LINEの中のブラウザは新しい画面を開けないことがあるので、この画面のまま開く(左上の「<」で戻れる)
     $('btnAdm').disabled = true;
     try { const r = await api({ action: 'adminLink' }); location.href = r.url + (typeof editId === 'string' ? '&edit=' + encodeURIComponent(editId) : ''); }
-    catch (e) { alert(e.message); }
+    catch (e) { uiAlert(e.message); }
     $('btnAdm').disabled = false;
   }
   window.addEventListener('pageshow', (e) => { if (e.persisted) { $('btnAdm').disabled = false; if (token && allEvents) loadAdminCounts(); } });
@@ -736,7 +785,7 @@
       $('ev').value = res.eventId;
       closeEventForm();
       await changeEvent();
-      alert(efId ? '修正しました。' : '登録しました(' + res.eventId + ')。\nYui+が承認すると、メンバーのマイページに出ます。');
+      uiAlert(efId ? '修正しました。' : '登録しました(' + res.eventId + ')。\nYui+が承認すると、メンバーのマイページに出ます。');
     } catch (e) {
       if ((e.message || '').indexOf('有効期限') >= 0) { closeEventForm(); handleErr(e); }
       else $('efErr').textContent = e.message;
@@ -825,8 +874,10 @@
     img.onerror = () => { img.onerror = null; img.src = 'img/udamaru.png'; };
     const main = mk('div', 'dc-main');
     const nm = mk('div', 'child-name', d.name);
-    nm.appendChild(mk('small', '', ' さん(' + [d.kana, d.grade].filter(Boolean).join('・') + ')'));
+    nm.appendChild(mk('small', '', ' さん'));
     main.appendChild(nm);
+    const sub = [d.kana, d.grade].filter(Boolean).join('・');
+    if (sub) main.appendChild(mk('div', 'dc-kana', '(' + sub + ')'));
     const rs = d.ratings || [];
     if (rs.length) {
       const avg = rs.reduce((a, r) => a + r.value, 0) / rs.length;
@@ -840,7 +891,7 @@
       main.appendChild(pt);
     }
     if (rs.length || d.categories) {   // 評価のくわしい内容(中の一番上に活動区分)
-      const dt = mk('details', 'dc-rates');
+      const dt = mk('details', 'dc-rates'); dt.open = true;   // はじめから開いておく
       dt.appendChild(mk('summary', '', '評価のくわしい内容'));
       if (d.categories) dt.appendChild(kindRows(d.categories, 'dc-kind'));
       rs.forEach(r => { const row = mk('div'); row.appendChild(mk('span', '', r.name)); row.appendChild(mk('b', '', starText(r.value))); dt.appendChild(row); });
@@ -1192,7 +1243,7 @@
 
   // ===== ログアウト =====
   async function logout() {
-    if (!confirm('ログアウトしますか?\n(まだ送っていない入力は消えます)')) return;
+    if (!await uiConfirm('ログアウトしますか?\n(まだ送っていない入力は消えます)')) return;
     await resetSession_();
   }
   async function resetSession_() {
@@ -1236,6 +1287,8 @@
   })();
 </script>
 <button class="totop" id="toTop" aria-label="ページのいちばん上へ" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })"><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg></button>
+<!-- 処理中の「ちょっと待ってね」 -->
+<div id="waitBox" aria-live="polite"><div class="w-card"><img class="w-chara" src="img/udamaru.png" alt=""><div class="w-shadow"></div><div class="w-text">ちょっと待ってね<span>.</span><span>.</span><span>.</span></div></div></div>
 <script>
   // 下までスクロールしたら「上へ」ボタンを出す
   window.addEventListener('scroll', () => { document.getElementById('toTop').classList.toggle('show', window.scrollY > 500); }, { passive: true });
