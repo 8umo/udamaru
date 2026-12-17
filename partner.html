@@ -445,11 +445,11 @@
   const show = (id) => ['login', 'forgot', 'reset', 'signup', 'form', 'thanks'].forEach(s => $(s).classList.toggle('hidden', s !== id));
 
   // GASに問い合わせる(30秒で打ち切り)
-  // 処理に時間がかかるとき(0.6秒以上)だけ「ちょっと待ってね」を出す
+  // 処理に時間がかかるとき(0.8秒以上)だけ「ちょっと待ってね」を出す
   let waitCount = 0, waitTimer = null;
   function waitStart() {
     waitCount++;
-    if (waitCount === 1) waitTimer = setTimeout(() => document.getElementById('waitBox').classList.add('on'), 600);
+    if (waitCount === 1) waitTimer = setTimeout(() => document.getElementById('waitBox').classList.add('on'), 800);
   }
   function waitEnd() {
     waitCount = Math.max(0, waitCount - 1);
