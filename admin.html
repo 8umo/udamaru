@@ -112,7 +112,8 @@
   /* 処理中の「ちょっと待ってね」 */
   #waitBox { position: fixed; inset: 0; z-index: 9998; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.55); opacity: 0; pointer-events: none; transition: opacity .2s; }
   #waitBox.on { opacity: 1; pointer-events: auto; }
-  #waitBox .w-card { background: #fff; border-radius: 20px; padding: 22px 30px 18px; box-shadow: 0 6px 24px rgba(0,0,0,.15); text-align: center; }
+  #waitBox .w-card { width: min(86vw, 360px); background: #fbfbf9; border-radius: 20px; overflow: hidden; box-shadow: 0 6px 24px rgba(0,0,0,.15); }
+  #waitBox .w-gif { display: block; width: 100%; height: auto; }
   #waitBox .w-chara { width: 92px; height: 92px; object-fit: contain; display: block; margin: 0 auto; transform-origin: 50% 100%; animation: wHop .9s ease-in-out infinite; }
   #waitBox .w-shadow { width: 56px; height: 8px; margin: 2px auto 10px; border-radius: 50%; background: rgba(0,0,0,.14); animation: wShadow .9s ease-in-out infinite; }
   #waitBox .w-text { font-size: 15px; font-weight: bold; color: #0e8c87; }
@@ -630,7 +631,7 @@
 </script>
 <button class="totop" id="toTop" aria-label="ページのいちばん上へ" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })"><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg></button>
 <!-- 処理中の「ちょっと待ってね」 -->
-<div id="waitBox" aria-live="polite"><div class="w-card"><img class="w-chara" src="img/udamaru.png" alt=""><div class="w-shadow"></div><div class="w-text">ちょっと待ってね<span>.</span><span>.</span><span>.</span></div></div></div>
+<div id="waitBox" aria-live="polite"><div class="w-card"><img class="w-gif" src="img/please_wait.gif" alt="ちょっと待ってね"></div></div>
 <script>
   // 下までスクロールしたら「上へ」ボタンを出す
   window.addEventListener('scroll', () => { document.getElementById('toTop').classList.toggle('show', window.scrollY > 500); }, { passive: true });
