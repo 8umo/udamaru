@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/admin.html(2026-12-18 15:46) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/admin.html(2026-12-18 16:58) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -78,8 +78,8 @@
   .sheet { background: #fff; width: 100%; max-width: 640px; max-height: 90vh; overflow-y: auto; border-radius: 16px 16px 0 0; padding: 16px; }
   .info { background: #f4f8f8; border-radius: 10px; padding: 8px 12px; font-size: 13px; line-height: 1.8; }
   .info span { color: #888; display: inline-block; width: 76px; }
-  .cats { display: flex; gap: 6px; }
-  .cats label { flex: 1; text-align: center; border: 1px solid #bfe6e1; border-radius: 10px; padding: 8px 2px; font-size: 12px; cursor: pointer; }
+  .cats { display: flex; flex-wrap: wrap; gap: 6px; }
+  .cats label { flex: 1 1 28%; text-align: center; border: 1px solid #bfe6e1; border-radius: 10px; padding: 8px 2px; font-size: 12px; cursor: pointer; }
   .cats label b { display: block; font-size: 16px; }
   .cats input { display: none; }
   .cats label:has(input:checked) { background: #0e8c87; color: #fff; border-color: #0e8c87; }
@@ -205,11 +205,7 @@
     <h2>評価の修正 <span id="rId" class="note"></span></h2>
     <div class="info" id="rInfo"></div>
     <label class="f">活動区分 <small>(合計がポイントになります)</small></label>
-    <div class="cats">
-      <label><input type="checkbox" value="1" onchange="rTotal()"><b>1pt</b>参加・体験</label>
-      <label><input type="checkbox" value="3" onchange="rTotal()"><b>3pt</b>役割・運営</label>
-      <label><input type="checkbox" value="5" onchange="rTotal()"><b>5pt</b>課題解決</label>
-    </div>
+    <div class="cats" id="rCats"></div>
     <div class="note" style="text-align:right;margin-top:4px">合計 <b id="rSum">0</b> pt</div>
     <label class="f">評価 <small>(★をタップ)</small></label>
     <div id="rRates"></div>
@@ -295,6 +291,19 @@
   function uiConfirm(msg) { return uiDialog(msg, true); }
   const API_URL = 'https://script.google.com/macros/s/AKfycbxt7Q3GeDspqzPdmMYlcOB66nGV_2B4bxgSKay86gZZ1U985XAVaQ4Xje4OrwGmMPXYNw/exec';
   const $ = (id) => document.getElementById(id);
+
+  // ===== 活動区分とポイント(シート「ポイント設定」の内容。サーバーの返事が来るたびに最新にする) =====
+  let CATS = [{ name: '参加・体験', pt: 1 }, { name: '役割・運営', pt: 3 }, { name: '課題解決', pt: 5 }];
+  try { const c = JSON.parse(localStorage.getItem('udamaru_cats') || 'null'); if (Array.isArray(c) && c.length) CATS = c; } catch (e) {}
+  function setCats(c) { if (!Array.isArray(c) || !c.length) return; CATS = c; try { localStorage.setItem('udamaru_cats', JSON.stringify(c)); } catch (e) {} }
+  // 「参加・体験+役割・運営」→ [{name, pt}]。あとで点数を変えて、今の点数の合計が total と合わない評価は pt を出さない
+  function catBreakdown(t, total) {
+    const map = {}; CATS.forEach(c => { map[c.name] = c.pt; });
+    const names = String(t || '').split(/[+、,]/).map(x => x.trim()).filter(Boolean);
+    const sum = names.reduce((a, n) => a + (map[n] || 0), 0);
+    const ok = names.every(n => map[n] !== undefined) && (total === undefined || total === null || total === '' || Number(total) === sum);
+    return names.map(n => ({ name: n, pt: ok ? map[n] : null }));
+  }
   const TOKEN_KEY = 'udamaru_admin_token';
   let token = '';
   let page = 'pending', kind = 'reports';
@@ -323,6 +332,7 @@
     try {
       const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(body), signal: ctrl.signal });
       const json = await res.json();
+      setCats(json.cats);
       if (!json.ok) throw new Error(json.error);
       return json.data;
     } catch (e) {
@@ -333,9 +343,8 @@
 
   function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
   function starText(v) { const n = Math.round(v); return '★'.repeat(n) + '☆'.repeat(5 - n); }
-  function kindText(t) {
-    const pt = { '参加・体験': 1, '役割・運営': 3, '課題解決': 5 };
-    return String(t || '').split(/[+、,]/).map(x => x.trim()).filter(Boolean).map(x => x + (pt[x] ? pt[x] + 'pt' : '')).join(' + ');
+  function kindText(t, total) {
+    return catBreakdown(t, total).map(k => k.name + (k.pt !== null ? k.pt + 'pt' : '')).join(' + ');
   }
   function show(id) { ['login', 'main'].forEach(s => $(s).classList.toggle('hidden', s !== id)); }
   function closeModal(id) { $(id).classList.add('hidden'); }
@@ -477,11 +486,10 @@
     if ((x.ratings && x.ratings.length) || x.categories) {   // 評価のくわしい内容(はじめから開いておく)
       const d = el('details', 'rates'); d.open = true;
       d.appendChild(el('summary', '', '評価のくわしい内容'));
-      const pts = { '参加・体験': 1, '役割・運営': 3, '課題解決': 5 };
-      String(x.categories || '').split(/[+、,]/).map(k => k.trim()).filter(Boolean).forEach(k => {
-        const row = el('div', 'kind'); row.appendChild(el('span', '', k));
+      catBreakdown(x.categories, x.point).forEach(k => {
+        const row = el('div', 'kind'); row.appendChild(el('span', '', k.name));
         const v = el('b');
-        if (pts[k]) { const ci = el('img'); ci.src = 'img/coin.png'; ci.alt = ''; v.appendChild(ci); v.appendChild(document.createTextNode('+' + pts[k] + 'pt')); }
+        if (k.pt !== null) { const ci = el('img'); ci.src = 'img/coin.png'; ci.alt = ''; v.appendChild(ci); v.appendChild(document.createTextNode('+' + k.pt + 'pt')); }
         row.appendChild(v); d.appendChild(row);
       });
       (x.ratings || []).forEach(r => { const row = el('div'); row.appendChild(el('span', '', r.name)); row.appendChild(el('span', 'stars', starText(r.value))); d.appendChild(row); });
@@ -576,7 +584,13 @@
       const r = await api({ action: 'reportGet', id: id });
       rCur = r; rRates = Object.assign({}, r.ratings);
       drawRepHead(r);
-      document.querySelectorAll('#rForm .cats input').forEach(c => { c.checked = r.cats.indexOf(Number(c.value)) >= 0; });
+      // 活動区分のボタン(シート「ポイント設定」の今の内容)
+      const cb = $('rCats'); cb.innerHTML = '';
+      (r.catList && r.catList.length ? r.catList : CATS).forEach(c => {
+        const l = el('label'); const i = el('input'); i.type = 'checkbox'; i.value = c.name; i.dataset.pt = c.pt; i.onchange = rTotal;
+        i.checked = r.cats.indexOf(c.name) >= 0;
+        l.appendChild(i); l.appendChild(el('b', '', c.pt + 'pt')); l.appendChild(document.createTextNode(c.name)); cb.appendChild(l);
+      });
       rTotal(); drawRates();
       $('rComment').value = r.comment;
       $('rStatus').value = r.status; $('rReason').value = r.reason;
@@ -586,7 +600,10 @@
     } catch (e) { if (!handleErr(e)) uiAlert(e.message); }
   }
   function rTotal() {
-    let t = 0; document.querySelectorAll('#rForm .cats input:checked').forEach(c => { t += Number(c.value); });
+    const on = Array.from(document.querySelectorAll('#rForm .cats input:checked'));
+    let t = 0; on.forEach(c => { t += Number(c.dataset.pt); });
+    // 活動区分が前と同じなら、ポイントは前のまま(あとで設定の点数を変えても変わらない)
+    if (rCur && rCur.catsText && on.map(c => c.value).join('+') === rCur.catsText) t = rCur.point;
     $('rSum').textContent = t;
   }
   function drawRates() {
@@ -606,7 +623,7 @@
   async function saveReport() {
     $('rErr').textContent = ''; $('rSave').disabled = true;
     const data = {
-      id: rCur.id, cats: Array.from(document.querySelectorAll('#rForm .cats input:checked')).map(c => Number(c.value)),
+      id: rCur.id, cats: Array.from(document.querySelectorAll('#rForm .cats input:checked')).map(c => c.value),
       ratings: rRates, comment: $('rComment').value, status: $('rStatus').value, reason: $('rReason').value,
     };
     try { await api({ action: 'reportSave', report: data }); closeModal('rForm'); render(); }

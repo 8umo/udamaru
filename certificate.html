@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/certificate.html(2026-12-18 15:46) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/certificate.html(2026-12-18 16:58) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -122,7 +122,18 @@
 <script>
   const API_URL = 'https://script.google.com/macros/s/AKfycbxt7Q3GeDspqzPdmMYlcOB66nGV_2B4bxgSKay86gZZ1U985XAVaQ4Xje4OrwGmMPXYNw/exec';
   const $ = (id) => document.getElementById(id);
-  const PT = { '参加・体験': 1, '役割・運営': 3, '課題解決': 5 };
+  // ===== 活動区分とポイント(シート「ポイント設定」の内容。サーバーの返事が来るたびに最新にする) =====
+  let CATS = [{ name: '参加・体験', pt: 1 }, { name: '役割・運営', pt: 3 }, { name: '課題解決', pt: 5 }];
+  try { const c = JSON.parse(localStorage.getItem('udamaru_cats') || 'null'); if (Array.isArray(c) && c.length) CATS = c; } catch (e) {}
+  function setCats(c) { if (!Array.isArray(c) || !c.length) return; CATS = c; try { localStorage.setItem('udamaru_cats', JSON.stringify(c)); } catch (e) {} }
+  // 「参加・体験+役割・運営」→ [{name, pt}]。あとで点数を変えて、今の点数の合計が total と合わない評価は pt を出さない
+  function catBreakdown(t, total) {
+    const map = {}; CATS.forEach(c => { map[c.name] = c.pt; });
+    const names = String(t || '').split(/[+、,]/).map(x => x.trim()).filter(Boolean);
+    const sum = names.reduce((a, n) => a + (map[n] || 0), 0);
+    const ok = names.every(n => map[n] !== undefined) && (total === undefined || total === null || total === '' || Number(total) === sum);
+    return names.map(n => ({ name: n, pt: ok ? map[n] : null }));
+  }
 
   // スマホの画面では、A4の紙を横幅に合わせて縮めて見せる(印刷のときは元の大きさ)
   function fitPaper() {
@@ -152,6 +163,7 @@
     try {
       const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ app: 'cert', token: t }) });
       const json = await res.json();
+      setCats(json.cats);
       if (!json.ok) throw new Error(json.error);
       render(json.data);
     } catch (e) {
@@ -184,7 +196,7 @@
       const ev = document.createElement('div'); ev.className = 'ev'; ev.textContent = x.event; a.appendChild(ev);
       if (x.host) { const h = document.createElement('div'); h.className = 'host'; h.textContent = '主催:' + x.host; a.appendChild(h); }
       tr.appendChild(a);
-      tr.appendChild(td(x.kinds.map(k => k + (PT[k] ? '(' + PT[k] + ')' : '')).join('\n') || '―'));
+      tr.appendChild(td(catBreakdown(x.kinds.join('+'), x.point).map(k => k.name + (k.pt !== null ? '(' + k.pt + ')' : '')).join('\n') || '―'));
       tr.lastChild.style.whiteSpace = 'pre-line'; tr.lastChild.style.fontSize = '8.5pt';
       tr.appendChild(td(String(x.point), 'c'));
       tr.appendChild(td(x.comment || '', 'cm'));

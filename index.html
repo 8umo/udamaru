@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/index.html(2026-12-18 16:38) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/index.html(2026-12-18 16:58) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -542,6 +542,19 @@
   let currentId = '';
   const $ = (id) => document.getElementById(id);
 
+  // ===== 活動区分とポイント(シート「ポイント設定」の内容。サーバーの返事が来るたびに最新にする) =====
+  let CATS = [{ name: '参加・体験', pt: 1 }, { name: '役割・運営', pt: 3 }, { name: '課題解決', pt: 5 }];
+  try { const c = JSON.parse(localStorage.getItem('udamaru_cats') || 'null'); if (Array.isArray(c) && c.length) CATS = c; } catch (e) {}
+  function setCats(c) { if (!Array.isArray(c) || !c.length) return; CATS = c; try { localStorage.setItem('udamaru_cats', JSON.stringify(c)); } catch (e) {} }
+  // 「参加・体験+役割・運営」→ [{name, pt}]。あとで点数を変えて、今の点数の合計が total と合わない評価は pt を出さない
+  function catBreakdown(t, total) {
+    const map = {}; CATS.forEach(c => { map[c.name] = c.pt; });
+    const names = String(t || '').split(/[+、,]/).map(x => x.trim()).filter(Boolean);
+    const sum = names.reduce((a, n) => a + (map[n] || 0), 0);
+    const ok = names.every(n => map[n] !== undefined) && (total === undefined || total === null || total === '' || Number(total) === sum);
+    return names.map(n => ({ name: n, pt: ok ? map[n] : null }));
+  }
+
   // GASに問い合わせる(text/plainで送ると、ブラウザの事前確認なしで届く)
   // 処理に時間がかかるとき(0.8秒以上)だけ「ちょっと待ってね」を出す
   let waitCount = 0, waitTimer = null;
@@ -603,6 +616,7 @@
     try {
       const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(body), signal: ctrl.signal });
       const json = await res.json();
+      setCats(json.cats);
       if (!json.ok) throw new Error(json.error);
       return json.data;
     } catch (e) {
@@ -946,7 +960,7 @@
     if (rs.length || x.categories) {   // 評価のくわしい内容(中の一番上に活動区分)
       const dt = el('details', 'rates');
       dt.appendChild(el('summary', '', '評価のくわしい内容'));
-      if (x.categories) dt.appendChild(kindRows(x.categories, 'hc-kind'));
+      if (x.categories) dt.appendChild(kindRows(x.categories, 'hc-kind', x.point));
       rs.forEach(r => { const row = el('div'); row.appendChild(el('span', '', r.name)); row.appendChild(el('b', '', starText(r.value))); dt.appendChild(row); });
       main.appendChild(dt);
     }
@@ -1170,22 +1184,20 @@
 
   // 活動区分「参加・体験+役割・運営」→「参加・体験1pt + 役割・運営3pt」
   // 活動区分を1行ずつ(区分名 コイン +Npt)
-  function kindRows(t, cls) {
-    const pt = { '参加・体験': 1, '役割・運営': 3, '課題解決': 5 };
+  function kindRows(t, cls, total) {
     const box = el('div', cls);
-    String(t).split(/[+、,]/).map(x => x.trim()).filter(Boolean).forEach(k => {
+    catBreakdown(t, total).forEach(k => {
       const row = el('div');
-      row.appendChild(el('span', '', k));
+      row.appendChild(el('span', '', k.name));
       const v = el('b');
-      if (pt[k]) { const c = el('img'); c.src = 'img/coin.png'; c.alt = ''; v.appendChild(c); v.appendChild(document.createTextNode('+' + pt[k] + 'pt')); }
+      if (k.pt !== null) { const c = el('img'); c.src = 'img/coin.png'; c.alt = ''; v.appendChild(c); v.appendChild(document.createTextNode('+' + k.pt + 'pt')); }
       row.appendChild(v);
       box.appendChild(row);
     });
     return box;
   }
-  function kindText(t) {
-    const pt = { '参加・体験': 1, '役割・運営': 3, '課題解決': 5 };
-    return String(t).split(/[+、,]/).map(x => x.trim()).filter(Boolean).map(x => x + (pt[x] ? pt[x] + 'pt' : '')).join(' + ');
+  function kindText(t, total) {
+    return catBreakdown(t, total).map(k => k.name + (k.pt !== null ? k.pt + 'pt' : '')).join(' + ');
   }
   // 色に透明度をつける(#rrggbb → rgba)
   // 白とまぜた、すけない薄い色(フキダシのしっぽと本体が重なっても色がこくならない)
