@@ -625,14 +625,29 @@
     if (b) b.onclick = (e) => { e.preventDefault(); liff.openWindow({ url: 'https://line.me/R/ti/p/' + encodeURIComponent(OA_ID), external: false }); };
   });
 
+  // URLの ?child=U00002 を読む(LINEの中で開いたときは liff.state の中に入っていることもある)
+  function wantedChild() {
+    try {
+      const q = new URLSearchParams(location.search);
+      let c = q.get('child') || '';
+      const st = q.get('liff.state');
+      if (!c && st) { const m = decodeURIComponent(st).match(/[?&]child=([^&#]+)/); if (m) c = m[1]; }
+      if (c) history.replaceState(null, '', location.pathname);   // 開き直したときに、また同じメンバーにならないように
+      return /^U\d+$/.test(c) ? c : '';
+    } catch (e) { return ''; }
+  }
+
   async function start() {
     try {
       await liff.init({ liffId: LIFF_ID });
       if (!liff.isLoggedIn()) { liff.login(); return; }
       checkFriend();
 
-      // 1. 前回の表示があれば、すぐに出す
-      const cached = loadCache();
+      // LINE通知の「マイページを見る」から来たときは、そのメンバーを最初に出す(?child=U00002)
+      const want = wantedChild();
+      // 1. 前回の表示があれば、すぐに出す(通知のメンバーと違うときは出さずに、そのメンバーを読みこむ)
+      const cached0 = loadCache();
+      const cached = cached0 && cached0.detail && (!want || cached0.detail.id === want) ? cached0 : null;
       if (cached && cached.detail && cached.children && cached.children.length) {
         children = cached.children;
         $('loading').classList.add('hidden');
@@ -641,7 +656,7 @@
       }
 
       // 2. 最新の内容を1回の問い合わせでまとめて取ってきて、差し替える
-      const data = await api({ action: 'home', childId: cached && cached.detail ? cached.detail.id : '' }, !!cached);
+      const data = await api({ action: 'home', childId: want || (cached0 && cached0.detail ? cached0.detail.id : '') }, !!cached);
       $('loading').classList.add('hidden');
       $('updating').classList.add('hidden');
       children = data.children;
