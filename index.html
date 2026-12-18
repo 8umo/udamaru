@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/index.html(2026-12-18 16:30) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/index.html(2026-12-18 16:38) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -645,7 +645,7 @@
       // 進化したときの通知から来たときは、その評価のIDも受け取る(&evo=R00012)
       let ev = q.get('evo') || '';
       if (!ev && st) { const m2 = decodeURIComponent(st).match(/[?&]evo=([^&#]+)/); if (m2) ev = m2[1]; }
-      notifyEvo = /^R\d+$/.test(ev) ? ev : '';
+      notifyEvo = /^R\d+(-[0-9a-z]+)?$/.test(ev) ? ev : '';
       if (c) history.replaceState(null, '', location.pathname);   // 開き直したときに、また同じメンバーにならないように
       return /^U\d+$/.test(c) ? c : '';
     } catch (e) { return ''; }
