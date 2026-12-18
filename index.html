@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/index.html(2026-12-18 16:13) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/index.html(2026-12-18 16:30) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -291,7 +291,7 @@
   #evoBox .e-title { font-size: 15px; letter-spacing: 2px; opacity: .9; min-height: 22px; margin-bottom: 10px; }
   #evoBox .e-msg { opacity: 0; margin-top: 14px; }
   #evoBox .e-msg b { display: block; font-size: 24px; color: #ffe27a; text-shadow: 0 2px 0 rgba(0,0,0,.2); }
-  #evoBox .e-msg .e-rank { display: inline-block; margin-top: 10px; background: rgba(255,255,255,.18); border-radius: 14px; padding: 5px 14px; font-size: 14px; }
+  #evoBox .e-msg .e-rank { display: inline-block; white-space: pre-line; line-height: 1.7; margin-top: 10px; background: rgba(255,255,255,.18); border-radius: 14px; padding: 5px 14px; font-size: 14px; }
   #evoBox .e-msg button { display: block; margin: 20px auto 0; min-width: 180px; padding: 12px 20px; border: none; border-radius: 26px; background: #ffe27a; color: #0e6e6a; font-size: 16px; font-weight: bold; }
   #evoBox .e-spark { position: absolute; width: 10px; height: 10px; opacity: 0; background: #ffe27a; clip-path: polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%); }
   /* 1) 前のすがたが光りながらゆれる  2) 前と次が入れかわりながら点滅  3) 光がはじけて新しいすがた */
@@ -577,7 +577,7 @@
     $('evoOld').src = from.image || DEFAULT_IMAGE;
     $('evoNew').src = to.image || DEFAULT_IMAGE;
     $('evoTitle').textContent = 'おや…? ' + (name || '') + ' さんの うだまるが…';
-    $('evoRank').textContent = (from.name || '') + ' → ' + (to.name || '') + (to.title ? ' | ' + to.title : '');
+    $('evoRank').textContent = (from.name || '') + '\n→ ' + (to.name || '') + (to.title ? ' | ' + to.title : '');   // 前のランクのあとで改行
     box.querySelectorAll('.e-spark').forEach(s => s.remove());
     box.classList.remove('play'); void box.offsetWidth;
     box.classList.add('on', 'play');
