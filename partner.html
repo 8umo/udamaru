@@ -225,6 +225,20 @@
   @keyframes wHop { 0%,100% { transform: translateY(0) scale(1.08,.92); } 15% { transform: translateY(0) scale(1,1); } 50% { transform: translateY(-26px) scale(.96,1.05); } 85% { transform: translateY(0) scale(1,1); } }
   @keyframes wShadow { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(.55); opacity: .5; } }
   @keyframes wDot { 0%,60%,100% { opacity: .25; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-4px); } }
+  /* ファシリテーター(一時ID) */
+  body.fac #ptNew, body.fac #ptDiary, body.fac #admCard, body.fac #facCard, body.fac .ev-edit { display: none !important; }
+  body.fac #ptAttend { flex: 0 0 100%; }
+  #facBanner { display: none; background: #fff8e1; border: 1px solid #f3d27a; border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; font-size: 13px; line-height: 1.6; }
+  body.fac #facBanner { display: block; }
+  #facBanner b { color: #8a6200; }
+  .fac-row { display: flex; align-items: center; gap: 8px; padding: 9px 0; border-top: 1px solid #eef3ef; }
+  .fac-row:first-child { border-top: none; }
+  .fac-row .fm { flex: 1; min-width: 0; }
+  .fac-row .fn { font-weight: bold; font-size: 14px; }
+  .fac-row .fs { font-size: 12px; color: #777; }
+  .fac-row .tag { font-size: 11px; border-radius: 10px; padding: 1px 8px; background: #e6f7ec; color: #06a14a; margin-left: 6px; font-weight: normal; }
+  .fac-row .tag.off { background: #f1f1f1; color: #999; }
+  .fac-row button { width: auto; margin: 0; padding: 6px 12px; font-size: 12px; }
 </style>
 </head>
 <body>
@@ -300,6 +314,7 @@
       <button id="ptDiary" onclick="setTab('diary')">振り返り日記</button>
     </div>
     <div class="card" id="evCard">
+      <div id="facBanner"><b>ファシリテーター(一時ID)でログイン中</b><br>進行役 : <span id="facName"></span> さん<br>使える期間 : <span id="facExp"></span><br>このイベントの「出欠をとる」と「評価してYui+に申請する」ができます。</div>
       <h2 id="org"></h2>
       <label class="f" for="ev">実施イベント</label>
       <select id="ev" onchange="changeEvent()"></select>
@@ -339,6 +354,19 @@
     <button id="btnSend" onclick="send()">Yui+に申請する</button>
     <div id="formErr" class="err"></div>
     <p class="note">ポイントは<span style="color:#c0392b;font-weight:bold">すぐに加算・反映されません</span>。Yui+が申請内容を確認・承認してからポイントになります。</p>
+
+    <!-- ファシリテーター(進行役)の一時ID:パートナーだけに出す -->
+    <div class="card" id="facCard">
+      <h2>ファシリテーター(進行役)の一時ID</h2>
+      <p class="note">当日の進行役に、このイベントの出欠と評価だけを任せられます。団体のIDとパスワードを渡す必要はありません。一時IDは、イベント終了日の翌日 23:59 まで使えます。</p>
+      <label class="f" for="facIn">進行役の名前</label>
+      <div class="row">
+        <input type="text" id="facIn" maxlength="30" placeholder="例:宇陀 花子">
+        <button onclick="issueFacil()" id="btnFacil">発行する</button>
+      </div>
+      <div id="facErr" class="err"></div>
+      <div id="facList" style="margin-top:8px"></div>
+    </div>
     </div>
 
     <div class="hidden" id="tabDiary">
@@ -478,7 +506,7 @@
 
   function handleErr(e, where) {
     const m = e.message || String(e);
-    if (m.indexOf('有効期限') >= 0) { resetSession_(); $('loginErr').textContent = m; return; }
+    if (m.indexOf('有効期限') >= 0 || m.indexOf('一時IDは使えなく') >= 0) { resetSession_(); $('loginErr').textContent = m; return; }
     $(where || 'formErr').textContent = m;
   }
 
@@ -609,8 +637,11 @@
     criteria = res.criteria || [];
     themes = res.themes || []; categories = res.categories || [];
     myPid = res.partnerId || ''; allEvents = !!res.allEvents;
+    facMode = !!res.facilitator;
+    document.body.classList.toggle('fac', facMode);
     $('org').textContent = res.orgName + ' 様';
-    $('hdOrg').textContent = res.orgName + ' 様';
+    $('hdOrg').textContent = facMode ? 'ファシリテーター : ' + res.facilitator.name + ' さん' : res.orgName + ' 様';
+    if (facMode) { $('facName').textContent = res.facilitator.name; $('facExp').textContent = res.facilitator.expires; }
     $('btnLogout').classList.remove('hidden');
     $('lpw').value = '';
     fillEvents();
@@ -620,6 +651,54 @@
     setTab('attend');
     show('form');
     await loadAttendees();
+    loadFacil();
+  }
+
+  let facMode = false;   // ファシリテーター(一時ID)でログインしているか
+
+  // ===== ファシリテーターの一時ID(パートナーが発行・取り消し) =====
+  async function loadFacil() {
+    const id = $('ev').value, box = $('facList');
+    $('facErr').textContent = '';
+    if (facMode || !id || id === ALL) { box.innerHTML = ''; return; }
+    try {
+      const list = await api({ action: 'facilList', eventId: id }, true);
+      box.innerHTML = '';
+      if (!list.length) { box.appendChild(Object.assign(document.createElement('p'), { className: 'note', textContent: 'まだ発行していません。' })); return; }
+      list.forEach(f => {
+        const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
+        const row = mk('div', 'fac-row'), m = mk('div', 'fm');
+        const n = mk('div', 'fn', f.name + ' さん'); n.appendChild(mk('span', 'tag' + (f.alive ? '' : ' off'), f.status));
+        m.appendChild(n);
+        m.appendChild(mk('div', 'fs', 'ログインID : ' + f.loginId + (f.alive ? ' ・ ' + f.expires : '')));
+        row.appendChild(m);
+        if (f.alive) {
+          const b = mk('button', 'sub', '取り消す');
+          b.onclick = async () => {
+            if (!await uiConfirm(f.name + ' さんの一時IDを取り消しますか?\n(すぐに使えなくなります)', '取り消す', true)) return;
+            try { await api({ action: 'facilRevoke', id: f.id }); loadFacil(); } catch (e) { handleErr(e); }
+          };
+          row.appendChild(b);
+        }
+        box.appendChild(row);
+      });
+    } catch (e) { box.innerHTML = ''; }
+  }
+  async function issueFacil() {
+    const id = $('ev').value, name = $('facIn').value.trim();
+    $('facErr').textContent = '';
+    if (!id || id === ALL) { $('facErr').textContent = '上の「実施イベント」で、イベントを1つ選んでください。'; return; }
+    if (!name) { $('facErr').textContent = '進行役の名前を入れてください。'; return; }
+    $('btnFacil').disabled = true;
+    try {
+      const r = await api({ action: 'facilIssue', eventId: id, name: name });
+      $('facIn').value = '';
+      await showCred(r.eventName + '\n' + r.name + ' さんの一時IDを発行しました。',
+        [['ログインID', r.loginId], ['パスワード', r.password], ['使える期間', r.expires]],
+        'このページのログイン画面で使えます。パスワードはこの画面でしか表示されないので、進行役の方に直接伝えてください。');
+      loadFacil();
+    } catch (e) { $('facErr').textContent = e.message; }
+    $('btnFacil').disabled = false;
   }
 
   async function login() {
@@ -838,6 +917,7 @@
     updateEditBtn();
     clearChildren();
     await loadAttendees();
+    loadFacil();
     if (!$('tabDiary').classList.contains('hidden')) loadDiaries();
   }
 
@@ -1255,6 +1335,7 @@
     ['hits', 'att', 'apps', 'attCount', 'appCount', 'appNote', 'formErr', 'loginErr', 'org'].forEach(id => { $(id).textContent = ''; });
     $('toast').classList.add('hidden');
     $('hdOrg').textContent = '';
+    facMode = false; document.body.classList.remove('fac'); $('facList').innerHTML = '';
     $('btnLogout').classList.add('hidden');
     show('login');
   }
