@@ -150,6 +150,13 @@
   .r-say .face svg { width: 100%; height: 100%; display: block; }
   .r-comment { position: relative; flex: 1; min-width: 0; background: #e3f4f2; border-radius: 14px; padding: 11px 16px; font-size: 14px; line-height: 1.7; white-space: pre-wrap; }
   .r-comment::before { content: ''; position: absolute; left: -15px; top: 9px; width: 18px; height: 16px; background: #e3f4f2; clip-path: path('M18 1 C12 3 6 6 0 12 C6 12.5 12 11 18 9 Z'); }
+  /* 修正の画面の見出しカード */
+  .mhead { margin: 4px 0 6px; }
+  #rInfo { background: none; padding: 0; margin: 4px 0 6px; line-height: 1.4; }
+  #rInfo span { display: inline; width: auto; color: inherit; }
+  #rInfo .r-kid { margin-top: 18px; }
+  .r-evm .l.wait svg { fill: #e69500; }
+  .r-evm .l.end svg { fill: #999; }
 </style>
 </head>
 <body>
@@ -224,42 +231,44 @@
 <!-- イベントの修正 -->
 <div id="eForm" class="modal hidden">
   <div class="sheet">
-    <h2>イベントの修正 <span id="eId" class="note"></span></h2>
-    <label class="f" for="eStatus">状態</label>
-    <select id="eStatus"><option>承認待ち</option><option>受付中</option><option>終了</option></select>
+    <h2>イベントの修正</h2>
+    <div id="eHead" class="mhead"></div>
     <label class="f" for="eName">イベント名</label>
     <input type="text" id="eName">
-    <label class="f" for="ePartner">実施パートナー</label>
-    <select id="ePartner"></select>
-    <div class="two">
-      <div><label class="f" for="eStart">開始日時</label><input type="datetime-local" id="eStart"></div>
-      <div><label class="f" for="eEnd">終了日時</label><input type="datetime-local" id="eEnd"></div>
-    </div>
-    <label class="f" for="ePlace">場所</label>
-    <input type="text" id="ePlace">
-    <label class="f" for="eAddress">住所</label>
-    <input type="text" id="eAddress">
-    <label class="f" for="eCat">カテゴリー</label>
+    <label class="f" for="eCat">カテゴリー <small>(マイページの緑の帯に出ます)</small></label>
     <select id="eCat"></select>
-    <label class="f">活動テーマ <small>(いくつでも)</small></label>
-    <div id="eThemes" class="tchips"></div>
-    <div class="two">
-      <div><label class="f" for="eFee">必要経費</label><input type="text" id="eFee" placeholder="無料"></div>
-      <div><label class="f" for="eCap">募集人数 <small>(空欄=制限なし)</small></label><input type="text" id="eCap" inputmode="numeric"></div>
-    </div>
-    <label class="f" for="eDesc">説明(PR文)</label>
-    <textarea id="eDesc" maxlength="1000"></textarea>
-    <label class="f" for="eUrl">詳細URL</label>
+    <label class="f" for="eUrl">詳細URL <small>(チラシやホームページがあれば)</small></label>
     <input type="text" id="eUrl" placeholder="https://…">
-    <label class="f">アイキャッチ画像</label>
+    <label class="f">アイキャッチ画像 <small>(マイページに出る四角い画像。なければ、うだまるが出ます)</small></label>
     <div class="imgrow">
       <img id="ePrev" class="hidden" alt="">
       <div style="flex:1">
         <input type="file" id="eFile" accept="image/jpeg,image/png" onchange="ePickImage()">
         <button type="button" id="eDel" class="sub hidden" style="margin-top:6px;padding:6px" onclick="eSetImage('')">画像を外す</button>
-        <div class="note">子どもの顔がわかる写真は使わないでください。</div>
+        <div class="note" style="color:#c0392b">子どもの顔がわかる写真は使わないでください(リンクを知っている人は見られる画像になります)。</div>
       </div>
     </div>
+    <label class="f">開催日時 <small>(終わりの日時は、なければ空欄でOK)</small></label>
+    <div class="two">
+      <div><input type="datetime-local" id="eStart" aria-label="開始日時"></div>
+      <div><input type="datetime-local" id="eEnd" aria-label="終了日時"></div>
+    </div>
+    <label class="f" for="ePlace">場所 <small>(会場名)</small></label>
+    <input type="text" id="ePlace">
+    <label class="f" for="eAddress">住所</label>
+    <input type="text" id="eAddress">
+    <label class="f">活動テーマ <small>(いくつでも選べます)</small></label>
+    <div id="eThemes" class="tchips"></div>
+    <div class="two">
+      <div><label class="f" for="eFee">必要経費</label><input type="text" id="eFee" placeholder="無料"></div>
+      <div><label class="f" for="eCap">募集人数 <small>(空欄=制限なし)</small></label><input type="text" id="eCap" inputmode="numeric"></div>
+    </div>
+    <label class="f" for="eDesc">説明 <small>(メンバー・保護者がマイページで読む文章)</small></label>
+    <textarea id="eDesc" maxlength="1000"></textarea>
+    <label class="f" for="ePartner">実施パートナー</label>
+    <select id="ePartner"></select>
+    <label class="f" for="eStatus">状態</label>
+    <select id="eStatus"><option>承認待ち</option><option>受付中</option><option>終了</option></select>
     <div id="eErr" class="err"></div>
     <button id="eSave" onclick="saveEvent()">修正を保存する</button>
     <button class="sub" onclick="closeModal('eForm')">閉じる</button>
@@ -565,11 +574,7 @@
     try {
       const r = await api({ action: 'reportGet', id: id });
       rCur = r; rRates = Object.assign({}, r.ratings);
-      $('rId').textContent = r.id;
-      const info = $('rInfo'); info.innerHTML = '';
-      [['メンバー', r.child], ['イベント', r.event], ['パートナー', r.partner], ['提出日', r.submitted], ['承認', r.approved || '―']].forEach(([k, v]) => {
-        const d = el('div'); d.appendChild(el('span', '', k)); d.appendChild(document.createTextNode(v)); info.appendChild(d);
-      });
+      drawRepHead(r);
       document.querySelectorAll('#rForm .cats input').forEach(c => { c.checked = r.cats.indexOf(Number(c.value)) >= 0; });
       rTotal(); drawRates();
       $('rComment').value = r.comment;
@@ -608,6 +613,53 @@
     $('rSave').disabled = false;
   }
 
+  // ===== 修正の画面の見出しカード(評価カードと同じ形) =====
+  function headLine(m, ic, text, cls) { const l = el('div', 'l' + (cls ? ' ' + cls : '')); l.innerHTML = ic; l.appendChild(el('span', '', text)); m.appendChild(l); return l; }
+  function headImg(src) {
+    const i = el('img', src ? '' : 'def'); i.alt = ''; i.src = src || 'img/udamaru.png';
+    i.onerror = () => { i.onerror = null; i.src = 'img/udamaru.png'; i.className = 'def'; };
+    return i;
+  }
+  function drawEvHead(e) {
+    const box = $('eHead'); box.innerHTML = '';
+    const h = el('div', 'r-ev'), m = el('div', 'r-evm');
+    m.appendChild(el('div', 't', e.name));
+    if (e.place) headLine(m, IC_PIN, e.place);
+    if (e.days) headLine(m, IC_CAL, e.days);
+    headLine(m, IC_ORG, '実施 : ' + (e.host || e.partnerId));
+    headLine(m, IC_OK, '状態 : ' + e.status, e.status === '承認待ち' ? 'wait' : (e.status === '終了' ? 'end' : ''));
+    h.appendChild(headImg(e.image)); h.appendChild(m); box.appendChild(h);
+    box.appendChild(el('div', 'item-id r-id', e.id));
+  }
+  function drawRepHead(r) {
+    const box = $('rInfo'); box.innerHTML = '';
+    const ev = r.ev || {}, kid = r.kid || {};
+    const h = el('div', 'r-ev'), m = el('div', 'r-evm');
+    m.appendChild(el('div', 't', ev.name || ''));
+    if (ev.place) headLine(m, IC_PIN, ev.place);
+    if (ev.days) headLine(m, IC_CAL, ev.days);
+    headLine(m, IC_ORG, '実施 : ' + r.partner);
+    headLine(m, IC_SEND, '提出日 : ' + (r.submittedDay || r.submitted));
+    if (r.status === '承認待ち') headLine(m, IC_OK, '承認待ち', 'wait');
+    else {
+      const l = headLine(m, IC_OK, (r.status === '承認' ? '承認日 : ' : '差し戻し日 : ') + (r.approvedDay || '―'), r.status === '承認' ? '' : 'ng');
+      if (r.approver) l.appendChild(el('small', 'by', '(' + r.approver + ')'));
+    }
+    h.appendChild(headImg(ev.image)); h.appendChild(m); box.appendChild(h);
+    box.appendChild(el('div', 'item-id r-id', r.id));
+    const k = el('div', 'r-kid');
+    k.appendChild(el('div', 'ribbon', kid.id || ''));
+    const top = el('div', 'r-top');
+    const ki = el('img', 'r-img'); ki.alt = ''; ki.src = kid.image || 'img/udamaru.png';
+    ki.onerror = () => { ki.onerror = null; ki.src = 'img/udamaru.png'; };
+    const main = el('div', 'r-main');
+    const nm = el('div', 'r-name', kid.name || r.child); nm.appendChild(el('small', '', ' さん'));
+    main.appendChild(nm);
+    const sub = [kid.kana, kid.grade].filter(Boolean).join('・');
+    if (sub) main.appendChild(el('div', 'r-kana', '(' + sub + ')'));
+    top.appendChild(ki); top.appendChild(main); k.appendChild(top); box.appendChild(k);
+  }
+
   // ===== イベントの修正 =====
   let eCur = null, eImage = '';
   function eSetImage(url) {
@@ -620,7 +672,7 @@
     try {
       const e = await api({ action: 'eventGet', id: id });
       eCur = e;
-      $('eId').textContent = e.id;
+      drawEvHead(e);
       $('eStatus').value = e.status;
       $('eName').value = e.name; $('eStart').value = e.start; $('eEnd').value = e.end;
       $('ePlace').value = e.place; $('eAddress').value = e.address;
