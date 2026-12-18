@@ -645,9 +645,10 @@
 
       // LINE通知の「マイページを見る」から来たときは、そのメンバーを最初に出す(?child=U00002)
       const want = wantedChild();
-      // 1. 前回の表示があれば、すぐに出す(通知のメンバーと違うときは出さずに、そのメンバーを読みこむ)
+      // 1. 前回の表示があれば、すぐに出す
+      //    通知から来たときは出さない(前のランクが一瞬見えないように、最新の内容がそろってから出して、すぐ進化アニメへ)
       const cached0 = loadCache();
-      const cached = cached0 && cached0.detail && (!want || cached0.detail.id === want) ? cached0 : null;
+      const cached = cached0 && cached0.detail && !want ? cached0 : null;
       if (cached && cached.detail && cached.children && cached.children.length) {
         children = cached.children;
         $('loading').classList.add('hidden');
