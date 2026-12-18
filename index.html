@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/index.html(2026-12-18 15:46) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/index.html(2026-12-18 16:13) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -554,6 +554,7 @@
     if (waitCount === 0) { clearTimeout(waitTimer); document.getElementById('waitBox').classList.remove('on'); }
   }
   // うだまるの進化:メンバーごとに、この端末で前に見たランクを覚えておき、上がっていたらアニメを出す
+  let notifyEvo = '';   // 「進化したよ」の通知から来たときの評価ID
   function checkEvolve(d) {
     if (!d || !d.id || !d.rank) return;
     const key = 'udamaru_rank_' + d.id;
@@ -561,7 +562,15 @@
     try { prev = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {}
     const now = { name: d.rank.name, title: d.rank.title, min: Number(d.rank.min) || 0, image: d.rank.image || DEFAULT_IMAGE };
     try { localStorage.setItem(key, JSON.stringify(now)); } catch (e) {}
-    if (prev && prev.name !== now.name && now.min > (Number(prev.min) || 0)) playEvolve(prev, now, d.name);
+    if (prev && prev.name !== now.name && now.min > (Number(prev.min) || 0)) { playEvolve(prev, now, d.name); notifyEvo = ''; return; }
+    // 通知が「進化したよ」のときは、この端末で前のランクを見ていなくても、1回だけアニメを出す
+    if (notifyEvo && d.prev) {
+      const seenKey = 'udamaru_evo_' + notifyEvo;
+      let seen = false;
+      try { seen = !!localStorage.getItem(seenKey); localStorage.setItem(seenKey, '1'); } catch (e) {}
+      notifyEvo = '';
+      if (!seen) playEvolve({ name: d.prev.name, title: d.prev.title, image: d.prev.image || DEFAULT_IMAGE }, now, d.name);
+    }
   }
   function playEvolve(from, to, name) {
     const box = $('evoBox');
@@ -633,6 +642,10 @@
       let c = q.get('child') || '';
       const st = q.get('liff.state');
       if (!c && st) { const m = decodeURIComponent(st).match(/[?&]child=([^&#]+)/); if (m) c = m[1]; }
+      // 進化したときの通知から来たときは、その評価のIDも受け取る(&evo=R00012)
+      let ev = q.get('evo') || '';
+      if (!ev && st) { const m2 = decodeURIComponent(st).match(/[?&]evo=([^&#]+)/); if (m2) ev = m2[1]; }
+      notifyEvo = /^R\d+$/.test(ev) ? ev : '';
       if (c) history.replaceState(null, '', location.pathname);   // 開き直したときに、また同じメンバーにならないように
       return /^U\d+$/.test(c) ? c : '';
     } catch (e) { return ''; }
