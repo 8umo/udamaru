@@ -239,9 +239,14 @@
   .fac-row .tag { font-size: 11px; border-radius: 10px; padding: 1px 8px; background: #e6f7ec; color: #06a14a; margin-left: 6px; font-weight: normal; }
   .fac-row .tag.off { background: #f1f1f1; color: #999; }
   .fac-row button { width: auto; margin: 0; padding: 6px 12px; font-size: 12px; }
+  html.resuming #login { display: none !important; }
 </style>
 </head>
 <body>
+<script>
+  // ログインしたままのとき(ページの更新など)は、ログイン画面を出さずに前の画面へもどす
+  try { if (localStorage.getItem('udamaru_partner_token') && !/[?&](reset|verify)=/.test(location.search)) document.documentElement.classList.add('resuming'); } catch (e) {}
+</script>
 <header><img src="img/yuitasu.png" alt="Yui+"><div class="ttl">うだまる - 実施パートナー専用ページ<small id="hdOrg"></small></div><button id="btnLogout" class="logout hidden" onclick="logout()">ログアウト</button></header>
 <main>
 
@@ -612,7 +617,7 @@
 
   // ===== Yui+:承認待ちの確認 =====
   async function loadAdminCounts() {
-    try { const c = await api({ action: 'adminCounts' }); $('admR').textContent = c.reports; $('admE').textContent = c.events; } catch (e) {}
+    try { const c = await api({ action: 'adminCounts' }, true); $('admR').textContent = c.reports; $('admE').textContent = c.events; } catch (e) {}
   }
   async function openAdmin(editId) {
     // LINEの中のブラウザは新しい画面を開けないことがあるので、この画面のまま開く(左上の「<」で戻れる)
@@ -716,11 +721,12 @@
   // ページを開き直したとき:6時間以内ならログインしたままにする
   (async function resume() {
     const t = loadToken();
-    if (!t || resetToken || verifyToken) return;
-    $('loginMsg').textContent = '読み込み中…'; $('loginMsg').classList.remove('hidden');
+    if (!t || resetToken || verifyToken) { document.documentElement.classList.remove('resuming'); return; }
+    show('');
+    waitStart();   // 読み込みが全部終わるまで「ちょっと待ってね」を出したままにする(1回だけ)
     try { token = t; await applySession(await api({ action: 'resume' })); }
-    catch (e) { token = ''; saveToken(''); }
-    $('loginMsg').classList.add('hidden');
+    catch (e) { token = ''; saveToken(''); show('login'); }
+    finally { waitEnd(); document.documentElement.classList.remove('resuming'); }
   })();
 
 
