@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-18 16:58) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-20 09:33) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -229,6 +229,14 @@
   /* ファシリテーター(一時ID) */
   body.fac #ptNew, body.fac #ptDiary, body.fac #admCard, body.fac #facCard, body.fac .ev-edit { display: none !important; }
   body.fac .ptabs { display: none !important; }
+  body.fac #btnNotify { display: none !important; }
+  #btnNotify { white-space: nowrap; margin-left: 8px; }
+  .nopt { display: flex; align-items: center; gap: 8px; border: 1.5px solid #cfe5d6; border-radius: 12px; padding: 10px 12px; margin: 8px 0; font-weight: bold; }
+  .nopt input { width: auto; margin: 0; }
+  .nopt small { font-weight: normal; color: #888; }
+  .nline { background: #f3faf5; border-radius: 12px; padding: 10px 12px; margin: 6px 0 10px; }
+  .nline .note { margin: 6px 0 0; }
+  .lgo { display: block; text-align: center; background: #06c755; color: #fff; font-weight: bold; border-radius: 10px; padding: 12px; text-decoration: none; margin: 6px 0; }
   #facBanner { display: none; background: #fff8e1; border: 1px solid #f3d27a; border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; font-size: 13px; line-height: 1.6; }
   body.fac #facBanner { display: block; }
   #facBanner b { color: #8a6200; }
@@ -321,7 +329,7 @@
     </div>
     <div class="card" id="evCard">
       <div id="facBanner"><b>ファシリテーター(一時ID)でログイン中</b><br>進行役 : <span id="facName"></span> さん<br>使える期間 : <span id="facExp"></span><br>このイベントの「出欠をとる」と「評価してYui+に申請する」ができます。</div>
-      <h2 id="org"></h2>
+      <div class="h2row"><h2 id="org"></h2><button id="btnNotify" class="mini sub" onclick="openNotify()">🔔 お知らせ</button></div>
       <label class="f" for="ev">実施イベント</label>
       <select id="ev" onchange="changeEvent()"></select>
       <div id="atEv" class="dy-ev hidden"></div>
@@ -424,6 +432,25 @@
     </div>
   </section>
 
+  <!-- お知らせの受け取り方 -->
+  <div id="notifyBox" class="modal hidden" onclick="if (event.target === this) closeNotify()">
+    <div class="sheet">
+      <h2>お知らせの受け取り方</h2>
+      <p class="note">メンバーの応募、振り返り日記、パスワードの再発行をお知らせします。</p>
+      <label class="nopt"><input type="radio" name="nmode" value="メール"><span>メールで受け取る <small id="nMailSt"></small></span></label>
+      <label class="nopt"><input type="radio" name="nmode" value="LINE"><span>LINEで受け取る <small id="nLineSt"></small></span></label>
+      <div class="nline">
+        <button class="sub" id="btnLineLink" onclick="lineLinkStart()">LINEとつなぐ</button>
+        <a id="lineGo" class="lgo hidden" target="_blank" rel="noopener">LINEを開いてつなぐ(15分有効)</a>
+        <button class="mini sub hidden" id="btnLineUnlink" onclick="lineUnlink()">LINEとのつなぎを外す</button>
+        <p class="note">LINEが開いたら、そのまま待つとつながります。うだまるの公式アカウントを友だち追加しておいてください(友だちでないと届きません)。つないだら、このページに戻ってきてください。</p>
+      </div>
+      <div id="nErr" class="err"></div>
+      <button onclick="saveNotify()">保存する</button>
+      <button class="sub" onclick="closeNotify()">閉じる</button>
+    </div>
+  </div>
+
   <!-- イベント概要 -->
   <div id="overview" class="modal hidden" onclick="if (event.target === this) closeOverview()">
     <div class="sheet">
@@ -502,6 +529,43 @@
     waitCount = Math.max(0, waitCount - 1);
     if (waitCount === 0) { clearTimeout(waitTimer); document.getElementById('waitBox').classList.remove('on'); }
   }
+
+  // ===== お知らせの受け取り方(メールかLINE) =====
+  function renderNotify(st) {
+    document.querySelectorAll('input[name=nmode]').forEach(r => { r.checked = r.value === st.mode; });
+    $('nMailSt').textContent = st.hasEmail ? '' : '(メールアドレス未登録)';
+    $('nLineSt').textContent = st.lineLinked ? '(つながっています)' : '(まだつながっていません)';
+    $('btnLineLink').textContent = st.lineLinked ? '別のLINEにつなぎ直す' : 'LINEとつなぐ';
+    $('btnLineUnlink').classList.toggle('hidden', !st.lineLinked);
+    $('btnNotify').textContent = '🔔 お知らせ:' + st.mode;
+  }
+  async function openNotify() {
+    $('nErr').textContent = ''; $('lineGo').classList.add('hidden');
+    $('notifyBox').classList.remove('hidden');
+    try { renderNotify(await api({ action: 'notifyGet' })); } catch (e) { $('nErr').textContent = e.message; }
+  }
+  function closeNotify() { $('notifyBox').classList.add('hidden'); }
+  async function saveNotify() {
+    const r = document.querySelector('input[name=nmode]:checked');
+    if (!r) { $('nErr').textContent = '受け取り方を選んでください。'; return; }
+    try { renderNotify(await api({ action: 'notifySet', mode: r.value })); closeNotify(); }
+    catch (e) { $('nErr').textContent = e.message; }
+  }
+  async function lineLinkStart() {
+    $('nErr').textContent = '';
+    try {
+      const r = await api({ action: 'lineLinkStart' });
+      $('lineGo').href = r.url; $('lineGo').classList.remove('hidden');   // 押すとLINEが開く(スマホで直接開けるように、リンクにして押してもらう)
+    } catch (e) { $('nErr').textContent = e.message; }
+  }
+  async function lineUnlink() {
+    try { renderNotify(await api({ action: 'lineUnlink' })); } catch (e) { $('nErr').textContent = e.message; }
+  }
+  // LINEでつないで戻ってきたら、最新の状態にする
+  document.addEventListener('visibilitychange', async () => {
+    if (document.hidden || !token || $('notifyBox').classList.contains('hidden')) return;
+    try { renderNotify(await api({ action: 'notifyGet' }, true)); $('lineGo').classList.add('hidden'); } catch (e) {}
+  });
 
   async function api(body, quiet) {
     if (!quiet) waitStart();
@@ -668,6 +732,7 @@
     updateEditBtn();
     $('admCard').classList.toggle('hidden', !allEvents);
     if (allEvents) loadAdminCounts();
+    if (res.notify) renderNotify(res.notify);
     setTab('attend');
     show('form');
     await loadAttendees();

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/index.html(2026-12-18 16:58) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/index.html(2026-12-20 09:33) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -650,6 +650,29 @@
   });
 
   // URLの ?child=U00002 を読む(LINEの中で開いたときは liff.state の中に入っていることもある)
+  function urlParam(name) {
+    try {
+      const q = new URLSearchParams(location.search);
+      let v = q.get(name) || '';
+      const st = q.get('liff.state');
+      if (!v && st) { const m = decodeURIComponent(st).match(new RegExp('[?&]' + name + '=([^&#]+)')); if (m) v = m[1]; }
+      return v;
+    } catch (e) { return ''; }
+  }
+  async function linkPartner(code) {
+    $('loading').classList.add('hidden');
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+    try {
+      const r = await api({ action: 'partnerLink', code: code });
+      await askConfirm('LINEとつなぎました', null, false,
+        r.orgName + ' 様へのお知らせ(応募・振り返り日記・パスワード)を、このLINEで受け取ります。\nうだまるの公式アカウントを友だち追加していないと届きません。\nパートナーのページに戻ってください。');
+    } catch (e) {
+      await askConfirm('LINEとつなげませんでした', null, false, e.message);
+    }
+    try { if (liff.isInClient()) { liff.closeWindow(); return; } } catch (e) {}
+    $('fatal').textContent = 'この画面は閉じて、パートナーのページに戻ってください。';
+  }
+
   function wantedChild() {
     try {
       const q = new URLSearchParams(location.search);
@@ -670,6 +693,10 @@
       await liff.init({ liffId: LIFF_ID });
       if (!liff.isLoggedIn()) { liff.login(); return; }
       checkFriend();
+
+      // パートナーのページの「LINEとつなぐ」から来たとき(?plink=…):このLINEをパートナーのお知らせ先にする
+      const plink = urlParam('plink');
+      if (plink) { await linkPartner(plink); return; }
 
       // LINE通知の「マイページを見る」から来たときは、そのメンバーを最初に出す(?child=U00002)
       const want = wantedChild();
@@ -1529,27 +1556,34 @@
   }
 
   // ===== 会員証(QR) =====
-  let qrTimer = null;
+  let qrTimer = null, qrSeq = 0;
   async function openCard() {
+    // 前に開いたメンバーの名前とQRが一瞬見えないように、先に今のメンバーの名前にしてから開く
+    clearTimeout(qrTimer);
+    $('cardName').textContent = childName();
+    $('qr').innerHTML = '読み込み中…';
     $('card').classList.remove('hidden');
     await drawCard();
   }
   async function drawCard() {
     clearTimeout(qrTimer);
-    $('qr').innerHTML = '読み込み中…';
+    const seq = ++qrSeq, id = currentId;
+    if (!$('qr').querySelector('canvas,img')) $('qr').innerHTML = '読み込み中…';
     try {
-      const d = await api({ action: 'qr', childId: currentId });
+      const d = await api({ action: 'qr', childId: id });
+      if (seq !== qrSeq || id !== currentId || $('card').classList.contains('hidden')) return;   // 古い返事は使わない
       $('cardName').textContent = d.name;
       $('qr').innerHTML = '';
       new QRCode($('qr'), { text: d.text, width: 220, height: 220, correctLevel: QRCode.CorrectLevel.M });
       qrTimer = setTimeout(drawCard, d.refreshSec * 1000); // 開いている間は自動で新しくする
     } catch (e) {
-      $('qr').textContent = e.message;
+      if (seq === qrSeq) $('qr').textContent = e.message;
     }
   }
   function closeCard() {
-    clearTimeout(qrTimer);
+    clearTimeout(qrTimer); qrSeq++;
     $('card').classList.add('hidden');
+    $('qr').innerHTML = '';
   }
 
   // 活動報告書:合言葉つきのページを、LINEの外のブラウザで開く(印刷・PDF保存はブラウザで)
