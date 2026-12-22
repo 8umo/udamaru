@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/admin.html(2026-12-18 16:58) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/admin.html(2026-12-23 08:52) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -234,6 +234,8 @@
     <input type="text" id="eName">
     <label class="f" for="eCat">カテゴリー <small>(マイページの緑の帯に出ます)</small></label>
     <select id="eCat"></select>
+    <label class="f">付与するポイント <small>(評価のときに付けられるポイント。いくつでも)</small></label>
+    <div id="ePts" class="tchips"></div>
     <label class="f" for="eUrl">詳細URL <small>(チラシやホームページがあれば)</small></label>
     <input type="text" id="eUrl" placeholder="https://…">
     <label class="f">アイキャッチ画像 <small>(マイページに出る四角い画像。なければ、うだまるが出ます)</small></label>
@@ -707,6 +709,12 @@
         const l = el('label'); const c = el('input'); c.type = 'checkbox'; c.value = t; c.checked = picked.indexOf(t) >= 0;
         l.appendChild(c); l.appendChild(document.createTextNode(t)); tb.appendChild(l);
       });
+      const pb = $('ePts'); pb.innerHTML = '';
+      (e.catList && e.catList.length ? e.catList : CATS).forEach(c => {
+        const l = el('label'); const i = el('input'); i.type = 'checkbox'; i.value = c.name;
+        i.checked = (e.cats || []).indexOf(c.name) >= 0;
+        l.appendChild(i); l.appendChild(document.createTextNode(c.pt + 'pt ' + c.name)); pb.appendChild(l);
+      });
       eSetImage(e.image || '');
       $('eErr').textContent = '';
       $('eForm').classList.remove('hidden');
@@ -736,7 +744,9 @@
       start: $('eStart').value, end: $('eEnd').value, place: $('ePlace').value, address: $('eAddress').value,
       category: $('eCat').value, themes: Array.from(document.querySelectorAll('#eThemes input:checked')).map(c => c.value),
       fee: $('eFee').value, capacity: $('eCap').value, desc: $('eDesc').value, url: $('eUrl').value, image: eImage,
+      cats: Array.from(document.querySelectorAll('#ePts input:checked')).map(c => c.value),
     };
+    if (!data.cats.length) { $('eErr').textContent = '付与するポイントを1つ以上選んでください。'; $('eSave').disabled = false; return; }
     try { await api({ action: 'eventSave', event: data }); closeModal('eForm'); render(); }
     catch (e) { if (!handleErr(e)) $('eErr').textContent = e.message; }
     $('eSave').disabled = false;

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-20 09:33) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-23 08:52) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -406,6 +406,8 @@
       <input type="text" id="efAddress" placeholder="例:奈良県宇陀市榛原萩原">
       <label class="f" for="efCat">カテゴリー</label>
       <select id="efCat"><option value="">選んでください</option></select>
+      <label class="f">付与するポイント <small>(評価のときに付けられるポイント。いくつでも)</small></label>
+      <div id="efPts" class="pts"></div>
       <label class="f">活動テーマ <small>(いくつでも)</small></label>
       <div id="efThemes" class="chips"></div>
       <div class="two">
@@ -869,6 +871,16 @@
       const c = document.createElement('input'); c.type = 'checkbox'; c.value = t; c.checked = picked.indexOf(t) >= 0;
       l.appendChild(c); l.appendChild(document.createTextNode(t)); box.appendChild(l);
     });
+    // 付与するポイント:修正のときはそのイベントの設定、新しいときは何も選ばない
+    const ptBox = $('efPts'); ptBox.innerHTML = '';
+    const on = Array.isArray(e.cats) ? e.cats : [];
+    CATS.forEach(c => {
+      const l = document.createElement('label');
+      const r = document.createElement('input'); r.type = 'checkbox'; r.value = c.name; r.checked = on.indexOf(c.name) >= 0;
+      const b = document.createElement('b'); b.textContent = c.pt + 'pt';
+      l.appendChild(r); l.appendChild(b); l.appendChild(document.createTextNode(c.name));
+      ptBox.appendChild(l);
+    });
     efSetImage(e.image || '');
   }
   async function openEventForm(editing) {
@@ -943,7 +955,9 @@
       place: $('efPlace').value, address: $('efAddress').value, category: $('efCat').value,
       themes: Array.from(document.querySelectorAll('#efThemes input:checked')).map(c => c.value),
       fee: $('efFee').value, capacity: $('efCap').value, desc: $('efDesc').value, url: $('efUrl').value, image: efImage,
+      cats: Array.from(document.querySelectorAll('#efPts input:checked')).map(c => c.value),
     };
+    if (!ev.cats.length) { $('efErr').textContent = '付与するポイントを1つ以上選んでください。'; $('efSave').disabled = false; return; }
     try {
       const res = await api({ action: 'eventSave', event: ev });
       events = res.events;
@@ -1296,7 +1310,11 @@
 
     const pts = document.createElement('div');
     pts.className = 'pts';
-    CATS.forEach(cat => {
+    // イベントで決めたポイントだけを出して、はじめから選んだ状態にする
+    const curEv = events.filter(e => e.id === $('ev').value)[0];
+    const evCats = curEv && Array.isArray(curEv.cats) && curEv.cats.length ? curEv.cats : CATS.map(x => x.name);
+    const shown = CATS.filter(x => evCats.indexOf(x.name) >= 0);
+    shown.forEach(cat => {
       const l = document.createElement('label');
       const r = document.createElement('input');
       r.type = 'checkbox'; r.name = 'pt_' + c.id; r.value = cat.name; r.dataset.pt = cat.pt;
@@ -1305,6 +1323,7 @@
         const sum = on.reduce((a, x) => a + Number(x.dataset.pt), 0);
         total.textContent = on.length ? '合計 ' + sum + 'pt' : '';
       };
+      r.checked = true;
       const b = document.createElement('b'); b.textContent = cat.pt + 'pt';
       l.appendChild(r); l.appendChild(b); l.appendChild(document.createTextNode(cat.name));
       pts.appendChild(l);
@@ -1312,8 +1331,9 @@
     box.appendChild(pts);
     const ptNote = document.createElement('div');
     ptNote.className = 'pt-note';
-    const hint = document.createElement('span'); hint.textContent = 'あてはまるものをすべて選べます';
+    const hint = document.createElement('span'); hint.textContent = 'このイベントで付くポイントです';
     const total = document.createElement('b');
+    total.textContent = '合計 ' + shown.reduce((a, x) => a + Number(x.pt), 0) + 'pt';
     ptNote.appendChild(hint); ptNote.appendChild(total);
     box.appendChild(ptNote);
 
