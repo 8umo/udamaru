@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-23 15:01) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-23 16:20) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -235,6 +235,9 @@
   body.fac #ptNew, body.fac #ptDiary, body.fac #admCard, body.fac #facCard, body.fac .ev-edit { display: none !important; }
   body.fac .ptabs { display: none !important; }
   body.fac #btnNotify { display: none !important; }
+  .orgrow { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+  .orgrow h2 { margin: 0; align-self: stretch; }
+  .orgrow .sama { font-size: 14px; font-weight: normal; color: #666; }
   #btnNotify { white-space: nowrap; margin-left: 8px; font-weight: normal; font-size: 12px; padding: 5px 10px; }
   .nopt { display: flex; align-items: center; gap: 8px; border: 1.5px solid #cfe5d6; border-radius: 12px; padding: 10px 12px; margin: 8px 0; font-weight: bold; }
   .nopt input { width: auto; margin: 0; }
@@ -335,7 +338,7 @@
     </div>
     <div class="card" id="evCard">
       <div id="facBanner"><b>ファシリテーター(一時ID)でログイン中</b><br>進行役 : <span id="facName"></span> さん<br>使える期間 : <span id="facExp"></span><br>このイベントの「出欠をとる」と「評価してYui+に申請する」ができます。</div>
-      <div class="h2row"><h2 id="org"></h2><button id="btnNotify" class="mini sub" onclick="openNotify()">🔔 お知らせ方法</button></div>
+      <div class="orgrow"><button id="btnNotify" class="mini sub" onclick="openNotify()">🔔 お知らせ方法</button><h2 id="org"></h2></div>
       <label class="f" for="ev">実施イベント</label>
       <select id="ev" onchange="changeEvent()"></select>
       <div id="atEv" class="dy-ev hidden"></div>
@@ -770,7 +773,8 @@
     myPid = res.partnerId || ''; allEvents = !!res.allEvents;
     facMode = !!res.facilitator;
     document.body.classList.toggle('fac', facMode);
-    $('org').textContent = res.orgName + ' 様';
+    $('org').textContent = res.orgName;
+    const sama = document.createElement('small'); sama.className = 'sama'; sama.textContent = ' 様'; $('org').appendChild(sama);
     $('hdOrg').textContent = facMode ? 'ファシリテーター : ' + res.facilitator.name + ' さん' : res.orgName + ' 様';
     if (facMode) { $('facName').textContent = res.facilitator.name; $('facExp').textContent = res.facilitator.expires; }
     $('btnLogout').classList.remove('hidden');
