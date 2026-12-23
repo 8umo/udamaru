@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/admin.html(2026-12-23 17:30) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/admin.html(2026-12-23 19:57) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -598,8 +598,8 @@
       // 活動区分のボタン(シート「ポイント設定」の今の内容)
       const cb = $('rCats'); cb.innerHTML = '';
       (r.catList && r.catList.length ? r.catList : CATS).forEach(c => {
-        const l = el('label'); const i = el('input'); i.type = 'checkbox'; i.value = c.name; i.dataset.pt = c.pt; i.onchange = rTotal;
-        i.checked = r.cats.indexOf(c.name) >= 0;
+        const l = el('label'); const i = el('input'); i.type = 'radio'; i.name = 'rCat'; i.value = c.name; i.dataset.pt = c.pt; i.onchange = rTotal;   // 活動区分は1つだけ
+        i.checked = r.cats.indexOf(c.name) >= 0 && !cb.querySelector('input:checked');
         l.appendChild(i); l.appendChild(el('b', '', c.pt + 'pt')); l.appendChild(document.createTextNode(c.name)); cb.appendChild(l);
       });
       rTotal(); drawRates();

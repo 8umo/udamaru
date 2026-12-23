@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-23 19:37) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-23 19:57) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -1514,7 +1514,8 @@
     shown.forEach(cat => {
       const l = document.createElement('label');
       const r = document.createElement('input');
-      r.type = 'checkbox'; r.name = 'pt_' + c.id; r.value = cat.name; r.dataset.pt = cat.pt;
+      r.type = 'radio'; r.name = 'pt_' + c.id;   // 活動区分は1つだけ
+      r.value = cat.name; r.dataset.pt = cat.pt;
       r.onchange = () => {
         const on = [...box.querySelectorAll('input[name="pt_' + c.id + '"]:checked')];
         const sum = on.reduce((a, x) => a + Number(x.dataset.pt), 0);
@@ -1528,7 +1529,7 @@
     box.appendChild(pts);
     const ptNote = document.createElement('div');
     ptNote.className = 'pt-note';
-    const hint = document.createElement('span'); hint.textContent = fixed ? 'このイベントで付くポイントです' : 'あてはまるものをすべて選べます';
+    const hint = document.createElement('span'); hint.textContent = fixed ? 'このイベントで付くポイントです' : '1つ選んでください';
     const total = document.createElement('b');
     if (fixed) total.textContent = '合計 ' + shown.reduce((a, x) => a + Number(x.pt), 0) + 'pt';
     ptNote.appendChild(hint); ptNote.appendChild(total);
