@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-23 18:51) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-23 18:56) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -1353,7 +1353,7 @@
       '<tr><th>日時</th><td>' + esc(ev.period || ev.days) + '</td></tr>' +
       '<tr><th>場所</th><td>' + esc(ev.place) + '</td></tr>' +
       '<tr><th>実施団体</th><td>' + esc(ev.orgName || ORG_NAME) + '</td></tr>' +
-      '<tr><th>受付済</th><td><b>' + rows.length + '</b> 人' + (roster.apps.length ? '(応募 ' + roster.apps.length + ' 人' + (ev.capacity ? ' / 定員 ' + esc(ev.capacity) + ' 人' : '') + ')' : '') + '</td></tr></table>' +
+      '<tr><th>受付済</th><td><b>' + rows.length + '</b>人' + (roster.apps.length ? ' (応募 : ' + roster.apps.length + '人' + (ev.capacity ? ' / 定員 ' + esc(ev.capacity) + '人' : '') + ')' : '') + '</td></tr></table>' +
       '<table class="plist"><thead><tr><th>No</th><th>うだまるID</th><th>名前</th><th>学年</th><th>学校</th><th>応募</th><th>受付</th><th>評価</th><th>備考</th></tr></thead><tbody>' +
       (body || '<tr><td colspan="9" class="c">まだ受付した人はいません</td></tr>') + '</tbody></table>' +
       '<p class="pnote">受付:QR=会員証で受付 / 検索=名前で探して追加。このリストには個人情報が入っています。取り扱いに気をつけてください。</p>';
