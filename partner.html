@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-23 13:56) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-23 14:09) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -232,7 +232,7 @@
   body.fac #ptNew, body.fac #ptDiary, body.fac #admCard, body.fac #facCard, body.fac .ev-edit { display: none !important; }
   body.fac .ptabs { display: none !important; }
   body.fac #btnNotify { display: none !important; }
-  #btnNotify { white-space: nowrap; margin-left: 8px; }
+  #btnNotify { white-space: nowrap; margin-left: 8px; font-weight: normal; font-size: 12px; padding: 5px 10px; }
   .nopt { display: flex; align-items: center; gap: 8px; border: 1.5px solid #cfe5d6; border-radius: 12px; padding: 10px 12px; margin: 8px 0; font-weight: bold; }
   .nopt input { width: auto; margin: 0; }
   .nopt small { font-weight: normal; color: #888; }
@@ -332,7 +332,7 @@
     </div>
     <div class="card" id="evCard">
       <div id="facBanner"><b>ファシリテーター(一時ID)でログイン中</b><br>進行役 : <span id="facName"></span> さん<br>使える期間 : <span id="facExp"></span><br>このイベントの「出欠をとる」と「評価してYui+に申請する」ができます。</div>
-      <div class="h2row"><h2 id="org"></h2><button id="btnNotify" class="mini sub" onclick="openNotify()">🔔 お知らせ</button></div>
+      <div class="h2row"><h2 id="org"></h2><button id="btnNotify" class="mini sub" onclick="openNotify()">🔔 お知らせ方法</button></div>
       <label class="f" for="ev">実施イベント</label>
       <select id="ev" onchange="changeEvent()"></select>
       <div id="atEv" class="dy-ev hidden"></div>
@@ -552,7 +552,7 @@
     $('nLineSt').textContent = st.lineLinked ? '(つながっています)' : '(まだつながっていません)';
     nLinked = !!st.lineLinked;
     showLineStep(false);
-    $('btnNotify').textContent = '🔔 お知らせ:' + st.mode;
+    $('btnNotify').textContent = '🔔 お知らせ方法 : ' + st.mode;
   }
   async function openNotify() {
     $('nErr').textContent = ''; showLineStep(false);
