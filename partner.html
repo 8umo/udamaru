@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-23 14:09) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-23 14:19) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -151,6 +151,8 @@
   .cfm-names small { font-size: 12px; font-weight: normal; color: #555; }
   .cfm-sub.cfm-warn { color: #b3261e; }
   .cfm-sub { font-size: 13px; color: #666; line-height: 1.6; margin: 0 8px 14px; white-space: pre-wrap; }
+  .cfm-copy { display: block; width: 100%; margin: 12px 0 0; border: none; border-radius: 22px; background: #06c755; color: #fff; font-size: 15px; font-weight: bold; padding: 12px 0; cursor: pointer; }
+  .cfm-copy + .cfm-btn { margin-top: 10px; }
   .cfm-btn { width: 100%; margin: 0; border: none; border-radius: 22px; background: #e4e4e4; color: #04a046; font-size: 16px; font-weight: bold; padding: 13px 0; }
   .admcard { background: #fff; border: 2px solid #06c755; border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
   .adm-t { font-weight: bold; color: #03793a; font-size: 14px; flex: 1 1 100%; }
@@ -693,7 +695,15 @@
   }
 
   // IDなどを大きく見せるお知らせ(OKだけ)
-  function showCred(msg, cred, sub) {
+  async function copyText(t) {
+    try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(t); return true; } } catch (e) {}
+    const a = document.createElement('textarea');
+    a.value = t; a.setAttribute('readonly', ''); a.style.position = 'fixed'; a.style.top = '-1000px';
+    document.body.appendChild(a); a.select(); a.setSelectionRange(0, t.length);
+    let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+    a.remove(); return ok;
+  }
+  function showCred(msg, cred, sub, copy) {
     return new Promise(resolve => {
       const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
       const bg = mk('div', 'cfm-bg'), box = mk('div', 'cfm');
@@ -702,6 +712,15 @@
       cred.forEach(([k, v]) => { const d = mk('div'); d.appendChild(mk('span', '', k)); d.appendChild(mk('b', '', v)); c.appendChild(d); });
       box.appendChild(c);
       if (sub) box.appendChild(mk('p', 'cfm-sub', sub));
+      if (copy) {   // 「まとめてコピー」:進行役の方にそのまま送れる文をコピー
+        const cb = mk('button', 'cfm-copy', 'まとめてコピー');
+        cb.onclick = async () => {
+          const okc = await copyText(copy);
+          cb.textContent = okc ? 'コピーしました ✓' : 'コピーできませんでした';
+          setTimeout(() => { cb.textContent = 'まとめてコピー'; }, 2500);
+        };
+        box.appendChild(cb);
+      }
       const ok = mk('button', 'cfm-btn', 'OK');
       ok.onclick = () => { bg.remove(); resolve(); };
       box.appendChild(ok); bg.appendChild(box); document.body.appendChild(bg);
@@ -807,7 +826,9 @@
       $('facIn').value = '';
       await showCred(r.eventName + '\n' + r.name + ' さんの一時IDを発行しました。',
         [['ログインID', r.loginId], ['パスワード', r.password], ['使える期間', r.expires]],
-        'このページのログイン画面で使えます。パスワードはこの画面でしか表示されないので、進行役の方に直接伝えてください。');
+        'このページのログイン画面で使えます。パスワードはこの画面でしか表示されないので、進行役の方に直接伝えてください。',
+        ['【うだまる】ファシリテーター(進行役)の一時ID', r.eventName, r.name + ' さん', '', 'ログインID : ' + r.loginId, 'パスワード : ' + r.password,
+         '使える期間 : ' + r.expires, '', '下のページのログイン画面で入れてください。', location.origin + location.pathname].join('\n'));
       loadFacil();
     } catch (e) { $('facErr').textContent = e.message; }
     $('btnFacil').disabled = false;
