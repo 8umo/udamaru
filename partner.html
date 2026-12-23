@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-23 17:51) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-23 17:59) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -355,13 +355,12 @@
     </div>
 
     <div class="card">
-      <h2>① 出欠をとる</h2>
+      <div class="h2row"><h2>① 出欠をとる</h2><span class="cnt" id="attCount"></span></div>
       <p class="note">メンバーのLINEのマイページにある「会員証」のQRを、1人ずつ読み取ってください。</p>
       <button id="btnScan" onclick="startScan()">カメラで会員証を読む</button>
       <button id="btnStop" class="sub hidden" onclick="stopScan()">読み取りを終わる</button>
       <div id="reader" class="hidden"></div>
       <div id="toast" class="toast hidden"></div>
-      <div class="note" id="attCount" style="margin-top:10px"></div>
       <p class="note">受付完了した子が自動で並んで表示されます。当日、会員証を忘れた子はこちらよりID・名前で検索して追加してください。</p>
       <div class="row">
         <input type="text" id="q" placeholder="例:U00001 / うだ">
@@ -1241,11 +1240,16 @@
   const roster = { att: [], others: [] };
   function renderAttendees() {
     const seen = {}, list = [];
-    const put = (a, done) => { if (!a || seen[a.id]) return; seen[a.id] = true; list.push({ c: a, done: done }); };
+    const put = (a, done) => { if (!a || seen[a.id]) return; seen[a.id] = true; list.push({ c: a, done: done || isSent(a.id) }); };
     roster.att.forEach(a => put(a, !!a.reported));
-    Object.keys(picked).forEach(id => put(picked[id], false));
     roster.others.forEach(a => put(a, true));
-    $('attCount').textContent = '現在の受付済人数 ' + list.length + '人';
+    Object.keys(picked).forEach(id => put(picked[id], false));
+    // 見出しの右に「現在受付済 2人」(応募者と同じく、数字だけ大きく)
+    const cnt = $('attCount');
+    cnt.innerHTML = '';
+    cnt.appendChild(document.createTextNode('現在受付済 '));
+    const nb = document.createElement('b'); nb.textContent = list.length; cnt.appendChild(nb);
+    cnt.appendChild(document.createTextNode('人'));
     const box = $('att');
     box.innerHTML = '';
     // 評価がまだの人を先に、評価済みの人はあとにグレーで
@@ -1257,6 +1261,8 @@
       box.appendChild(s);
     });
   }
+  // このイベントで、もう評価を送った(申請済み)メンバーか
+  function isSent(id) { return roster.others.some(a => a.id === id) || roster.att.some(a => a.id === id && a.reported); }
   // そのメンバーの評価の入力へ移動する(外していたら、もう一度入れる)
   function goChild(c) {
     addChild(c);
@@ -1352,8 +1358,11 @@
         span.textContent = c.name + '(' + c.school + ' ' + c.grade + ')';
         const b = document.createElement('button');
         b.className = 'mini';
-        b.textContent = picked[c.id] ? '追加済み' : '追加';
-        b.disabled = !!picked[c.id];
+        // 申請済み(評価を送った人)・受付済み(QRで出席した人)は、検索から足せない
+        const sent = isSent(c.id);
+        const came = roster.att.some(a => a.id === c.id);
+        b.textContent = sent ? '申請済み' : came ? '受付済み' : picked[c.id] ? '追加済み' : '追加';
+        b.disabled = sent || came || !!picked[c.id];
         b.onclick = () => { addChild(c); b.textContent = '追加済み'; b.disabled = true; };
         div.appendChild(span); div.appendChild(b);
         $('hits').appendChild(div);
@@ -1363,7 +1372,7 @@
 
   // ===== 評価の入力欄 =====
   function addChild(c) {
-    if (picked[c.id]) return; // 同じ子は1人分だけ
+    if (picked[c.id] || isSent(c.id)) return; // 同じ子は1人分だけ。申請済みの子は入れない
     picked[c.id] = c;
     const box = document.createElement('div');
     box.className = 'child';
