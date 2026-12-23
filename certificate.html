@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/certificate.html(2026-12-23 20:52) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/certificate.html(2026-12-23 20:58) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -14,6 +14,8 @@
   @page { size: A4 portrait; margin: 0; }
 
   * { box-sizing: border-box; }
+  /* iPhoneが、縮めて見せている紙の文字を勝手に大きくしないようにする */
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   body { margin: 0; background: #e9eef0; color: #222; font-family: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif JP", "Noto Serif CJK JP", "BIZ UDPMincho", serif; }
   .paper { width: 210mm; min-height: 297mm; margin: 16px auto; background: #fff; box-shadow: 0 2px 12px rgba(0,0,0,.12); position: relative; padding-bottom: 14mm; }
 
@@ -65,6 +67,8 @@
   .issue .row { display: flex; gap: 10mm; font-size: 9.5pt; }
   .issue .row .lb { color: #777; width: 20mm; }
   .issue p { font-size: 10pt; margin: 4mm 0 0; line-height: 1.8; }
+  .issbox { width: max-content; margin-left: auto; }   /* 発行日を「宇陀市」の上にそろえる */
+  .issue .issued { text-align: left; font-size: 10pt; margin-bottom: -3mm; letter-spacing: .05em; }
   .issuers { display: flex; justify-content: flex-end; gap: 12mm; margin-top: 7mm; align-items: center; }
   .iss { display: flex; align-items: center; gap: 2.5mm; font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif; font-size: 13pt; font-weight: 600; letter-spacing: .15em; }
   .iss img { width: 11mm; height: 11mm; object-fit: contain; }
@@ -131,10 +135,12 @@
       <div class="sum">合計 <span id="total"></span>pt</div>
 
       <div class="issue">
-        <div class="row"><span class="lb">発行日</span><span id="issued"></span></div>
+        <div class="issbox">
+        <div class="issued">発行日　<span id="issued"></span></div>
         <div class="issuers">
           <div class="iss">宇陀市<span class="seal">印</span></div>
           <div class="iss"><img src="img/yuitasu.png" alt="">Yui+<span class="seal">印</span></div>
+        </div>
         </div>
       </div>
     </div>
