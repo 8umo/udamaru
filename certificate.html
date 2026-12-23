@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/certificate.html(2026-12-23 21:28) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/certificate.html(2026-12-23 21:44) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -16,7 +16,7 @@
   * { box-sizing: border-box; }
   /* iPhoneが、縮めて見せている紙の文字を勝手に大きくしないようにする */
   html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-  body { margin: 0; background: #e9eef0; color: #222; font-family: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif JP", "Noto Serif CJK JP", "BIZ UDPMincho", serif; }
+  body { margin: 0; background: #e9eef0; color: #111; font-family: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif JP", "Noto Serif CJK JP", "BIZ UDPMincho", serif; }
   .paper { width: 210mm; min-height: 297mm; margin: 16px auto; background: #fff; box-shadow: 0 2px 12px rgba(0,0,0,.12); position: relative; padding-bottom: 14mm; }
 
   /* 上の帯 */
@@ -28,8 +28,8 @@
 
   .body { padding: 7mm 13mm 0; }
   .name { text-align: center; border-bottom: 1px solid #e3e8ea; padding-bottom: 4mm; }
-  .name .lb { font-size: 8.5pt; color: #777; }
-  .name .kana { font-size: 9pt; color: #666; letter-spacing: .2em; margin-top: 1mm; }
+  .name .lb { font-size: 9pt; color: #444; }
+  .name .kana { font-size: 9.5pt; color: #333; letter-spacing: .2em; margin-top: 1mm; }
   .name .nm { font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif; font-size: 26pt; font-weight: 600; letter-spacing: .25em; margin-top: .5mm; }
 
   .msg { text-align: center; font-size: 10.5pt; line-height: 2; margin: 5mm 0 0; letter-spacing: .04em; }
@@ -37,10 +37,10 @@
   .stats { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid #dfe5e8; border-radius: 2.5mm; margin-top: 5mm; }
   .stats > div { text-align: center; padding: 3.5mm 2mm; }
   .stats > div + div { border-left: 1px solid #dfe5e8; }
-  .stats .lb { font-size: 8.5pt; color: #666; }
+  .stats .lb { font-size: 9pt; color: #333; }
   .stats .v { font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif; font-size: 22pt; font-weight: 600; color: #17607a; line-height: 1.3; }
   .stats .v small { font-size: 9pt; font-weight: normal; margin-left: .5mm; }
-  .period { text-align: center; font-size: 9pt; color: #555; margin-top: 2.5mm; letter-spacing: .03em; }
+  .period { text-align: center; font-size: 9.5pt; color: #222; margin-top: 2.5mm; letter-spacing: .03em; }
 
   h2 { font-size: 10pt; font-weight: normal; color: #444; margin: 6mm 0 2mm; }
   table { width: 100%; border-collapse: collapse; }
@@ -50,15 +50,15 @@
   tbody.act td { font-size: 9.5pt; padding: 2.6mm 2.5mm 1mm; vertical-align: top; }
   tbody.act tr.c td { padding: 0 2.5mm 2.8mm; border-bottom: 1px solid #e3e8ea; }
   tbody.act tr.last td { padding-bottom: 2.8mm; border-bottom: 1px solid #e3e8ea; }
-  td.d { white-space: nowrap; color: #555; width: 28mm; }
+  td.d { white-space: nowrap; color: #222; width: 28mm; }
   td.ev { font-weight: bold; }
   td.org { width: 38mm; color: #333; }
   td.pt { text-align: right; white-space: nowrap; width: 34mm; }
   .chip { display: inline-block; background: #e3f0f4; color: #17607a; border-radius: 10mm; padding: .7mm 2.6mm; font-size: 8.5pt; font-weight: bold; }
   .chip b { margin-left: 1mm; }
   .cm { background: #f7f9fa; border-radius: 1.8mm; padding: 2mm 3mm; font-size: 9pt; line-height: 1.6; color: #333; }
-  .cm .lb { font-size: 7.5pt; color: #888; display: block; margin-bottom: .3mm; }
-  .skills { margin-top: 1.6mm; font-size: 7.5pt; color: #888; }
+  .cm .lb { font-size: 8pt; color: #444; display: block; margin-bottom: .3mm; }
+  .skills { margin-top: 1.6mm; font-size: 8pt; color: #444; }
   .skills span { display: inline-block; background: #eef4f6; color: #31586a; border-radius: 10mm; padding: .4mm 2.2mm; margin-left: 1mm; font-size: 8pt; font-weight: bold; }
   .sum { font-size: 9.5pt; padding: 2.5mm; font-weight: bold; text-align: right; border-top: 2px solid #17607a; }
   tfoot td { font-size: 9.5pt; padding: 2.5mm; font-weight: bold; text-align: right; border-top: 2px solid #17607a; }
@@ -73,7 +73,7 @@
   .iss { display: flex; align-items: center; gap: 2.5mm; font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif; font-size: 13pt; font-weight: 600; letter-spacing: .15em; }
   .iss img { width: 11mm; height: 11mm; object-fit: contain; }
   .seal { width: 15mm; height: 15mm; border: 1px dashed #bbb; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 8pt; color: #bbb; letter-spacing: 0; font-weight: normal; }
-  .foot { position: absolute; left: 0; right: 0; bottom: 6mm; text-align: center; font-size: 7.5pt; color: #999; }
+  .foot { position: absolute; left: 0; right: 0; bottom: 6mm; text-align: center; font-size: 8pt; color: #555; }
   ._unused { position: absolute; top: 40mm; right: 10mm; transform: rotate(12deg); border: 2px solid #d9534f; color: #d9534f; font-weight: bold; padding: 1mm 4mm; font-size: 12pt; opacity: .75; }
   @media print {
     body { background: #fff; }
@@ -81,6 +81,18 @@
     .head { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .foot { position: static; margin-top: 6mm; }
   }
+
+  /* 文字をくっきり(前の活動報告書と同じ、太めの明朝体) */
+  .paper { font-weight: 500; -webkit-font-smoothing: antialiased; }
+  .msg, td, .cm, .period, .issue { color: #111; }
+  td.ev, td.org { font-weight: 700; }
+  td.org { font-weight: 600; }
+  thead th { color: #222; font-size: 9pt; }
+  .chip { font-weight: 700; }
+  .name .nm { font-weight: 700; }
+  .stats .v { font-weight: 700; }
+  .head h1 { font-weight: 700; }
+  .sum { font-weight: 700; }
 
   /* 画面まわり(印刷しない部分) */
   .bar { position: sticky; top: 0; z-index: 5; background: #17607a; color: #fff; padding: 10px 14px; display: flex; gap: 10px; align-items: center; justify-content: space-between; font-family: sans-serif; font-size: 13px; }
@@ -336,7 +348,7 @@
       });
       const total = Math.max(H, Math.ceil(paper.getBoundingClientRect().height / H) * H);
       paper.style.minHeight = total + 'px';
-      const canvas = await html2canvas(paper, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false, width: W, height: total, windowWidth: W });
+      const canvas = await html2canvas(paper, { scale: 3, backgroundColor: '#ffffff', useCORS: true, logging: false, width: W, height: total, windowWidth: W });
       const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
       const pages = Math.round(total / H), ph = Math.round(canvas.height / pages);
       for (let i = 0; i < pages; i++) {
