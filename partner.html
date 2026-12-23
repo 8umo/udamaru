@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-23 19:01) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-23 19:24) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -1322,7 +1322,7 @@
     cnt.appendChild(b);
     cnt.appendChild(document.createTextNode('人' + (cap ? ' / 定員 ' + cap + '人' : '')));
     $('appNote').textContent = list.length ? '受付済みの人は色がうすくなります' : '';
-    roster.apps = list;
+    roster.apps = list; roster.cap = cap || '';
     const box = $('apps');
     box.innerHTML = '';
     list.forEach(a => {
@@ -1336,6 +1336,7 @@
   // ===== 参加者リスト(印刷・PDF) =====
   function openPlist() {
     const ev = events.filter(e => e.id === $('ev').value)[0] || {};
+    const cap = roster.cap || ev.capacity || '';   // 定員(出欠の読み込みで受け取った値)
     const applied = {};
     (roster.apps || []).forEach(a => { applied[a.id] = true; });
     const seen = {}, rows = [];
@@ -1356,10 +1357,11 @@
       '<tr><th>日時</th><td>' + esc(ev.period || ev.days) + '</td></tr>' +
       '<tr><th>場所</th><td>' + esc(ev.place) + '</td></tr>' +
       '<tr><th>実施団体</th><td>' + esc(ev.orgName || ORG_NAME) + '</td></tr>' +
-      '<tr><th>受付済</th><td><b>' + rows.length + '</b>人' + (roster.apps.length ? ' (応募 : ' + roster.apps.length + '人' + (ev.capacity ? ' / 定員 ' + esc(ev.capacity) + '人' : '') + ')' : '') + '</td></tr></table>' +
+      '<tr><th>受付済</th><td><b>' + rows.length + '</b>人 (応募 : ' + (roster.apps || []).length + '人' + (cap ? ' / 定員 ' + esc(cap) + '人' : '') + ')</td></tr></table>' +
       '<table class="plist"><thead><tr><th>No</th><th>うだまるID</th><th>名前</th><th>学年</th><th>学校</th><th>応募</th><th>受付</th><th>評価</th><th>備考</th></tr></thead><tbody>' +
       (body || '<tr><td colspan="9" class="c">まだ受付した人はいません</td></tr>') + '</tbody></table>' +
-      '<p class="pnote">受付:QR=会員証で受付 / 検索=名前で探して追加。このリストには個人情報が入っています。取り扱いに気をつけてください。</p>';
+      '<p class="pnote">※ 受付 : QR = 会員証QRコードスキャンで受付 / 検索 = 名前で検索して追加<br>' +
+      '※ このリストには個人情報が含まれます。取り扱いには厳重にご注意のうえ、目的外の使用・第三者への共有はお控えください。</p>';
     $('plist').classList.remove('hidden');
     document.body.classList.add('printing-plist');
     window.scrollTo(0, 0);
