@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/admin.html(2026-12-23 12:18) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/admin.html(2026-12-23 15:38) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -506,13 +506,14 @@
       k.appendChild(say);
     }
     const acts = el('div', 'acts');
+    // 並び:修正・差し戻し・承認(承認を右はしに)
+    const ed = el('button', 'sub', '修正'); ed.onclick = () => openReport(x.id);
+    acts.appendChild(ed);
     if (page === 'pending') {
       const ok = el('button', '', '承認'); ok.onclick = () => approve(x.id, ok);
       const ng = el('button', 'warn', '差し戻し'); ng.onclick = () => ret.classList.toggle('hidden');
-      acts.appendChild(ok); acts.appendChild(ng);
+      acts.appendChild(ng); acts.appendChild(ok);
     }
-    const ed = el('button', 'sub', '修正'); ed.onclick = () => openReport(x.id);
-    acts.appendChild(ed);
     c.appendChild(acts);
     const ret = el('div', 'ret hidden');
     const inp = el('input'); inp.type = 'text'; inp.placeholder = '差し戻しの理由'; inp.maxLength = 200;
@@ -543,12 +544,13 @@
     c.appendChild(row);
     if (x.desc) c.appendChild(el('div', 'comment', x.desc));
     const acts = el('div', 'acts');
+    // 並び:修正・承認(承認を右はしに)
+    const ed = el('button', 'sub', '修正'); ed.onclick = () => openEvent(x.id);
+    acts.appendChild(ed);
     if (x.status === '承認待ち') {
       const ok = el('button', '', '承認して公開'); ok.onclick = () => approveEvent(x.id, ok);
       acts.appendChild(ok);
     }
-    const ed = el('button', 'sub', '修正'); ed.onclick = () => openEvent(x.id);
-    acts.appendChild(ed);
     c.appendChild(acts);
     return c;
   }
