@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-23 18:17) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-23 18:51) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -268,7 +268,9 @@
   .pbar { position: sticky; top: 0; z-index: 5; background: #06c755; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; }
   .pbar a { color: #fff; font-weight: bold; text-decoration: none; font-size: 15px; }
   .pbar button { width: auto; margin: 0; background: #fff; color: #06a94d; border-radius: 20px; padding: 9px 16px; font-size: 14px; }
-  .ppaper { max-width: 210mm; margin: 14px auto; background: #fff; padding: 12mm 10mm; box-shadow: 0 2px 12px rgba(0,0,0,.12); color: #222; }
+  /* A4ヨコの紙。スマホでは紙ごと画面の幅に縮めて見せる */
+  .pwrap { overflow: hidden; }
+  .ppaper { width: 297mm; margin: 14px auto; background: #fff; padding: 10mm 12mm; box-shadow: 0 2px 12px rgba(0,0,0,.12); color: #222; transform-origin: top left; }
   .ppaper .ptop { display: flex; justify-content: space-between; font-size: 11px; color: #666; }
   .ppaper h1 { text-align: center; font-size: 22px; letter-spacing: .3em; margin: 10px 0 14px; color: #222; }
   .ppaper table { width: 100%; border-collapse: collapse; }
@@ -279,14 +281,16 @@
   .ppaper .plist th { text-align: center; }
   .ppaper td.c { text-align: center; white-space: nowrap; }
   .ppaper .kana { display: block; font-size: 10px; color: #666; }
+  .ppaper .plist td:nth-child(3), .ppaper .plist td:nth-child(5) { white-space: nowrap; }
   .ppaper .plist td:last-child { min-width: 60px; }
   .ppaper tr { page-break-inside: avoid; }
   .ppaper .pnote { font-size: 10px; color: #777; margin-top: 8px; }
   @media print {
-    @page { size: A4 portrait; margin: 10mm; }
+    @page { size: A4 landscape; margin: 10mm; }
+    .pwrap { height: auto !important; overflow: visible; }
     #plist { background: #fff; }
     .pbar { display: none !important; }
-    .ppaper { box-shadow: none; margin: 0; padding: 0 2mm 0 0; max-width: none; width: 100%; }
+    .ppaper { box-shadow: none; margin: 0; padding: 0 2mm 0 0; max-width: none; width: 100%; transform: none !important; }
     .ppaper th, .ppaper td { font-size: 10.5px; padding: 5px 5px; }
     .ppaper .plist td:last-child { min-width: 0; width: 18%; }
   }
@@ -1356,7 +1360,22 @@
     $('plist').classList.remove('hidden');
     document.body.classList.add('printing-plist');
     window.scrollTo(0, 0);
+    fitPlist();
   }
+  // 紙(A4ヨコ)を画面の幅に合わせて縮める
+  function fitPlist() {
+    const p = $('plistPaper'), w = $('plistWrap');
+    if (!p || $('plist').classList.contains('hidden')) return;
+    p.style.transform = 'none'; p.style.marginLeft = ''; w.style.height = '';
+    const avail = document.documentElement.clientWidth - 16, full = p.offsetWidth;
+    const k = Math.min(1, avail / full);
+    p.style.marginLeft = k < 1 ? '8px' : ((document.documentElement.clientWidth - full) / 2) + 'px';
+    p.style.transform = 'scale(' + k + ')';
+    w.style.height = (p.offsetHeight * k + 28) + 'px';
+  }
+  window.addEventListener('resize', fitPlist);
+  window.addEventListener('beforeprint', () => { const p = $('plistPaper'); if (p) { p.style.transform = 'none'; p.style.marginLeft = '0'; $('plistWrap').style.height = 'auto'; } });
+  window.addEventListener('afterprint', fitPlist);
   function closePlist() {
     $('plist').classList.add('hidden');
     document.body.classList.remove('printing-plist');
@@ -1653,7 +1672,7 @@
       <a href="#" onclick="closePlist(); return false;">‹ 戻る</a>
       <button onclick="window.print()">印刷・PDFで保存</button>
     </div>
-    <div class="ppaper" id="plistPaper"></div>
+    <div class="pwrap" id="plistWrap"><div class="ppaper" id="plistPaper"></div></div>
   </div>
 </body>
 </html>
