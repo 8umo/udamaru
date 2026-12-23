@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/certificate.html(2026-12-23 21:23) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/certificate.html(2026-12-23 21:28) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -350,7 +350,7 @@
       const file = new File([blob], name, { type: 'application/pdf' });
       // スマホは共有の画面(LINE・ファイルに保存など)を出す。できないときはダウンロード
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        try { await navigator.share({ files: [file], title: name }); }
+        try { await navigator.share({ files: [file] }); }   // title を付けると、iPhoneが名前だけの .txt も一緒に送るので付けない
         catch (e) { if (e && e.name !== 'AbortError') showPdf(blob, name, pdf); }
       } else {
         showPdf(blob, name, pdf);
