@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/certificate.html(2026-12-23 19:37) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/certificate.html(2026-12-23 20:08) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -159,7 +159,13 @@
   function td(text, cls) { const e = document.createElement('td'); if (cls) e.className = cls; e.textContent = text; return e; }
 
   async function start() {
-    const t = new URLSearchParams(location.search).get('t');
+    // 印刷のとき、iPhoneのSafariは紙の下にページのURLを必ず入れる。
+    // URLに合言葉(?t=…)が残らないように、読み取ったらアドレスから消す(開き直し用に、このタブの中だけ覚えておく)
+    let t = new URLSearchParams(location.search).get('t');
+    try {
+      if (t) { sessionStorage.setItem('cert_t', t); history.replaceState(null, '', location.pathname); }
+      else t = sessionStorage.getItem('cert_t');
+    } catch (e) {}
     if (!t) { $('msg').textContent = 'このページは、マイページの「活動報告書を印刷する」から開いてください。'; $('bar').classList.add('hidden'); return; }
     try {
       const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ app: 'cert', token: t }) });
