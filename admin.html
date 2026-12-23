@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/admin.html(2026-12-23 09:05) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/admin.html(2026-12-23 12:18) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -158,6 +158,7 @@
   #rInfo .r-kid { margin-top: 18px; }
   .r-evm .l.wait svg { fill: #e69500; }
   .r-evm .l.end svg { fill: #999; }
+  .back { display: inline-block; margin: 2px 0 10px; color: #0e6f6a; font-size: 14px; text-decoration: underline; }
 </style>
 </head>
 <body>
@@ -179,6 +180,7 @@
 
   <!-- 一覧 -->
   <section id="main" class="hidden">
+    <a class="back" href="partner.html">‹ 実施パートナー専用ページ(トップ)に戻る</a>
     <div class="tabs">
       <button id="tPending" onclick="setPage('pending')">承認待ち</button>
       <button id="tDone" onclick="setPage('done')">承認済み</button>
