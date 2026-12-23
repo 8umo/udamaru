@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/admin.html(2026-12-23 15:38) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/admin.html(2026-12-23 17:30) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -159,6 +159,8 @@
   .r-evm .l.wait svg { fill: #e69500; }
   .r-evm .l.end svg { fill: #999; }
   .back { display: inline-block; margin: 2px 0 10px; color: #0e6f6a; font-size: 14px; text-decoration: underline; }
+  #tReports .cnt, #tEvents .cnt { font-size: 18px; font-weight: bold; color: #e53935; }
+  #tReports.on .cnt, #tEvents.on .cnt { color: #ffd54f; }
 </style>
 </head>
 <body>
@@ -421,8 +423,11 @@
   // 承認待ちの件数をタブに出す
   function badges(c) {
     const set = (id, label, n) => { $(id).innerHTML = ''; $(id).appendChild(document.createTextNode(label)); if (n) $(id).appendChild(el('span', 'badge', n)); };
-    set('tReports', '評価', page === 'pending' ? c.reports : 0);
-    set('tEvents', 'イベント', page === 'pending' ? c.events : 0);
+    // 承認待ちのときは、0件でも「評価 0 件」「イベント 0 件」と出す(パートナーページの表示とそろえる)
+    const cnt = (id, label, n) => { $(id).innerHTML = ''; $(id).appendChild(document.createTextNode(label + ' '));
+      $(id).appendChild(el('span', 'cnt', String(n || 0))); $(id).appendChild(document.createTextNode(' 件')); };
+    if (page === 'pending') { cnt('tReports', '評価', c.reports); cnt('tEvents', 'イベント', c.events); }
+    else { set('tReports', '評価', 0); set('tEvents', 'イベント', 0); }
     set('tPending', '承認待ち', (c.reports || 0) + (c.events || 0));
   }
 
