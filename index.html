@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/index.html(2026-12-23 10:49) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/index.html(2026-12-23 11:45) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -367,10 +367,10 @@
     <div id="history"></div>
 
     <button class="sub" onclick="showLink()">新規メンバーを追加する</button>
-    <button class="sub" id="btnPersonal" onclick="makePersonal()">個人の利用に切り替える</button>
-    <p class="note hidden" id="personalNote" style="text-align:center;margin-top:-4px">このメンバーは、このLINEだけで使っています(個人)</p>
     <button class="sub" onclick="reissueCode()">引き継ぎコードを再発行する</button>
-    <button class="sub unlink" onclick="unlinkChild()">このメンバーをこのLINEから外す</button>
+    <button class="sub unlink" style="margin-bottom:0" onclick="unlinkChild()">このメンバーをこのLINEから外す</button>
+    <button class="sub unlink" id="btnPersonal" style="margin-top:0" onclick="makePersonal()">個人の利用に切り替える</button>
+    <p class="note hidden" id="personalNote" style="text-align:center;margin:4px 0 20px">このメンバーは、このLINEだけで使っています(個人)</p>
   </section>
 
   <!-- イベントをさがす -->
