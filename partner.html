@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-23 18:56) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-23 19:01) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -260,6 +260,8 @@
   .fac-row .tag.off { background: #f1f1f1; color: #999; }
   .fac-row button { width: auto; margin: 0; padding: 6px 12px; font-size: 12px; }
   html.resuming #login { display: none !important; }
+  .pmsg { max-width: 560px; margin: 12px auto 0; background: #fff8e1; border: 1px solid #f4c430; border-radius: 12px; padding: 12px 14px; font-size: 13px; line-height: 1.7; }
+  .pmsg .pext { display: block; text-align: center; margin-top: 10px; background: #06c755; color: #fff; border-radius: 22px; padding: 10px; font-weight: bold; text-decoration: none; }
   .plink { text-align: right; margin-top: 12px; font-size: 14px; }
   .plink a { color: #06a94d; font-weight: bold; text-decoration: none; }
   /* 参加者リスト */
@@ -289,7 +291,7 @@
     @page { size: A4 landscape; margin: 10mm; }
     .pwrap { height: auto !important; overflow: visible; }
     #plist { background: #fff; }
-    .pbar { display: none !important; }
+    .pbar, .pmsg { display: none !important; }
     .ppaper { box-shadow: none; margin: 0; padding: 0 2mm 0 0; max-width: none; width: 100%; transform: none !important; }
     .ppaper th, .ppaper td { font-size: 10.5px; padding: 5px 5px; }
     .ppaper .plist td:last-child { min-width: 0; width: 18%; }
@@ -798,7 +800,7 @@
       const ev = q.get('ev') || '', tab = q.get('tab') || '', child = q.get('child') || '';
       if (!/^E\d+$/.test(ev)) return null;
       history.replaceState(null, '', location.pathname);
-      return { ev: ev, tab: tab === 'diary' ? 'diary' : 'attend', child: /^U\d+$/.test(child) ? child : '' };
+      return { ev: ev, tab: tab === 'diary' ? 'diary' : 'attend', child: /^U\d+$/.test(child) ? child : '', plist: q.get('plist') === '1' };
     } catch (e) { return null; }
   })();
   // ログインできたあとの画面づくり(ログインしたときと、開き直したときの両方で使う)
@@ -830,6 +832,7 @@
     show('form');
     await loadAttendees();
     loadFacil();
+    if (dl && dl.plist && $('ev').value === dl.ev) openPlist();   // LINEから外のブラウザで開き直したときは、参加者リストを開く
   }
 
   let facMode = false;   // ファシリテーター(一時ID)でログインしているか
@@ -1376,7 +1379,16 @@
   window.addEventListener('resize', fitPlist);
   window.addEventListener('beforeprint', () => { const p = $('plistPaper'); if (p) { p.style.transform = 'none'; p.style.marginLeft = '0'; $('plistWrap').style.height = 'auto'; } });
   window.addEventListener('afterprint', fitPlist);
+  // LINEの中のブラウザは印刷できないので、外のブラウザ(Safari・Chrome)で開き直してもらう
+  function printPlist() {
+    const inLine = /\bLine\//i.test(navigator.userAgent);
+    if (!inLine && typeof window.print === 'function') { window.print(); return; }
+    $('plistExt').href = location.origin + location.pathname + '?ev=' + encodeURIComponent($('ev').value) + '&plist=1&openExternalBrowser=1';
+    $('plistMsg').classList.remove('hidden');
+    window.scrollTo(0, 0);
+  }
   function closePlist() {
+    $('plistMsg').classList.add('hidden');
     $('plist').classList.add('hidden');
     document.body.classList.remove('printing-plist');
   }
@@ -1670,7 +1682,12 @@
   <div id="plist" class="hidden">
     <div class="pbar">
       <a href="#" onclick="closePlist(); return false;">‹ 戻る</a>
-      <button onclick="window.print()">印刷・PDFで保存</button>
+      <button onclick="printPlist()">印刷・PDFで保存</button>
+    </div>
+    <div class="pmsg hidden" id="plistMsg">
+      <b>LINEの中では印刷できません</b><br>
+      下のボタンで、Safari や Chrome で開き直してください。開いたら、もう一度ログインすると、この参加者リストが出ます。そこで「印刷・PDFで保存」を押してください。
+      <a id="plistExt" class="pext" href="#">ブラウザで開く</a>
     </div>
     <div class="pwrap" id="plistWrap"><div class="ppaper" id="plistPaper"></div></div>
   </div>
