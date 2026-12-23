@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-23 09:05) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-23 10:43) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -25,6 +25,7 @@
   button { font-size: 16px; padding: 12px; border: none; border-radius: 10px; background: #06c755; color: #fff; width: 100%; margin-top: 14px; cursor: pointer; }
   button.sub { background: #dcf4e5; color: #2b2b2b; }
   button.mini { width: auto; padding: 6px 12px; margin: 0; font-size: 14px; }
+  button.gray { background: #eceeed; color: #444; }
   button:disabled { opacity: .5; }
   .row { display: flex; gap: 8px; align-items: center; }
   .row input { flex: 1; }
@@ -237,6 +238,7 @@
   .nopt small { font-weight: normal; color: #888; }
   .nline { background: #f3faf5; border-radius: 12px; padding: 10px 12px; margin: 6px 0 10px; }
   .nline .note { margin: 6px 0 0; }
+  .nline button { margin: 4px 0; }
   .lgo { display: block; text-align: center; background: #06c755; color: #fff; font-weight: bold; border-radius: 10px; padding: 12px; text-decoration: none; margin: 6px 0; }
   #facBanner { display: none; background: #fff8e1; border: 1px solid #f3d27a; border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; font-size: 13px; line-height: 1.6; }
   body.fac #facBanner { display: block; }
@@ -439,14 +441,16 @@
   <div id="notifyBox" class="modal hidden" onclick="if (event.target === this) closeNotify()">
     <div class="sheet">
       <h2>お知らせの受け取り方</h2>
-      <p class="note">メンバーの応募、振り返り日記、パスワードの再発行をお知らせします。</p>
+      <p class="note">実施パートナー用のお知らせ(メンバーの応募、振り返り日記、パスワードの再発行)を受け取る方法を選べます。</p>
       <label class="nopt"><input type="radio" name="nmode" value="メール"><span>メールで受け取る <small id="nMailSt"></small></span></label>
       <label class="nopt"><input type="radio" name="nmode" value="LINE"><span>LINEで受け取る <small id="nLineSt"></small></span></label>
       <div class="nline">
         <button class="sub" id="btnLineLink" onclick="lineLinkStart()">LINEとつなぐ</button>
         <a id="lineGo" class="lgo hidden" target="_blank" rel="noopener">LINEを開いてつなぐ(15分有効)</a>
-        <button class="mini sub hidden" id="btnLineUnlink" onclick="lineUnlink()">LINEとのつなぎを外す</button>
-        <p class="note">LINEが開いたら、そのまま待つとつながります。うだまるの公式アカウントを友だち追加しておいてください(友だちでないと届きません)。つないだら、このページに戻ってきてください。</p>
+        <p class="note hidden" id="nGoNote">LINEが開いたら、そのまま待つとつながります。つないだら、このページに戻ってきてください。</p>
+        <button class="gray hidden" id="btnLineRelink" onclick="lineLinkStart()">別のLINEにつなぎ直す</button>
+        <button class="gray hidden" id="btnLineUnlink" onclick="lineUnlink()">このLINEとの接続を解除する</button>
+        <p class="note hidden" id="nLinkedNote">つないだLINEにお知らせが届きます。届かないときは、うだまるの公式アカウントが友だち追加されているか確かめてください。</p>
       </div>
       <div id="nErr" class="err"></div>
       <button onclick="saveNotify()">保存する</button>
@@ -534,16 +538,24 @@
   }
 
   // ===== お知らせの受け取り方(メールかLINE) =====
+  let nLinked = false;
+  // LINEの欄の出し分け:まだ→「LINEとつなぐ」だけ / 押したあと→「LINEを開いてつなぐ」だけ / つながっている→グレーの2つのボタン
+  function showLineStep(going) {
+    const hide = (id, h) => $(id).classList.toggle('hidden', h);
+    hide('btnLineLink', going || nLinked);
+    hide('lineGo', !going); hide('nGoNote', !going);
+    hide('btnLineRelink', going || !nLinked); hide('btnLineUnlink', going || !nLinked); hide('nLinkedNote', going || !nLinked);
+  }
   function renderNotify(st) {
     document.querySelectorAll('input[name=nmode]').forEach(r => { r.checked = r.value === st.mode; });
     $('nMailSt').textContent = st.hasEmail ? '' : '(メールアドレス未登録)';
     $('nLineSt').textContent = st.lineLinked ? '(つながっています)' : '(まだつながっていません)';
-    $('btnLineLink').textContent = st.lineLinked ? '別のLINEにつなぎ直す' : 'LINEとつなぐ';
-    $('btnLineUnlink').classList.toggle('hidden', !st.lineLinked);
+    nLinked = !!st.lineLinked;
+    showLineStep(false);
     $('btnNotify').textContent = '🔔 お知らせ:' + st.mode;
   }
   async function openNotify() {
-    $('nErr').textContent = ''; $('lineGo').classList.add('hidden');
+    $('nErr').textContent = ''; showLineStep(false);
     $('notifyBox').classList.remove('hidden');
     try { renderNotify(await api({ action: 'notifyGet' })); } catch (e) { $('nErr').textContent = e.message; }
   }
@@ -558,7 +570,7 @@
     $('nErr').textContent = '';
     try {
       const r = await api({ action: 'lineLinkStart' });
-      $('lineGo').href = r.url; $('lineGo').classList.remove('hidden');   // 押すとLINEが開く(スマホで直接開けるように、リンクにして押してもらう)
+      $('lineGo').href = r.url; showLineStep(true);   // 押すとLINEが開く(スマホで直接開けるように、リンクにして押してもらう)
     } catch (e) { $('nErr').textContent = e.message; }
   }
   async function lineUnlink() {
@@ -567,7 +579,7 @@
   // LINEでつないで戻ってきたら、最新の状態にする
   document.addEventListener('visibilitychange', async () => {
     if (document.hidden || !token || $('notifyBox').classList.contains('hidden')) return;
-    try { renderNotify(await api({ action: 'notifyGet' }, true)); $('lineGo').classList.add('hidden'); } catch (e) {}
+    try { renderNotify(await api({ action: 'notifyGet' }, true)); } catch (e) {}
   });
 
   async function api(body, quiet) {

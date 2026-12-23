@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/index.html(2026-12-20 09:33) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/index.html(2026-12-23 10:49) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -634,10 +634,12 @@
   function loadCache() { try { return JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); } catch (e) { return null; } }
 
   // 友だちかどうかを確かめて、まだならカードを出す(確かめられないときは何も出さない)
+  let partnerLinkMode = false;   // パートナーのLINE連携の画面では、メンバー用のカードは出さない
   async function checkFriend() {
+    if (partnerLinkMode) { $('friendCard').classList.add('hidden'); return; }
     try {
       const f = await liff.getFriendship();
-      $('friendCard').classList.toggle('hidden', !!f.friendFlag);
+      $('friendCard').classList.toggle('hidden', !!f.friendFlag || partnerLinkMode);
     } catch (e) {
       $('friendCard').classList.add('hidden');
     }
@@ -660,12 +662,23 @@
     } catch (e) { return ''; }
   }
   async function linkPartner(code) {
+    partnerLinkMode = true; $('friendCard').classList.add('hidden');
     $('loading').classList.add('hidden');
     try { history.replaceState(null, '', location.pathname); } catch (e) {}
     try {
       const r = await api({ action: 'partnerLink', code: code });
+      // 友だちでないと届かないので、まだなら友だち追加のページへ進んでもらう
+      let friend = true;
+      try { friend = !!(await liff.getFriendship()).friendFlag; } catch (e) {}
+      if (!friend) {
+        await askConfirm('LINEとつなぎました', null, false,
+          r.orgName + ' 様へのお知らせを、このLINEで受け取ります。\nお知らせを届けるために、うだまるの公式アカウントを友だち追加してください。OKを押すと、友だち追加のページが開きます。');
+        try { liff.openWindow({ url: 'https://line.me/R/ti/p/' + encodeURIComponent(OA_ID), external: false }); } catch (e) {}
+        $('fatal').textContent = '友だち追加ができたら、この画面は閉じて、パートナーのページに戻ってください。';
+        return;
+      }
       await askConfirm('LINEとつなぎました', null, false,
-        r.orgName + ' 様へのお知らせ(応募・振り返り日記・パスワード)を、このLINEで受け取ります。\nうだまるの公式アカウントを友だち追加していないと届きません。\nパートナーのページに戻ってください。');
+        r.orgName + ' 様へのお知らせ(応募・振り返り日記・パスワード)を、このLINEで受け取ります。\nパートナーのページに戻ってください。');
     } catch (e) {
       await askConfirm('LINEとつなげませんでした', null, false, e.message);
     }
