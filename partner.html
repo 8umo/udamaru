@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-23 17:30) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-23 17:51) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -44,6 +44,8 @@
   .att { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
   .att span { background: #dcf4e5; border-radius: 14px; padding: 4px 10px; font-size: 13px; }
   .att span.done { background: #eee; color: #999; }
+  .att span.go { cursor: pointer; border: 1px solid #9fdcb6; }
+  .child.focus { box-shadow: 0 0 0 3px #f4a300; transition: box-shadow .4s; }
 
   /* 上の切りかえボタン */
   .ptabs { display: flex; gap: 6px; margin: 0 0 12px; }
@@ -360,18 +362,19 @@
       <div id="reader" class="hidden"></div>
       <div id="toast" class="toast hidden"></div>
       <div class="note" id="attCount" style="margin-top:10px"></div>
-      <div id="att" class="att"></div>
-    </div>
-
-    <div class="card">
-      <h2>② 評価する</h2>
       <p class="note">受付完了した子が自動で並んで表示されます。当日、会員証を忘れた子はこちらよりID・名前で検索して追加してください。</p>
       <div class="row">
         <input type="text" id="q" placeholder="例:U00001 / うだ">
         <button onclick="search()">探す</button>
       </div>
-      <div id="doneKids" class="att hidden" style="margin-top:10px"></div>
       <div id="hits"></div>
+      <!-- 受付したメンバー(QR・検索で追加)と、評価済みのメンバー(グレー)。押すとその人の評価の入力へ -->
+      <div id="att" class="att"></div>
+    </div>
+
+    <div class="card">
+      <h2>② 評価する</h2>
+      <p class="note" id="childNote">上のメンバーを押すと、その人の評価の入力に移動します。</p>
       <div id="children"></div>
     </div>
 
@@ -1227,31 +1230,41 @@
     if (!eventId || eventId === ALL) return;
     try {
       const res = await api({ action: 'attendees', eventId: eventId });
-      renderAttendees(res.attendees);
+      roster.att = res.attendees; roster.others = res.reportedOthers || [];   // 出欠をとらずに評価した人も
       renderApplicants(res.applicants || [], res.capacity, res.attendees);
       res.attendees.filter(a => !a.reported).forEach(a => addChild(a));
-      renderDoneKids(res.attendees.filter(a => a.reported).concat(res.reportedOthers || []));   // 出欠をとらずに評価した人も
+      renderAttendees();
     } catch (e) { handleErr(e); }
   }
 
-  function renderAttendees(list) {
+  // 受付したメンバー:QRで読んだ人・検索で足した人・評価済みの人(重ならないように数える)
+  const roster = { att: [], others: [] };
+  function renderAttendees() {
+    const seen = {}, list = [];
+    const put = (a, done) => { if (!a || seen[a.id]) return; seen[a.id] = true; list.push({ c: a, done: done }); };
+    roster.att.forEach(a => put(a, !!a.reported));
+    Object.keys(picked).forEach(id => put(picked[id], false));
+    roster.others.forEach(a => put(a, true));
     $('attCount').textContent = '現在の受付済人数 ' + list.length + '人';
     const box = $('att');
     box.innerHTML = '';
-    list.forEach(a => {
+    // 評価がまだの人を先に、評価済みの人はあとにグレーで
+    list.filter(x => !x.done).concat(list.filter(x => x.done)).forEach(x => {
       const s = document.createElement('span');
-      s.textContent = a.name + (a.reported ? '(参加済み)' : '');
-      if (a.reported) s.className = 'done';
+      s.textContent = x.c.name + (x.done ? '(評価済み)' : '');
+      if (x.done) s.className = 'done';
+      else { s.className = 'go'; s.onclick = () => goChild(x.c); }
       box.appendChild(s);
     });
   }
-
-  // ②評価するの「探す」の下に、もう評価を送った子をグレーで並べる
-  function renderDoneKids(list) {
-    const box = $('doneKids');
-    box.innerHTML = '';
-    list.forEach(a => { const s = document.createElement('span'); s.className = 'done'; s.textContent = a.name + '(評価済み)'; box.appendChild(s); });
-    box.classList.toggle('hidden', !list.length);
+  // そのメンバーの評価の入力へ移動する(外していたら、もう一度入れる)
+  function goChild(c) {
+    addChild(c);
+    const el = $('c_' + c.id);
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    el.classList.add('focus');
+    setTimeout(() => el.classList.remove('focus'), 2500);
   }
 
   function renderApplicants(list, cap, attendees) {
@@ -1315,7 +1328,8 @@
       toast(res.already ? res.child.name + ' さんは出席済みです' : res.child.name + ' さん 出席!', res.already ? 'warn' : 'ok');
       addChild(res.child);
       const list = await api({ action: 'attendees', eventId: $('ev').value });
-      renderAttendees(list.attendees);
+      roster.att = list.attendees; roster.others = list.reportedOthers || [];
+      renderAttendees();
       renderApplicants(list.applicants || [], list.capacity, list.attendees);
     } catch (e) {
       if ((e.message || '').indexOf('有効期限') >= 0) { handleErr(e); }
@@ -1361,7 +1375,7 @@
     const del = document.createElement('button');
     del.className = 'mini sub child-del';
     del.textContent = '外す';
-    del.onclick = () => { delete picked[c.id]; box.remove(); };
+    del.onclick = () => { delete picked[c.id]; box.remove(); renderAttendees(); };
     box.appendChild(del);
     const top = document.createElement('div');
     top.className = 'child-top';
@@ -1452,13 +1466,15 @@
     box.appendChild(lab); box.appendChild(ta); box.appendChild(cnt);
 
     $('children').appendChild(box);
+    renderAttendees();
   }
 
   function clearChildren() {
     Object.keys(picked).forEach(k => delete picked[k]);
     $('children').innerHTML = '';
     $('hits').innerHTML = '';
-    $('doneKids').innerHTML = ''; $('doneKids').classList.add('hidden');
+    roster.att = []; roster.others = [];
+    $('att').innerHTML = ''; $('attCount').textContent = '';
   }
 
   // ===== 送信 =====
