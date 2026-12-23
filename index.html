@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/index.html(2026-12-23 15:28) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/index.html(2026-12-23 21:23) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -355,7 +355,7 @@
       <div class="bar"><div id="bar" style="width:0%"></div></div>
       <div class="next" id="next"></div>
       <button class="main qrbtn" onclick="openCard()">会員証を出す(出席のときに見せてね)</button>
-      <button class="main hidden" id="print" onclick="printReport()">活動報告書を印刷する</button>
+      <button class="main hidden" id="print" onclick="printReport()">活動報告書(PDF)</button>
     </div>
 
     <div class="card" id="appsCard">
@@ -1609,12 +1609,12 @@
     $('qr').innerHTML = '';
   }
 
-  // 活動報告書:合言葉つきのページを、LINEの外のブラウザで開く(印刷・PDF保存はブラウザで)
+  // 活動報告書:合言葉つきのページを、LINEの中で開く(ページの「PDFで保存・送る」で、PDFを作ってLINEで送れる)
   async function printReport() {
     $('print').disabled = true;
     try {
       const r = await api({ action: 'cert', childId: currentId });
-      if (liff.isInClient && liff.isInClient()) liff.openWindow({ url: r.url, external: true });
+      if (liff.isInClient && liff.isInClient()) liff.openWindow({ url: r.url, external: false });
       else window.open(r.url, '_blank');
     } catch (e) {
       await askConfirm('活動報告書を開けませんでした', null, false, e.message);

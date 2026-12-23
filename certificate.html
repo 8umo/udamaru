@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/certificate.html(2026-12-23 21:14) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/certificate.html(2026-12-23 21:23) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -84,6 +84,9 @@
 
   /* 画面まわり(印刷しない部分) */
   .bar { position: sticky; top: 0; z-index: 5; background: #17607a; color: #fff; padding: 10px 14px; display: flex; gap: 10px; align-items: center; justify-content: space-between; font-family: sans-serif; font-size: 13px; }
+  .bar .btns { display: flex; gap: 6px; }
+  .bar button.sub { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.7); }
+  .bar button:disabled { opacity: .6; }
   .bar button { background: #fff; color: #17607a; border: none; border-radius: 20px; padding: 9px 16px; font-size: 14px; font-weight: bold; cursor: pointer; white-space: nowrap; }
   .bar .back { color: #fff; text-decoration: none; font-weight: bold; font-size: 14px; white-space: nowrap; }
   .backbtn { display: block; max-width: 340px; margin: 18px auto 30px; text-align: center; background: #fff; color: #17607a; border: 2px solid #17607a; border-radius: 26px; padding: 12px; font-family: sans-serif; font-weight: bold; font-size: 15px; text-decoration: none; }
@@ -113,11 +116,13 @@
 <body>
   <div class="bar" id="bar">
     <a class="back" href="https://liff.line.me/2013069390-uXbyZby1">&lsaquo; マイページ</a>
-    <button onclick="window.print()">印刷・PDFで保存</button>
+    <span class="btns">
+      <button id="btnPdf" onclick="makePdf()">PDFで保存・送る</button>
+    </span>
   </div>
   <div class="msg2" id="msg">読み込み中…</div>
   <div class="msg2 hidden" id="tip" style="font-size:13px;margin:12px auto 0;padding:12px 16px">
-    右上の「印刷・PDFで保存」を押すと、印刷やPDFでの保存ができます(iPhoneは共有 →「プリント」からでも保存できます)。
+    右上の「PDFで保存・送る」を押すと、A4のPDFができます。そのままLINEで送ったり、ファイルに保存したり、PDFから印刷したりできます。
   </div>
 
   <div class="wrap" id="wrap">
@@ -279,6 +284,83 @@
     $('tip').classList.remove('hidden');
     $('paper').classList.remove('hidden');
     fitPaper();
+  }
+
+  // ===== PDFを作って、保存・送る =====
+  // ブラウザの印刷を使わずに、紙(A4)の見た目をそのまま画像にしてPDFにする。
+  // 余白やURLは入らない。活動の途中でページが切れないように、切れ目の前にすき間を入れる。
+  const LIBS = ['https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
+                'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'];
+  function loadScript(src) {
+    return new Promise((ok, ng) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => ng(new Error('PDFの部品を読み込めませんでした。通信のよいところで、もう一度お試しください。')); document.head.appendChild(s); });
+  }
+  // 共有の画面が出せないとき:LINEの中ではPDFをそのまま開く(右上のメニューから送る・保存できる)。それ以外はダウンロード
+  function showPdf(blob, name, pdf) {
+    if (/\bLine\//i.test(navigator.userAgent)) { location.href = URL.createObjectURL(blob); return; }
+    pdf.save(name);
+  }
+  async function makePdf() {
+    const btn = $('btnPdf'); const label = btn.textContent;
+    btn.disabled = true; btn.textContent = 'PDFを作っています…';
+    let box = null;
+    try {
+      if (!window.html2canvas) await loadScript(LIBS[0]);
+      if (!window.jspdf) await loadScript(LIBS[1]);
+      if (document.fonts && document.fonts.ready) await document.fonts.ready;
+      // 画面の外に、縮めていない紙をコピーする(幅はA4を96dpiにした794px)
+      const W = 794, H = Math.round(W * 297 / 210), TOP = Math.round(W * 12 / 210), BOTTOM = Math.round(W * 12 / 210);
+      box = document.createElement('div');
+      box.style.cssText = 'position:fixed;left:-10000px;top:0;width:' + W + 'px;background:#fff;-webkit-text-size-adjust:100%';
+      const paper = $('paper').cloneNode(true);
+      paper.id = ''; paper.classList.remove('hidden');
+      paper.style.cssText = 'width:' + W + 'px;min-height:0;margin:0;box-shadow:none;transform:none;padding-bottom:' + BOTTOM + 'px';
+      paper.querySelectorAll('.foot').forEach(f => { f.style.position = 'static'; f.style.marginTop = '24px'; });
+      box.appendChild(paper); document.body.appendChild(box);
+      // ページの切れ目をまたぐかたまりの前に、すき間を入れる(表の続きには見出しをもう一度つける)
+      const top0 = () => paper.getBoundingClientRect().top;
+      const head = paper.querySelector('thead tr');
+      const blocks = Array.from(paper.querySelectorAll('tbody.act, .sum, .issue'));
+      blocks.forEach(b => {
+        const r = b.getBoundingClientRect(), y = r.top - top0(), h = r.height;
+        const page = Math.floor(y / H), end = (page + 1) * H - BOTTOM;
+        if (y + h <= end || h > H - TOP - BOTTOM) return;
+        const gap = (page + 1) * H + TOP - y;
+        if (b.tagName === 'TBODY') {
+          const tb = document.createElement('tbody');
+          const sp = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 4; td.style.cssText = 'padding:0;border:0;height:' + gap + 'px'; sp.appendChild(td); tb.appendChild(sp);
+          if (head) { const hr = head.cloneNode(true); hr.querySelectorAll('th').forEach(th => { th.style.cssText = 'background:#eef4f6;color:#444;font-weight:normal;font-size:8.5pt;padding:2.2mm 2.5mm;text-align:' + (th.classList.contains('r') ? 'right' : 'left'); }); tb.appendChild(hr); }
+          b.parentNode.insertBefore(tb, b);
+        } else {
+          const sp = document.createElement('div'); sp.style.height = gap + 'px'; b.parentNode.insertBefore(sp, b);
+        }
+      });
+      const total = Math.max(H, Math.ceil(paper.getBoundingClientRect().height / H) * H);
+      paper.style.minHeight = total + 'px';
+      const canvas = await html2canvas(paper, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false, width: W, height: total, windowWidth: W });
+      const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
+      const pages = Math.round(total / H), ph = Math.round(canvas.height / pages);
+      for (let i = 0; i < pages; i++) {
+        const c = document.createElement('canvas'); c.width = canvas.width; c.height = ph;
+        c.getContext('2d').drawImage(canvas, 0, i * ph, canvas.width, ph, 0, 0, canvas.width, ph);
+        if (i) pdf.addPage();
+        pdf.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 297);
+      }
+      const name = (document.title || 'ボランティア活動報告書') + '.pdf';
+      const blob = pdf.output('blob');
+      const file = new File([blob], name, { type: 'application/pdf' });
+      // スマホは共有の画面(LINE・ファイルに保存など)を出す。できないときはダウンロード
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file], title: name }); }
+        catch (e) { if (e && e.name !== 'AbortError') showPdf(blob, name, pdf); }
+      } else {
+        showPdf(blob, name, pdf);
+      }
+    } catch (e) {
+      alert(e.message || 'PDFを作れませんでした。');
+    } finally {
+      if (box) box.remove();
+      btn.disabled = false; btn.textContent = label;
+    }
   }
 
   start();
