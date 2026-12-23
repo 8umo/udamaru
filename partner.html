@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-23 10:43) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-23 13:56) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -728,6 +728,16 @@
   function saveToken(t) { try { t ? localStorage.setItem(SESSION_KEY, t) : localStorage.removeItem(SESSION_KEY); } catch (e) {} }
   function loadToken() { try { return localStorage.getItem(SESSION_KEY) || ''; } catch (e) { return ''; } }
 
+  // お知らせのボタンから来たとき(?ev=E0012、日記は &tab=diary):ログインのあと、そのイベントを開く
+  let deepLink = (() => {
+    try {
+      const q = new URLSearchParams(location.search);
+      const ev = q.get('ev') || '', tab = q.get('tab') || '';
+      if (!/^E\d+$/.test(ev)) return null;
+      history.replaceState(null, '', location.pathname);
+      return { ev: ev, tab: tab === 'diary' ? 'diary' : 'attend' };
+    } catch (e) { return null; }
+  })();
   // ログインできたあとの画面づくり(ログインしたときと、開き直したときの両方で使う)
   async function applySession(res) {
     token = res.token;
@@ -748,7 +758,9 @@
     $('admCard').classList.toggle('hidden', !allEvents);
     if (allEvents) loadAdminCounts();
     if (res.notify) renderNotify(res.notify);
-    setTab('attend');
+    const dl = deepLink; deepLink = null;
+    if (dl && !facMode && events.some(e => e.id === dl.ev)) { $('ev').value = dl.ev; updateAllMode(); renderAttendEvent(); updateEditBtn(); }
+    await setTab(dl && !facMode ? dl.tab : 'attend');
     show('form');
     await loadAttendees();
     loadFacil();

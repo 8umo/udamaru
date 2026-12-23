@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/index.html(2026-12-23 11:45) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/index.html(2026-12-23 13:56) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -568,6 +568,7 @@
   }
   // うだまるの進化:メンバーごとに、この端末で前に見たランクを覚えておき、上がっていたらアニメを出す
   let notifyEvo = '';   // 「進化したよ」の通知から来たときの評価ID
+  let notifyEvent = '';   // 「応募を受け付けました」の通知から来たときのイベントID(そのイベントを開く)
   function checkEvolve(d) {
     if (!d || !d.id || !d.rank) return;
     const key = 'udamaru_rank_' + d.id;
@@ -696,6 +697,9 @@
       let ev = q.get('evo') || '';
       if (!ev && st) { const m2 = decodeURIComponent(st).match(/[?&]evo=([^&#]+)/); if (m2) ev = m2[1]; }
       notifyEvo = /^R\d+(-[0-9a-z]+)?$/.test(ev) ? ev : '';
+      let en = q.get('event') || '';
+      if (!en && st) { const m3 = decodeURIComponent(st).match(/[?&]event=([^&#]+)/); if (m3) en = m3[1]; }
+      notifyEvent = /^E\d+$/.test(en) ? en : '';
       if (c) history.replaceState(null, '', location.pathname);   // 開き直したときに、また同じメンバーにならないように
       return /^U\d+$/.test(c) ? c : '';
     } catch (e) { return ''; }
@@ -732,6 +736,7 @@
       if (children.length === 0) { saveCache(null); showLink(); return; }
       renderDetail(data.detail);
       saveCache({ children: children, detail: data.detail });
+      if (notifyEvent) { const id = notifyEvent; notifyEvent = ''; openEvent(id); }
     } catch (e) {
       $('loading').classList.add('hidden');
       $('updating').classList.add('hidden');
