@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-23 14:45) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-23 15:01) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -153,6 +153,7 @@
   .cfm-sub { font-size: 13px; color: #666; line-height: 1.6; margin: 0 8px 14px; white-space: pre-wrap; }
   .cfm-copy { display: block; width: 100%; margin: 12px 0 0; border: none; border-radius: 22px; background: #06c755; color: #fff; font-size: 15px; font-weight: bold; padding: 12px 0; cursor: pointer; }
   .cfm-copy + .cfm-btn { margin-top: 10px; }
+  .dcard.focus { box-shadow: 0 0 0 3px #f4a300; transition: box-shadow .4s; }
   .cfm-btn { width: 100%; margin: 0; border: none; border-radius: 22px; background: #e4e4e4; color: #04a046; font-size: 16px; font-weight: bold; padding: 13px 0; }
   .admcard { background: #fff; border: 2px solid #06c755; border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
   .adm-t { font-weight: bold; color: #03793a; font-size: 14px; flex: 1 1 100%; }
@@ -749,13 +750,14 @@
   function loadToken() { try { return localStorage.getItem(SESSION_KEY) || ''; } catch (e) { return ''; } }
 
   // お知らせのボタンから来たとき(?ev=E0012、日記は &tab=diary):ログインのあと、そのイベントを開く
+  let diaryFocus = '';   // 開いたときに目立たせる日記のメンバーID
   let deepLink = (() => {
     try {
       const q = new URLSearchParams(location.search);
-      const ev = q.get('ev') || '', tab = q.get('tab') || '';
+      const ev = q.get('ev') || '', tab = q.get('tab') || '', child = q.get('child') || '';
       if (!/^E\d+$/.test(ev)) return null;
       history.replaceState(null, '', location.pathname);
-      return { ev: ev, tab: tab === 'diary' ? 'diary' : 'attend' };
+      return { ev: ev, tab: tab === 'diary' ? 'diary' : 'attend', child: /^U\d+$/.test(child) ? child : '' };
     } catch (e) { return null; }
   })();
   // ログインできたあとの画面づくり(ログインしたときと、開き直したときの両方で使う)
@@ -779,6 +781,7 @@
     if (allEvents) loadAdminCounts();
     if (res.notify) renderNotify(res.notify);
     const dl = deepLink; deepLink = null;
+    if (dl && !facMode && dl.child) diaryFocus = dl.child;
     if (dl && !facMode && events.some(e => e.id === dl.ev)) { $('ev').value = dl.ev; updateAllMode(); renderAttendEvent(); updateEditBtn(); }
     await setTab(dl && !facMode ? dl.tab : 'attend');
     show('form');
@@ -1093,6 +1096,7 @@
   }
   function diaryCard(d) {
     const card = mk('div', 'child dcard');
+    card.dataset.child = d.childId || '';
     card.appendChild(mk('div', 'ribbon', d.childId));
     const top = mk('div', 'child-top');
     const img = mk('img', 'child-img'); img.alt = '';
@@ -1204,6 +1208,12 @@
         box.appendChild(g);
       });
       if (!box.children.length) box.appendChild(msg('まだ日記はありません。'));
+      // お知らせの「日記の続きを読む」から来たときは、そのメンバーの日記まで動かして目立たせる
+      if (diaryFocus) {
+        const el = box.querySelector('.dcard[data-child="' + diaryFocus + '"]');
+        diaryFocus = '';
+        if (el) { el.classList.add('focus'); setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100); setTimeout(() => el.classList.remove('focus'), 4000); }
+      }
     } catch (e) { box.innerHTML = ''; handleErr(e); }
   }
 
