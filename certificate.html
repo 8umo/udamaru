@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/certificate.html(2026-12-23 20:58) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/certificate.html(2026-12-23 21:14) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -67,8 +67,8 @@
   .issue .row { display: flex; gap: 10mm; font-size: 9.5pt; }
   .issue .row .lb { color: #777; width: 20mm; }
   .issue p { font-size: 10pt; margin: 4mm 0 0; line-height: 1.8; }
-  .issbox { width: max-content; margin-left: auto; }   /* 発行日を「宇陀市」の上にそろえる */
-  .issue .issued { text-align: left; font-size: 10pt; margin-bottom: -3mm; letter-spacing: .05em; }
+  .issbox { width: auto; }   /* 発行日は左寄せ、印は右 */
+  .issue .issued { text-align: left; font-size: 10pt; margin-bottom: 0; letter-spacing: .05em; }
   .issuers { display: flex; justify-content: flex-end; gap: 12mm; margin-top: 7mm; align-items: center; }
   .iss { display: flex; align-items: center; gap: 2.5mm; font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif; font-size: 13pt; font-weight: 600; letter-spacing: .15em; }
   .iss img { width: 11mm; height: 11mm; object-fit: contain; }
@@ -92,7 +92,20 @@
   @media print {
     .bar, .msg2, .backbtn { display: none !important; }
     .wrap { height: auto !important; }
-    .paper { transform: none !important; padding-top: 0; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+    .paper { transform: none !important; padding: 0 0 6mm; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+    /* 印刷は少しつめる */
+    .head { padding: 7mm 8mm 6mm; }
+    .body { padding: 5mm 10mm 0; }
+    .msg { margin-top: 3.5mm; line-height: 1.85; }
+    .stats { margin-top: 4mm; }
+    h2 { margin-top: 4.5mm; }
+    tbody.act td { padding-top: 2mm; }
+    tbody.act tr.c td { padding-bottom: 2.2mm; }
+    .cm { padding: 1.6mm 2.6mm; }
+    .issue { margin-top: 5mm; }
+    /* iPhone(Safari)は紙のまわりに自分で余白をつけるので、こちらの左右の余白はなくす */
+    html.ios .body { padding-left: 0; padding-right: 0; }
+    html.ios .head { padding-top: 5mm; padding-bottom: 4.5mm; }
   }
   .hidden { display: none !important; }
 </style>
@@ -151,6 +164,8 @@
   <a class="backbtn" id="backBottom" href="https://liff.line.me/2013069390-uXbyZby1">&lsaquo; マイページにもどる</a>
 
 <script>
+  // iPhone・iPad かどうか(印刷の余白の調整に使う)
+  if (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) document.documentElement.classList.add('ios');
   const API_URL = 'https://script.google.com/macros/s/AKfycbxt7Q3GeDspqzPdmMYlcOB66nGV_2B4bxgSKay86gZZ1U985XAVaQ4Xje4OrwGmMPXYNw/exec';
   const $ = (id) => document.getElementById(id);
   // ===== 活動区分とポイント(シート「ポイント設定」の内容。サーバーの返事が来るたびに最新にする) =====
