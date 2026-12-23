@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-23 19:24) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-23 19:37) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -288,11 +288,11 @@
   .ppaper tr { page-break-inside: avoid; }
   .ppaper .pnote { font-size: 10px; color: #777; margin-top: 8px; }
   @media print {
-    @page { size: A4 landscape; margin: 10mm; }
+    @page { size: A4 landscape; margin: 0; }   /* 余白0で、ブラウザのURL・日付を入れない */
     .pwrap { height: auto !important; overflow: visible; }
     #plist { background: #fff; }
     .pbar, .pmsg { display: none !important; }
-    .ppaper { box-shadow: none; margin: 0; padding: 0 2mm 0 0; max-width: none; width: 100%; transform: none !important; }
+    .ppaper { box-shadow: none; margin: 0; padding: 12mm 14mm 10mm; max-width: none; width: 100%; transform: none !important; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
     .ppaper th, .ppaper td { font-size: 10.5px; padding: 5px 5px; }
     .ppaper .plist td:last-child { min-width: 0; width: 18%; }
   }
