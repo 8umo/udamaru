@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/admin.html(2026-12-23 08:52) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/admin.html(2026-12-23 09:05) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -234,7 +234,7 @@
     <input type="text" id="eName">
     <label class="f" for="eCat">カテゴリー <small>(マイページの緑の帯に出ます)</small></label>
     <select id="eCat"></select>
-    <label class="f">付与するポイント <small>(評価のときに付けられるポイント。いくつでも)</small></label>
+    <label class="f">付与するポイント <small>(評価のときに付くポイント。1つ選びます)</small></label>
     <div id="ePts" class="tchips"></div>
     <label class="f" for="eUrl">詳細URL <small>(チラシやホームページがあれば)</small></label>
     <input type="text" id="eUrl" placeholder="https://…">
@@ -711,8 +711,8 @@
       });
       const pb = $('ePts'); pb.innerHTML = '';
       (e.catList && e.catList.length ? e.catList : CATS).forEach(c => {
-        const l = el('label'); const i = el('input'); i.type = 'checkbox'; i.value = c.name;
-        i.checked = (e.cats || []).indexOf(c.name) >= 0;
+        const l = el('label'); const i = el('input'); i.type = 'radio'; i.name = 'ePt'; i.value = c.name;
+        i.checked = (e.cats || [])[0] === c.name;
         l.appendChild(i); l.appendChild(document.createTextNode(c.pt + 'pt ' + c.name)); pb.appendChild(l);
       });
       eSetImage(e.image || '');
@@ -746,7 +746,7 @@
       fee: $('eFee').value, capacity: $('eCap').value, desc: $('eDesc').value, url: $('eUrl').value, image: eImage,
       cats: Array.from(document.querySelectorAll('#ePts input:checked')).map(c => c.value),
     };
-    if (!data.cats.length) { $('eErr').textContent = '付与するポイントを1つ以上選んでください。'; $('eSave').disabled = false; return; }
+    if (data.cats.length !== 1) { $('eErr').textContent = '付与するポイントを1つ選んでください。'; $('eSave').disabled = false; return; }
     try { await api({ action: 'eventSave', event: data }); closeModal('eForm'); render(); }
     catch (e) { if (!handleErr(e)) $('eErr').textContent = e.message; }
     $('eSave').disabled = false;
