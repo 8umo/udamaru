@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-23 22:46) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-24 00:05) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -265,28 +265,36 @@
   .plink { text-align: right; margin-top: 12px; font-size: 14px; }
   .plink a { color: #06a94d; font-weight: bold; text-decoration: none; }
   /* 参加者リスト */
-  body.printing-plist > *:not(#plist) { display: none !important; }
+  body.printing-plist > *:not(#plist):not(iframe):not(.pdfbox) { display: none !important; }   /* iframe はPDFを作る部品が使うので隠さない */
   #plist { background: #eef2ea; min-height: 100vh; }
-  .pbar { position: sticky; top: 0; z-index: 5; background: #06c755; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; }
+  .pbar { position: sticky; top: 0; z-index: 5; background: #17607a; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; }
   .pbar a { color: #fff; font-weight: bold; text-decoration: none; font-size: 15px; }
-  .pbar button { width: auto; margin: 0; background: #fff; color: #06a94d; border-radius: 20px; padding: 9px 16px; font-size: 14px; }
+  .pbar button { width: auto; margin: 0; background: #fff; color: #17607a; border-radius: 20px; padding: 9px 16px; font-size: 14px; }
   /* A4ヨコの紙。スマホでは紙ごと画面の幅に縮めて見せる */
   .pwrap { overflow: hidden; }
-  .ppaper { width: 297mm; margin: 14px auto; background: #fff; padding: 10mm 12mm; box-shadow: 0 2px 12px rgba(0,0,0,.12); color: #222; transform-origin: top left; }
-  .ppaper .ptop { display: flex; justify-content: space-between; font-size: 11px; color: #666; }
-  .ppaper h1 { text-align: center; font-size: 22px; letter-spacing: .3em; margin: 10px 0 14px; color: #222; }
+  /* 活動報告書と同じ雰囲気(青緑の帯・明朝体) */
+  .ppaper { width: 297mm; margin: 14px auto; background: #fff; padding: 0 0 8mm; box-shadow: 0 2px 12px rgba(0,0,0,.12); color: #111; transform-origin: top left;
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif JP", "Noto Serif CJK JP", serif; font-weight: 500; line-height: 1.5; -webkit-text-size-adjust: 100%; }
+  .ppaper .phead { background: #17607a; color: #fff; text-align: center; padding: 8mm 10mm 5mm; }
+  .ppaper .phead h1 { margin: 0; font-size: 22pt; line-height: 1.5; letter-spacing: .3em; font-weight: 700; color: #fff; }
+  .ppaper .phead .sub { font-size: 9pt; opacity: .85; margin-top: 1.5mm; letter-spacing: .05em; }
+  .ppaper .pbody { padding: 5mm 12mm 0; }
   .ppaper table { width: 100%; border-collapse: collapse; }
-  .ppaper th, .ppaper td { border: 1px solid #9bb07a; padding: 6px 7px; font-size: 12px; text-align: left; vertical-align: middle; }
-  .ppaper th { background: #f2f6ec; font-weight: normal; white-space: nowrap; }
-  .ppaper .pinfo th { width: 80px; }
-  .ppaper .pinfo { margin-bottom: 12px; }
-  .ppaper .plist th { text-align: center; }
+  .ppaper th, .ppaper td { border: 1px solid #b7cdd5; padding: 2mm 2.5mm; font-size: 10pt; text-align: left; vertical-align: middle; }
+  .ppaper th { background: #eef4f6; font-weight: normal; white-space: nowrap; color: #222; }
+  .ppaper .pinfo { border: 1.5px solid #17607a; margin-bottom: 5mm; }
+  .ppaper .pinfo th { width: 28mm; }
+  .ppaper .pinfo td b { font-weight: 700; }
+  .ppaper .plist { border-top: 1.5px solid #17607a; }
+  .ppaper .plist th { text-align: center; font-size: 9pt; }
   .ppaper td.c { text-align: center; white-space: nowrap; }
-  .ppaper .kana { display: block; font-size: 10px; color: #666; }
+  .ppaper td.nm b { font-weight: 700; }
+  .ppaper .kana { display: block; font-size: 8pt; color: #333; }
   .ppaper .plist td:nth-child(3), .ppaper .plist td:nth-child(5) { white-space: nowrap; }
-  .ppaper .plist td:last-child { min-width: 60px; }
+  .ppaper .plist td:last-child { width: 22%; }
   .ppaper tr { page-break-inside: avoid; }
-  .ppaper .pnote { font-size: 10px; color: #777; margin-top: 8px; }
+  .ppaper .pnote { font-size: 8.5pt; color: #333; margin-top: 3mm; line-height: 1.7; }
+  .ppaper .pfoot { text-align: center; font-size: 8pt; color: #555; margin-top: 6mm; }
   @media print {
     @page { size: A4 landscape; margin: 0; }   /* 余白0で、ブラウザのURL・日付を入れない */
     .pwrap { height: auto !important; overflow: visible; }
@@ -1360,12 +1368,11 @@
     const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const d = new Date();
     const today = d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日';
-    const body = rows.map((r, i) => '<tr><td class="c">' + (i + 1) + '</td><td class="c">' + esc(r.c.id) + '</td><td><b>' + esc(r.c.name) + '</b>' +
+    const body = rows.map((r, i) => '<tr><td class="c">' + (i + 1) + '</td><td class="c">' + esc(r.c.id) + '</td><td class="nm"><b>' + esc(r.c.name) + '</b>' +
       (r.c.kana ? '<span class="kana">' + esc(r.c.kana) + '</span>' : '') + '</td><td class="c">' + esc(r.c.grade) + '</td><td>' + esc(r.c.school) +
       '</td><td class="c">' + (applied[r.c.id] ? '○' : '') + '</td><td class="c">' + r.how + '</td><td class="c">' + (r.done ? '評価済み' : '') + '</td><td></td></tr>').join('');
     $('plistPaper').innerHTML =
-      '<div class="ptop"><span>うだまる 地域貢献ポイント</span><span>作成日 ' + today + '</span></div>' +
-      '<h1>参加者リスト</h1>' +
+      '<div class="phead"><h1>参加者リスト</h1><div class="sub">地域貢献ポイント「うだまる」 ― 作成日 ' + today + '</div></div><div class="pbody">' +
       '<table class="pinfo"><tr><th>イベント</th><td><b>' + esc(ev.name) + '</b></td></tr>' +
       '<tr><th>日時</th><td>' + esc(ev.period || ev.days) + '</td></tr>' +
       '<tr><th>場所</th><td>' + esc(ev.place) + '</td></tr>' +
@@ -1374,7 +1381,8 @@
       '<table class="plist"><thead><tr><th>No</th><th>うだまるID</th><th>名前</th><th>学年</th><th>学校</th><th>応募</th><th>受付</th><th>評価</th><th>備考</th></tr></thead><tbody>' +
       (body || '<tr><td colspan="9" class="c">まだ受付した人はいません</td></tr>') + '</tbody></table>' +
       '<p class="pnote">※ 受付 : QR = 会員証QRコードスキャンで受付 / 検索 = 名前で検索して追加<br>' +
-      '※ このリストには個人情報が含まれます。取り扱いには厳重にご注意のうえ、目的外の使用・第三者への共有はお控えください。</p>';
+      '※ このリストには個人情報が含まれます。取り扱いには厳重にご注意のうえ、目的外の使用・第三者への共有はお控えください。</p>' +
+      '<div class="pfoot">地域貢献ポイント「うだまる」 ― 発行 : 宇陀市 × Yui+</div></div>';
     $('plist').classList.remove('hidden');
     document.body.classList.add('printing-plist');
     window.scrollTo(0, 0);
@@ -1394,16 +1402,86 @@
   window.addEventListener('resize', fitPlist);
   window.addEventListener('beforeprint', () => { const p = $('plistPaper'); if (p) { p.style.transform = 'none'; p.style.marginLeft = '0'; $('plistWrap').style.height = 'auto'; } });
   window.addEventListener('afterprint', fitPlist);
-  // LINEの中のブラウザは印刷できないので、外のブラウザ(Safari・Chrome)で開き直してもらう
-  function printPlist() {
-    const inLine = /\bLine\//i.test(navigator.userAgent);
-    if (!inLine && typeof window.print === 'function') { window.print(); return; }
-    $('plistExt').href = location.origin + location.pathname + '?ev=' + encodeURIComponent($('ev').value) + '&plist=1&openExternalBrowser=1';
-    $('plistMsg').classList.remove('hidden');
-    window.scrollTo(0, 0);
+  // ===== 参加者リストをPDFにして、保存・送る(活動報告書と同じしくみ。LINEの中でもできる) =====
+  const PDF_LIBS = ['https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
+                    'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'];
+  function loadScript(src) {
+    return new Promise((ok, ng) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = () => ng(new Error('PDFの部品を読み込めませんでした。通信のよいところで、もう一度お試しください。')); document.head.appendChild(sc); });
+  }
+  async function makePlistPdf() {
+    const btn = $('btnPlistPdf'); const label = btn.textContent;
+    btn.disabled = true; btn.textContent = 'PDFを作っています…';
+    let box = null, restoreHide = null;
+    try {
+      if (!window.html2canvas) await loadScript(PDF_LIBS[0]);
+      if (!window.jspdf) await loadScript(PDF_LIBS[1]);
+      if (document.fonts && document.fonts.ready) await document.fonts.ready;
+      // A4ヨコを96dpiにした大きさ(幅1123px)で、画面の外にコピーする
+      const W = 1123, H = Math.round(W * 210 / 297), TOP = Math.round(W * 10 / 297), BOTTOM = Math.round(W * 10 / 297);
+      box = document.createElement('div');
+      box.style.cssText = 'position:absolute;left:0;top:0;z-index:-1;width:' + W + 'px;background:#fff';   // 画面の後ろに置く(PDFを作ったらすぐ消す)
+      const paper = $('plistPaper').cloneNode(true);
+      paper.id = '';
+      paper.style.cssText = 'width:' + W + 'px;margin:0;box-shadow:none;transform:none;padding-bottom:' + BOTTOM + 'px';
+      box.className = 'pdfbox'; box.appendChild(paper); document.body.appendChild(box);   // body の直下に置く(#plist の中だと文字の位置がずれるため)
+      // ページの切れ目をまたぐ行の前に、すき間と見出しの行を入れる
+      const top0 = () => paper.getBoundingClientRect().top;
+      const head = paper.querySelector('.plist thead tr');
+      Array.from(paper.querySelectorAll('.plist tbody tr, .pnote, .pfoot')).forEach(el => {
+        const r = el.getBoundingClientRect(), y = r.top - top0(), h = r.height;
+        const page = Math.floor(y / H), end = (page + 1) * H - BOTTOM;
+        if (y + h <= end || h > H - TOP - BOTTOM) return;
+        const gap = (page + 1) * H + TOP - y;
+        if (el.tagName === 'TR') {
+          const sp = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 9; td.style.cssText = 'padding:0;border:0;height:' + gap + 'px'; sp.appendChild(td);
+          el.parentNode.insertBefore(sp, el);
+          if (head) el.parentNode.insertBefore(head.cloneNode(true), el);
+        } else {
+          const sp = document.createElement('div'); sp.style.height = gap + 'px'; el.parentNode.insertBefore(sp, el);
+        }
+      });
+      const total = Math.max(H, Math.ceil(paper.getBoundingClientRect().height / H) * H);
+      paper.style.minHeight = total + 'px';
+      window.scrollTo(0, 0);
+      // 「ほかを隠す」クラスのままだと、部品が文字の高さを測る場所まで隠れて、文字がずれる。
+      // PDFを作る間だけ、ほかの画面を1つずつ隠して、クラスは外す
+      const others = Array.from(document.body.children).filter(e => e !== $('plist') && e !== box && e.tagName !== 'SCRIPT');
+      const keep = others.map(e => e.style.display);
+      others.forEach(e => { e.style.display = 'none'; });
+      document.body.classList.remove('printing-plist');
+      restoreHide = () => { others.forEach((e, i) => { e.style.display = keep[i]; }); document.body.classList.add('printing-plist'); };
+      const canvas = await html2canvas(paper, { scale: 3, backgroundColor: '#ffffff', useCORS: true, logging: false, width: W, height: total, windowWidth: W, scrollX: 0, scrollY: 0, x: 0, y: paper.getBoundingClientRect().top + window.scrollY,
+ });
+      restoreHide(); restoreHide = null;
+      const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'landscape', compress: true });
+      const pages = Math.round(total / H), ph = Math.round(canvas.height / pages);
+      for (let i = 0; i < pages; i++) {
+        const c = document.createElement('canvas'); c.width = canvas.width; c.height = ph;
+        c.getContext('2d').drawImage(canvas, 0, i * ph, canvas.width, ph, 0, 0, canvas.width, ph);
+        if (i) pdf.addPage();
+        pdf.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 297, 210);
+      }
+      const ev = events.filter(e => e.id === $('ev').value)[0] || {};
+      const name = ('参加者リスト_' + (ev.name || '')).replace(/[\\/:*?"<>|]/g, '').slice(0, 60) + '.pdf';
+      const blob = pdf.output('blob');
+      const file = new File([blob], name, { type: 'application/pdf' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file] }); }   // title は付けない(名前だけの .txt が一緒に送られるため)
+        catch (e) { if (e && e.name !== 'AbortError') pdf.save(name); }
+      } else if (/\bLine\//i.test(navigator.userAgent)) {
+        location.href = URL.createObjectURL(blob);
+      } else {
+        pdf.save(name);
+      }
+    } catch (e) {
+      alert(e.message || 'PDFを作れませんでした。');
+    } finally {
+      if (restoreHide) restoreHide();
+      if (box) box.remove();
+      btn.disabled = false; btn.textContent = label;
+    }
   }
   function closePlist() {
-    $('plistMsg').classList.add('hidden');
     $('plist').classList.add('hidden');
     document.body.classList.remove('printing-plist');
   }
@@ -1698,12 +1776,7 @@
   <div id="plist" class="hidden">
     <div class="pbar">
       <a href="#" onclick="closePlist(); return false;">‹ 戻る</a>
-      <button onclick="printPlist()">印刷・PDFで保存</button>
-    </div>
-    <div class="pmsg hidden" id="plistMsg">
-      <b>LINEの中では印刷できません</b><br>
-      下のボタンで、Safari や Chrome で開き直してください。開いたら、もう一度ログインすると、この参加者リストが出ます。そこで「印刷・PDFで保存」を押してください。
-      <a id="plistExt" class="pext" href="#">ブラウザで開く</a>
+      <button id="btnPlistPdf" onclick="makePlistPdf()">PDFで保存・送る</button>
     </div>
     <div class="pwrap" id="plistWrap"><div class="ppaper" id="plistPaper"></div></div>
   </div>
