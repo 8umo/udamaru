@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-23 17:59) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-23 18:17) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -260,6 +260,36 @@
   .fac-row .tag.off { background: #f1f1f1; color: #999; }
   .fac-row button { width: auto; margin: 0; padding: 6px 12px; font-size: 12px; }
   html.resuming #login { display: none !important; }
+  .plink { text-align: right; margin-top: 12px; font-size: 14px; }
+  .plink a { color: #06a94d; font-weight: bold; text-decoration: none; }
+  /* 参加者リスト */
+  body.printing-plist > *:not(#plist) { display: none !important; }
+  #plist { background: #eef2ea; min-height: 100vh; }
+  .pbar { position: sticky; top: 0; z-index: 5; background: #06c755; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; }
+  .pbar a { color: #fff; font-weight: bold; text-decoration: none; font-size: 15px; }
+  .pbar button { width: auto; margin: 0; background: #fff; color: #06a94d; border-radius: 20px; padding: 9px 16px; font-size: 14px; }
+  .ppaper { max-width: 210mm; margin: 14px auto; background: #fff; padding: 12mm 10mm; box-shadow: 0 2px 12px rgba(0,0,0,.12); color: #222; }
+  .ppaper .ptop { display: flex; justify-content: space-between; font-size: 11px; color: #666; }
+  .ppaper h1 { text-align: center; font-size: 22px; letter-spacing: .3em; margin: 10px 0 14px; color: #222; }
+  .ppaper table { width: 100%; border-collapse: collapse; }
+  .ppaper th, .ppaper td { border: 1px solid #9bb07a; padding: 6px 7px; font-size: 12px; text-align: left; vertical-align: middle; }
+  .ppaper th { background: #f2f6ec; font-weight: normal; white-space: nowrap; }
+  .ppaper .pinfo th { width: 80px; }
+  .ppaper .pinfo { margin-bottom: 12px; }
+  .ppaper .plist th { text-align: center; }
+  .ppaper td.c { text-align: center; white-space: nowrap; }
+  .ppaper .kana { display: block; font-size: 10px; color: #666; }
+  .ppaper .plist td:last-child { min-width: 60px; }
+  .ppaper tr { page-break-inside: avoid; }
+  .ppaper .pnote { font-size: 10px; color: #777; margin-top: 8px; }
+  @media print {
+    @page { size: A4 portrait; margin: 10mm; }
+    #plist { background: #fff; }
+    .pbar { display: none !important; }
+    .ppaper { box-shadow: none; margin: 0; padding: 0 2mm 0 0; max-width: none; width: 100%; }
+    .ppaper th, .ppaper td { font-size: 10.5px; padding: 5px 5px; }
+    .ppaper .plist td:last-child { min-width: 0; width: 18%; }
+  }
 </style>
 </head>
 <body>
@@ -369,6 +399,7 @@
       <div id="hits"></div>
       <!-- 受付したメンバー(QR・検索で追加)と、評価済みのメンバー(グレー)。押すとその人の評価の入力へ -->
       <div id="att" class="att"></div>
+      <div class="plink"><a href="#" onclick="openPlist(); return false;">▶ 参加者リスト</a></div>
     </div>
 
     <div class="card">
@@ -511,6 +542,7 @@
 
   let token = '';
   let events = [];
+  let ORG_NAME = '';
   let criteria = [];
   let themes = [], categories = [];
   let myPid = '', allEvents = false;
@@ -776,6 +808,7 @@
     facMode = !!res.facilitator;
     document.body.classList.toggle('fac', facMode);
     $('org').textContent = res.orgName;
+    ORG_NAME = res.orgName;
     const sama = document.createElement('small'); sama.className = 'sama'; sama.textContent = ' 様'; $('org').appendChild(sama);
     $('hdOrg').textContent = facMode ? 'ファシリテーター : ' + res.facilitator.name + ' さん' : res.orgName + ' 様';
     if (facMode) { $('facName').textContent = res.facilitator.name; $('facExp').textContent = res.facilitator.expires; }
@@ -1237,7 +1270,7 @@
   }
 
   // 受付したメンバー:QRで読んだ人・検索で足した人・評価済みの人(重ならないように数える)
-  const roster = { att: [], others: [] };
+  const roster = { att: [], others: [], apps: [] };
   function renderAttendees() {
     const seen = {}, list = [];
     const put = (a, done) => { if (!a || seen[a.id]) return; seen[a.id] = true; list.push({ c: a, done: done || isSent(a.id) }); };
@@ -1282,6 +1315,7 @@
     cnt.appendChild(b);
     cnt.appendChild(document.createTextNode('人' + (cap ? ' / 定員 ' + cap + '人' : '')));
     $('appNote').textContent = list.length ? '受付済みの人は色がうすくなります' : '';
+    roster.apps = list;
     const box = $('apps');
     box.innerHTML = '';
     list.forEach(a => {
@@ -1290,6 +1324,42 @@
       if (here[a.id]) s.className = 'done';
       box.appendChild(s);
     });
+  }
+
+  // ===== 参加者リスト(印刷・PDF) =====
+  function openPlist() {
+    const ev = events.filter(e => e.id === $('ev').value)[0] || {};
+    const applied = {};
+    (roster.apps || []).forEach(a => { applied[a.id] = true; });
+    const seen = {}, rows = [];
+    const put = (a, how) => { if (!a || seen[a.id]) return; seen[a.id] = true; rows.push({ c: a, how: how, done: isSent(a.id) }); };
+    roster.att.forEach(a => put(a, 'QR'));
+    Object.keys(picked).forEach(id => put(picked[id], '検索'));
+    roster.others.forEach(a => put(a, '検索'));
+    const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const d = new Date();
+    const today = d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日';
+    const body = rows.map((r, i) => '<tr><td class="c">' + (i + 1) + '</td><td class="c">' + esc(r.c.id) + '</td><td><b>' + esc(r.c.name) + '</b>' +
+      (r.c.kana ? '<span class="kana">' + esc(r.c.kana) + '</span>' : '') + '</td><td class="c">' + esc(r.c.grade) + '</td><td>' + esc(r.c.school) +
+      '</td><td class="c">' + (applied[r.c.id] ? '○' : '') + '</td><td class="c">' + r.how + '</td><td class="c">' + (r.done ? '評価済み' : '') + '</td><td></td></tr>').join('');
+    $('plistPaper').innerHTML =
+      '<div class="ptop"><span>うだまる 地域貢献ポイント</span><span>作成日 ' + today + '</span></div>' +
+      '<h1>参加者リスト</h1>' +
+      '<table class="pinfo"><tr><th>イベント</th><td><b>' + esc(ev.name) + '</b></td></tr>' +
+      '<tr><th>日時</th><td>' + esc(ev.period || ev.days) + '</td></tr>' +
+      '<tr><th>場所</th><td>' + esc(ev.place) + '</td></tr>' +
+      '<tr><th>実施団体</th><td>' + esc(ev.orgName || ORG_NAME) + '</td></tr>' +
+      '<tr><th>受付済</th><td><b>' + rows.length + '</b> 人' + (roster.apps.length ? '(応募 ' + roster.apps.length + ' 人' + (ev.capacity ? ' / 定員 ' + esc(ev.capacity) + ' 人' : '') + ')' : '') + '</td></tr></table>' +
+      '<table class="plist"><thead><tr><th>No</th><th>うだまるID</th><th>名前</th><th>学年</th><th>学校</th><th>応募</th><th>受付</th><th>評価</th><th>備考</th></tr></thead><tbody>' +
+      (body || '<tr><td colspan="9" class="c">まだ受付した人はいません</td></tr>') + '</tbody></table>' +
+      '<p class="pnote">受付:QR=会員証で受付 / 検索=名前で探して追加。このリストには個人情報が入っています。取り扱いに気をつけてください。</p>';
+    $('plist').classList.remove('hidden');
+    document.body.classList.add('printing-plist');
+    window.scrollTo(0, 0);
+  }
+  function closePlist() {
+    $('plist').classList.add('hidden');
+    document.body.classList.remove('printing-plist');
   }
 
   function toast(text, cls) {
@@ -1577,5 +1647,13 @@
   // 下までスクロールしたら「上へ」ボタンを出す
   window.addEventListener('scroll', () => { document.getElementById('toTop').classList.toggle('show', window.scrollY > 500); }, { passive: true });
 </script>
+  <!-- 参加者リスト(印刷・PDF用。開いている間は、ほかの画面を隠す) -->
+  <div id="plist" class="hidden">
+    <div class="pbar">
+      <a href="#" onclick="closePlist(); return false;">‹ 戻る</a>
+      <button onclick="window.print()">印刷・PDFで保存</button>
+    </div>
+    <div class="ppaper" id="plistPaper"></div>
+  </div>
 </body>
 </html>
