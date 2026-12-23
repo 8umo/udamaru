@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-23 14:39) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-23 14:45) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -361,12 +361,12 @@
 
     <div class="card">
       <h2>② 評価する</h2>
-      <div id="doneKids" class="att hidden"></div>
       <p class="note">受付完了した子が自動で並んで表示されます。当日、会員証を忘れた子はこちらよりID・名前で検索して追加してください。</p>
       <div class="row">
         <input type="text" id="q" placeholder="例:U00001 / うだ">
         <button onclick="search()">探す</button>
       </div>
+      <div id="doneKids" class="att hidden" style="margin-top:10px"></div>
       <div id="hits"></div>
       <div id="children"></div>
     </div>
@@ -1226,17 +1226,17 @@
     box.innerHTML = '';
     list.forEach(a => {
       const s = document.createElement('span');
-      s.textContent = a.name + (a.reported ? '(申請済み)' : '');
+      s.textContent = a.name + (a.reported ? '(参加済み)' : '');
       if (a.reported) s.className = 'done';
       box.appendChild(s);
     });
   }
 
-  // ②評価するの下に、もう申請した子をグレーで並べる
+  // ②評価するの「探す」の下に、もう評価を送った子をグレーで並べる
   function renderDoneKids(list) {
     const box = $('doneKids');
     box.innerHTML = '';
-    list.forEach(a => { const s = document.createElement('span'); s.className = 'done'; s.textContent = a.name + '(申請済み)'; box.appendChild(s); });
+    list.forEach(a => { const s = document.createElement('span'); s.className = 'done'; s.textContent = a.name + '(評価済み)'; box.appendChild(s); });
     box.classList.toggle('hidden', !list.length);
   }
 
