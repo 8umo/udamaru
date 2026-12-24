@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-24 00:10) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-24 12:52) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -290,7 +290,7 @@
   .ppaper td.c { text-align: center; white-space: nowrap; }
   .ppaper td.nm b { font-weight: 700; }
   .ppaper .kana { display: block; font-size: 8pt; color: #333; }
-  .ppaper .plist td:nth-child(3), .ppaper .plist td:nth-child(5) { white-space: nowrap; }
+  .ppaper .plist td:nth-child(3), .ppaper .plist td:nth-child(4) { white-space: nowrap; }
   .ppaper .plist td:last-child { width: 22%; }
   .ppaper tr { page-break-inside: avoid; }
   .ppaper .pnote { font-size: 8.5pt; color: #333; margin-top: 3mm; line-height: 1.7; }
@@ -381,7 +381,7 @@
 
   <!-- メイン -->
   <section id="form" class="hidden">
-    <!-- Yui+(全イベント担当)でログインしているときだけ出す -->
+    <!-- Yui+(全権限ユーザー)でログインしているときだけ出す -->
     <div id="admCard" class="admcard hidden">
       <div class="adm-t">Yui+ 承認待ち</div>
       <div class="adm-n">評価 <b id="admR">-</b> 件 ・ イベント <b id="admE">-</b> 件</div>
@@ -1122,7 +1122,7 @@
   }
   function closeOverview() { $('overview').classList.add('hidden'); }
 
-  // 修正ボタンは自分の団体のイベント(全イベント担当はすべて)
+  // 修正ボタンは自分の団体のイベント(全権限ユーザーはすべて)
   function updateEditBtn() {
     const ev = events.filter(e => e.id === $('ev').value)[0];
     renderAttendEvent();   // 修正のリンクは見出しの中にある
@@ -1245,7 +1245,7 @@
     const line = (ic, text) => { const l = mk('div', 'l'); l.innerHTML = ic; l.appendChild(mk('span', '', text)); m.appendChild(l); return l; };
     if (ev.place) line(IC_PIN, ev.place);
     const dl = line(IC_CAL, ev.days || ev.date || '');
-    if (withEdit && (ev.mine !== false || allEvents)) {   // 修正できるのは自分の団体のイベント(全イベント担当はすべて)
+    if (withEdit && (ev.mine !== false || allEvents)) {   // 修正できるのは自分の団体のイベント(全権限ユーザーはすべて)
       const ed = mk('a', 'ev-edit', '▶ このイベントを修正');
       ed.href = '#'; ed.onclick = (e) => { e.preventDefault(); openEventForm(true); };
       m.appendChild(ed);   // 日付の下の行に右寄せ
@@ -1348,7 +1348,7 @@
     box.innerHTML = '';
     list.forEach(a => {
       const s = document.createElement('span');
-      s.textContent = a.name + '(' + a.grade + ')';
+      s.textContent = a.name + (a.grade ? '(' + a.grade + ')' : '');
       if (here[a.id]) s.className = 'done';
       box.appendChild(s);
     });
@@ -1369,7 +1369,7 @@
     const d = new Date();
     const today = d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日';
     const body = rows.map((r, i) => '<tr><td class="c">' + (i + 1) + '</td><td class="c">' + esc(r.c.id) + '</td><td class="nm"><b>' + esc(r.c.name) + '</b>' +
-      (r.c.kana ? '<span class="kana">' + esc(r.c.kana) + '</span>' : '') + '</td><td class="c">' + esc(r.c.grade) + '</td><td>' + esc(r.c.school) +
+      (r.c.kana ? '<span class="kana">' + esc(r.c.kana) + '</span>' : '') + '</td><td class="c">' + esc(r.c.grade) +
       '</td><td class="c">' + (applied[r.c.id] ? '○' : '') + '</td><td class="c">' + r.how + '</td><td class="c">' + (r.done ? '評価済み' : '') + '</td><td></td></tr>').join('');
     $('plistPaper').innerHTML =
       '<div class="phead"><h1>参加者リスト</h1><div class="sub">地域貢献ポイント「うだまる」 ― 作成日 ' + today + '</div></div><div class="pbody">' +
@@ -1378,8 +1378,8 @@
       '<tr><th>場所</th><td>' + esc(ev.place) + '</td></tr>' +
       '<tr><th>実施団体</th><td>' + esc(ev.orgName || ORG_NAME) + '</td></tr>' +
       '<tr><th>受付済</th><td><b>' + rows.length + '</b>人 (応募 : ' + (roster.apps || []).length + '人' + (cap ? ' / 定員 ' + esc(cap) + '人' : '') + ')</td></tr></table>' +
-      '<table class="plist"><thead><tr><th>No</th><th>うだまるID</th><th>名前</th><th>学年</th><th>学校</th><th>応募</th><th>受付</th><th>評価</th><th>備考</th></tr></thead><tbody>' +
-      (body || '<tr><td colspan="9" class="c">まだ受付した人はいません</td></tr>') + '</tbody></table>' +
+      '<table class="plist"><thead><tr><th>No</th><th>うだまるID</th><th>名前</th><th>年齢</th><th>応募</th><th>受付</th><th>評価</th><th>備考</th></tr></thead><tbody>' +
+      (body || '<tr><td colspan="8" class="c">まだ受付した人はいません</td></tr>') + '</tbody></table>' +
       '<p class="pnote">※ 受付 : QR = 会員証QRコードスキャンで受付 / 検索 = 名前で検索して追加<br>' +
       '※ このリストには個人情報が含まれます。取り扱いには厳重にご注意のうえ、目的外の使用・第三者への共有はお控えください。</p>' +
       '<div class="pfoot">地域貢献ポイント「うだまる」 ― 発行 : Yui+</div></div>';
@@ -1549,7 +1549,7 @@
         const div = document.createElement('div');
         div.className = 'hit';
         const span = document.createElement('span');
-        span.textContent = c.name + '(' + c.school + ' ' + c.grade + ')';
+        span.textContent = c.name + (c.grade ? '(' + c.grade + ')' : '');
         const b = document.createElement('button');
         b.className = 'mini';
         // 申請済み(評価を送った人)・受付済み(QRで出席した人)は、検索から足せない

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/index.html(2026-12-23 21:23) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/index.html(2026-12-24 12:52) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -435,17 +435,7 @@
       <input type="text" id="rKana" class="nocap" placeholder="例:うだ たろう" maxlength="40" autocomplete="off">
       <label class="f" for="rBirth">生年月日 <span class="req">必須</span></label>
       <input type="date" id="rBirth" class="fsel" max="2030-12-31">
-      <p class="note" style="margin:4px 0 0">引き継ぎコードを忘れたときの本人確認に使います。</p>
-      <label class="f" for="rGrade">学年・区分 <span class="req">必須</span></label>
-      <select id="rGrade" class="fsel">
-        <option value="">選んでください</option>
-        <option>小1</option><option>小2</option><option>小3</option><option>小4</option><option>小5</option><option>小6</option>
-        <option>中1</option><option>中2</option><option>中3</option>
-        <option>高1</option><option>高2</option><option>高3</option>
-        <option>大学生</option><option>成人</option>
-      </select>
-      <label class="f" for="rSchool">学校・職業 <span class="opt">任意</span></label>
-      <input type="text" id="rSchool" class="nocap" placeholder="例:榛原小学校、会社員" maxlength="30" autocomplete="off">
+      <p class="note" style="margin:4px 0 0">年齢の表示と、引き継ぎコードを忘れたときの本人確認に使います。</p>
       <div class="f">性別 <span class="opt">任意</span></div>
       <div class="gsel" id="rGender">
         <label><input type="radio" name="rg" value="男性"><span>男性</span></label>
@@ -788,7 +778,7 @@
     $('line').textContent = d.rank.line;
     $('chara').src = d.rank.image || DEFAULT_IMAGE;
     $('rank').textContent = d.rank.name + ' | ' + d.rank.title;
-    // 1行目:名前+さん / 2行目:ID と(かな・学年)
+    // 1行目:名前+さん / 2行目:ID と(かな・年齢)
     $('hdr').textContent = d.name;
     const hs = document.createElement('small'); hs.textContent = 'さん';
     $('hdr').appendChild(hs);
@@ -1539,19 +1529,18 @@
   async function register() {
     $('regErr').textContent = '';
     const g = document.querySelector('input[name=rg]:checked');
-    const req = { action: 'register', name: $('rName').value, kana: $('rKana').value, grade: $('rGrade').value,
-                  school: $('rSchool').value, gender: g ? g.value : '', birth: $('rBirth').value, agree: $('rAgree').checked };
+    const req = { action: 'register', name: $('rName').value, kana: $('rKana').value,
+                  gender: g ? g.value : '', birth: $('rBirth').value, agree: $('rAgree').checked };
     if (!req.name.trim()) { $('regErr').textContent = '名前を入れてください。'; return; }
     if (!req.kana.trim()) { $('regErr').textContent = 'ふりがなを入れてください。'; return; }
     if (!req.birth) { $('regErr').textContent = '生年月日を入れてください。'; return; }
-    if (!req.grade) { $('regErr').textContent = '学年・区分を選んでください。'; return; }
     if (!req.agree) { $('regErr').textContent = '「入力した内容の使い方」を読んで、チェックを入れてください。'; return; }
     $('btnReg').disabled = true;
     try {
       const data = await api(req);
       children = data.children;
-      ['rName', 'rKana', 'rSchool', 'rBirth'].forEach(id => { $(id).value = ''; });
-      $('rGrade').value = ''; $('rAgree').checked = false;
+      ['rName', 'rKana', 'rBirth'].forEach(id => { $(id).value = ''; });
+      $('rAgree').checked = false;
       document.querySelector('input[name=rg][value=""]').checked = true;
       const a = data.added;
       await openChild(a.id);
