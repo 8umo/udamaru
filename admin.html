@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/admin.html(2026-12-23 19:57) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/admin.html(2026-12-24 13:32) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -577,7 +577,8 @@
     if (!await uiConfirm('表示中の評価 ' + ids.length + '件を、まとめて承認しますか?')) return;
     $('bulk').classList.add('hidden');
     let ng = 0;
-    for (const id of ids) { try { await api({ action: 'approve', id: id }); } catch (e) { if (handleErr(e)) return; ng++; } }
+    try { ng = (await api({ action: 'approveMany', ids: ids })).ng || 0; }   // 1回でまとめて承認(パートナーへのお知らせも1つにまとまる)
+    catch (e) { if (handleErr(e)) return; uiAlert(e.message); }
     if (ng) uiAlert(ng + '件は承認できませんでした(すでに処理済みなど)。');
     render();
   }
