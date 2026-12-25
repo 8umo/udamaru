@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-24 12:52) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-25 21:29) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -304,6 +304,8 @@
     .ppaper th, .ppaper td { font-size: 10.5px; padding: 5px 5px; }
     .ppaper .plist td:last-child { min-width: 0; width: 18%; }
   }
+  .nmail { border-top: 1px solid #e5e5e5; margin-top: 12px; padding-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .nmail b { word-break: break-all; }
 </style>
 </head>
 <body>
@@ -516,6 +518,17 @@
         <button class="gray hidden" id="btnLineUnlink" onclick="lineUnlink()">このLINEとの接続を解除する</button>
         <p class="note hidden" id="nLinkedNote">つないだLINEにお知らせが届きます。届かないときは、うだまるの公式アカウントが友だち追加されているか確かめてください。</p>
       </div>
+      <div class="nmail">
+        <div class="note" style="margin:0">登録のメールアドレス:<b id="nMailNow"></b></div>
+        <button class="gray" id="btnMailChg" onclick="toggleMailChg()">メールアドレスを変える</button>
+        <div id="mailChgForm" class="hidden">
+          <label class="f" for="newMail">新しいメールアドレス</label>
+          <input type="email" id="newMail" autocomplete="email" placeholder="例:info@example.com">
+          <button class="sub" id="btnMailSend" onclick="sendMailChg()">確認メールを送る</button>
+          <p class="note">新しいメールアドレスに確認のメールが届きます。メールのリンクを開くと切りかわります(30分以内)。</p>
+        </div>
+        <p class="note hidden" id="mailChgMsg"></p>
+      </div>
       <div id="nErr" class="err"></div>
       <button onclick="saveNotify()">保存する</button>
       <button class="sub" onclick="closeNotify()">閉じる</button>
@@ -614,6 +627,7 @@
   function renderNotify(st) {
     document.querySelectorAll('input[name=nmode]').forEach(r => { r.checked = r.value === st.mode; });
     $('nMailSt').textContent = st.hasEmail ? '' : '(メールアドレス未登録)';
+    $('nMailNow').textContent = st.email || '(未登録)';
     $('nLineSt').textContent = st.lineLinked ? '(つながっています)' : '(まだつながっていません)';
     nLinked = !!st.lineLinked;
     showLineStep(false);
@@ -624,7 +638,24 @@
     $('notifyBox').classList.remove('hidden');
     try { renderNotify(await api({ action: 'notifyGet' })); } catch (e) { $('nErr').textContent = e.message; }
   }
-  function closeNotify() { $('notifyBox').classList.add('hidden'); }
+  function closeNotify() { $('notifyBox').classList.add('hidden'); $('mailChgForm').classList.add('hidden'); $('mailChgMsg').classList.add('hidden'); }
+  // メールアドレスを変える:新しいアドレスに確認メールを送る
+  function toggleMailChg() {
+    $('mailChgForm').classList.toggle('hidden'); $('mailChgMsg').classList.add('hidden');
+    $('newMail').value = ''; $('nErr').textContent = '';
+  }
+  async function sendMailChg() {
+    $('nErr').textContent = '';
+    const m = $('newMail').value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m)) { $('nErr').textContent = 'メールアドレスを正しく入れてください。'; return; }
+    $('btnMailSend').disabled = true;
+    try {
+      const r = await api({ action: 'mailChangeStart', email: m });
+      $('mailChgForm').classList.add('hidden');
+      $('mailChgMsg').textContent = r.msg; $('mailChgMsg').classList.remove('hidden');
+    } catch (e) { $('nErr').textContent = e.message; }
+    $('btnMailSend').disabled = false;
+  }
   async function saveNotify() {
     const r = document.querySelector('input[name=nmode]:checked');
     if (!r) { $('nErr').textContent = '受け取り方を選んでください。'; return; }
@@ -703,6 +734,18 @@
     } catch (e) { $('loginMsg').classList.add('hidden'); $('loginErr').textContent = e.message; }
   }
   if (verifyToken) doVerify();
+  // メールアドレス変更の確認リンク(?mailchg=...)から開いたとき
+  const mailToken = new URLSearchParams(location.search).get('mailchg') || '';
+  async function doMailChange() {
+    history.replaceState(null, '', location.pathname);
+    $('loginMsg').textContent = 'メールアドレスを確認しています…'; $('loginMsg').classList.remove('hidden');
+    try {
+      const r = await api({ action: 'mailChange', mailToken: mailToken });
+      $('loginMsg').textContent = r.msg + ' 次からは新しいメールアドレスでもログインできます。';
+      if (r.loginId && !$('lid').value) $('lid').value = r.loginId;
+    } catch (e) { $('loginMsg').classList.add('hidden'); $('loginErr').textContent = e.message; }
+  }
+  if (mailToken) doMailChange();
 
   // ===== パスワードを忘れたとき =====
   function showForgot() {
@@ -920,7 +963,7 @@
   // ページを開き直したとき:6時間以内ならログインしたままにする
   (async function resume() {
     const t = loadToken();
-    if (!t || resetToken || verifyToken) { document.documentElement.classList.remove('resuming'); return; }
+    if (!t || resetToken || verifyToken || mailToken) { document.documentElement.classList.remove('resuming'); return; }
     show('');
     waitStart();   // 読み込みが全部終わるまで「ちょっと待ってね」を出したままにする(1回だけ)
     try { token = t; await applySession(await api({ action: 'resume' })); }
