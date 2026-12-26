@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-26 23:42) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-27 00:43) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -14,7 +14,7 @@
   header { position: relative; padding-top: 16px; }
   header::after { content: 'うだまるシステム ver2.0.0'; position: absolute; top: 3px; right: 8px; font-size: 9px; font-weight: normal; letter-spacing: 0; opacity: .75; pointer-events: none; }
   header img { width: 46px; height: 46px; flex: none; }
-  header small { display: block; font-weight: normal; font-size: 13px; margin-top: 2px; }
+  header small { display: block; font-weight: bold; font-size: 19px; margin-top: 1px; color: #025f2d; line-height: 1.3; }   /* 団体名(〇〇 様)を大きく */
   header small:empty { display: none; }
   header .ttl { flex: 1; min-width: 0; }
   header button.logout { width: auto; flex: none; margin: 0; padding: 7px 10px; font-size: 12px; background: #fff; color: #04a046; border: 1px solid #06c755; }
@@ -57,6 +57,20 @@
 
   /* 振り返り日記 */
   #ev { font-size: 13px; }
+  /* 実施イベントの選択:iPhoneのプルダウンは文字が大きくなるので、自分で作った一覧で選ぶ */
+  .evsel-native { position: absolute !important; width: 1px !important; height: 1px !important; opacity: 0; pointer-events: none; }
+  .evbtn { display: flex; align-items: center; width: 100%; margin: 6px 0 0; padding: 11px 36px 11px 12px; background: #fff; color: #222; border: 1px solid #a8e8c2; border-radius: 10px; font-size: 14px; font-weight: normal; text-align: left; position: relative; }
+  .evbtn span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.4; }
+  .evbtn::after { content: ''; position: absolute; right: 14px; top: 50%; width: 8px; height: 8px; border-right: 2px solid #06c755; border-bottom: 2px solid #06c755; transform: translateY(-70%) rotate(45deg); }
+  .evpick { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 60; display: flex; align-items: flex-end; justify-content: center; }
+  .evpick-box { background: #fff; width: 100%; max-width: 520px; max-height: 75vh; border-radius: 16px 16px 0 0; display: flex; flex-direction: column; padding-bottom: env(safe-area-inset-bottom); }
+  .evpick-h { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid #eee; font-weight: bold; font-size: 14px; color: #03793a; }
+  .evpick-h button { width: auto; margin: 0; padding: 6px 12px; font-size: 13px; background: #eee; color: #333; }
+  .evpick-list { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .evpick-list button { display: block; width: 100%; margin: 0; padding: 11px 16px 11px 34px; background: #fff; color: #222; border: none; border-bottom: 1px solid #f0f0f0; border-radius: 0; font-size: 13px; font-weight: normal; text-align: left; line-height: 1.45; position: relative; }
+  .evpick-list button.on { background: #eaf8ef; color: #03793a; font-weight: bold; }
+  .evpick-list button.on::before { content: '✓'; position: absolute; left: 13px; top: 11px; color: #06c755; }
+  .evpick-list small { display: block; color: #777; font-size: 11.5px; font-weight: normal; }
   #allNote { display: none; }
   #tabAttend.allmode > * { display: none; }
   #tabAttend.allmode > #allNote { display: block; }
@@ -164,6 +178,10 @@
   .adm-t { font-weight: bold; color: #03793a; font-size: 14px; flex: 1 1 100%; }
   .adm-n { font-size: 14px; flex: 1; } .adm-n b { color: #c0392b; font-size: 18px; }
   .admcard button { width: auto; margin: 0; padding: 9px 14px; font-size: 14px; font-weight: bold; }
+  .adm-q { flex: 1 1 100%; order: -1; text-align: right; font-size: 12px; color: #555; margin-top: -2px; }   /* LINE通知の残り(確認するボタンの上) */
+  .adm-q b { color: #03793a; font-size: 15px; margin: 0 1px; }
+  .adm-q.low b { color: #c0392b; }
+  .adm-t { order: -2; }
   .forgot { display: block; margin: 12px auto 0; font-size: 13px; }
   .okmsg { white-space: pre-line; margin-top: 10px; background: #e6f9ee; border-radius: 10px; padding: 10px 12px; font-size: 13px; line-height: 1.6; color: #03793a; }
   .linkbtn { background: none; color: #06c755; text-decoration: underline; padding: 6px 0 0; margin: 0; width: auto; font-size: 14px; }
@@ -324,7 +342,7 @@
   html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   * { min-width: 0; overflow-wrap: anywhere; }
   button, .chip, .tag { word-break: keep-all; }
-  header .ttl { font-size: clamp(14px, 4.2vw, 17px); line-height: 1.35; }
+  header .ttl { font-size: clamp(11px, 3.3vw, 13px); line-height: 1.35; }   /* 「パートナーページ」は小さく */
   .child-top { padding-right: 56px; }
   .child-del { white-space: nowrap; }
   .cnt { white-space: nowrap; }
@@ -410,8 +428,9 @@
   <section id="form" class="hidden">
     <!-- Yui+(全権限ユーザー)でログインしているときだけ出す -->
     <div id="admCard" class="admcard hidden">
-      <div class="adm-t">Yui+ 承認待ち</div>
+      <div class="adm-t">承認待ち</div>
       <div class="adm-n">評価 <b id="admR">-</b> 件 ・ イベント <b id="admE">-</b> 件</div>
+      <div class="adm-q hidden" id="admQ"></div>
       <button id="btnAdm" onclick="openAdmin()">確認する</button>
     </div>
     <div class="ptabs">
@@ -423,7 +442,8 @@
       <div id="facBanner"><b>ファシリテーター(一時ID)でログイン中</b><br>進行役 : <span id="facName"></span> さん<br>使える期間 : <span id="facExp"></span><br>このイベントの「出欠をとる」と「評価してYui+に申請する」ができます。</div>
       <div class="orgrow"><button id="btnNotify" class="mini sub" onclick="openNotify()">🔔 お知らせ方法</button><h2 id="org"></h2></div>
       <label class="f" for="ev">実施イベント</label>
-      <select id="ev" onchange="changeEvent()"></select>
+      <select id="ev" onchange="changeEvent()" class="evsel-native" tabindex="-1" aria-hidden="true"></select>
+      <button type="button" id="evBtn" class="evbtn" onclick="openEvPick()"><span id="evBtnT"></span></button>
       <div id="atEv" class="dy-ev hidden"></div>
     </div>
 
@@ -874,7 +894,15 @@
 
   // ===== Yui+:承認待ちの確認 =====
   async function loadAdminCounts() {
-    try { const c = await api({ action: 'adminCounts' }, true); $('admR').textContent = c.reports; $('admE').textContent = c.events; } catch (e) {}
+    try {
+      const c = await api({ action: 'adminCounts' }, true); $('admR').textContent = c.reports; $('admE').textContent = c.events;
+      // LINE通知の今月の残り(上限がないとき・止めているときは、そう出す)
+      const q = $('admQ'), l = c.line || {};
+      q.classList.toggle('hidden', !l.mode);
+      q.classList.toggle('low', l.mode === 'free' && l.left <= 20);
+      if (l.mode === 'free') { q.innerHTML = 'LINE通知上限まで あと<b></b>通'; q.querySelector('b').textContent = l.left; }
+      else q.textContent = l.mode === 'off' ? 'LINE通知 : 停止中' : l.mode === 'paid' ? 'LINE通知 : 有料プラン(上限なし)' : l.mode === 'unlimited' ? 'LINE通知 : 上限なし' : '';
+    } catch (e) {}
   }
   async function openAdmin(editId) {
     // LINEの中のブラウザは新しい画面を開けないことがあるので、この画面のまま開く(左上の「<」で戻れる)
@@ -926,7 +954,7 @@
     if (res.notify) renderNotify(res.notify);
     const dl = deepLink; deepLink = null;
     if (dl && !facMode && dl.child) diaryFocus = dl.child;
-    if (dl && !facMode && events.some(e => e.id === dl.ev)) { $('ev').value = dl.ev; updateAllMode(); renderAttendEvent(); updateEditBtn(); }
+    if (dl && !facMode && events.some(e => e.id === dl.ev)) { $('ev').value = dl.ev; syncEvBtn(); updateAllMode(); renderAttendEvent(); updateEditBtn(); }
     await setTab(dl && !facMode ? dl.tab : 'attend');
     show('form');
     await loadAttendees();
@@ -1033,6 +1061,37 @@
 
 
   let curTab = 'attend';
+  // ===== 実施イベントを選ぶ一覧(小さめの文字。主催は2行目に) =====
+  function syncEvBtn() {
+    const sel = $('ev'), o = sel.options[sel.selectedIndex];
+    $('evBtnT').textContent = o ? o.textContent : '';
+    $('evBtn').disabled = sel.options.length <= 1 && !(o && o.value);
+  }
+  function openEvPick() {
+    const sel = $('ev');
+    if (!sel.options.length) return;
+    const bg = document.createElement('div'); bg.className = 'evpick';
+    const box = document.createElement('div'); box.className = 'evpick-box';
+    const h = document.createElement('div'); h.className = 'evpick-h';
+    const t = document.createElement('span'); t.textContent = '実施イベントを選ぶ';
+    const x = document.createElement('button'); x.type = 'button'; x.textContent = '閉じる';
+    const close = () => bg.remove();
+    x.onclick = close; bg.onclick = (e) => { if (e.target === bg) close(); };
+    h.appendChild(t); h.appendChild(x); box.appendChild(h);
+    const list = document.createElement('div'); list.className = 'evpick-list';
+    let cur = null;
+    [...sel.options].forEach(o => {
+      const b = document.createElement('button'); b.type = 'button';
+      const m = o.textContent.match(/^(.*?)\s*\(主催:(.*)\)$/);   // 「(主催:〇〇)」は2行目に小さく
+      b.appendChild(document.createTextNode(m ? m[1] : o.textContent));
+      if (m) { const sm = document.createElement('small'); sm.textContent = '主催 : ' + m[2]; b.appendChild(sm); }
+      if (o.value === sel.value) { b.classList.add('on'); cur = b; }
+      b.onclick = () => { close(); if (sel.value !== o.value) { sel.value = o.value; sel.dispatchEvent(new Event('change')); } };
+      list.appendChild(b);
+    });
+    box.appendChild(list); bg.appendChild(box); document.body.appendChild(bg);
+    if (cur) cur.scrollIntoView({ block: 'center' });
+  }
   function fillEvents() {
     const sel = $('ev');
     const before = sel.value;
@@ -1041,6 +1100,7 @@
       const o = document.createElement('option');
       o.value = ''; o.textContent = 'まだイベントがありません(下のボタンから登録できます)';
       sel.appendChild(o);
+      syncEvBtn();
       return;
     }
     if (curTab === 'diary') {   // 「全てのイベント」は振り返り日記のときだけ
@@ -1056,6 +1116,7 @@
     });
     // 前に選んでいたイベントのまま(なければ一番上のイベント)
     sel.value = [...sel.options].some(o => o.value === before) ? before : events[0].id;
+    syncEvBtn();
     updateAllMode();
     renderAttendEvent();
   }
@@ -1246,6 +1307,7 @@
   }
 
   async function changeEvent() {
+    syncEvBtn();
     updateAllMode();
     renderAttendEvent();
     updateEditBtn();
