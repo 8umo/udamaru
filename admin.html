@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/admin.html(2026-12-26 11:03) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/admin.html(2026-12-26 23:42) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -94,6 +94,13 @@
   .tchips { display: flex; flex-wrap: wrap; gap: 6px; }
   .tchips label { display: flex; align-items: center; gap: 4px; padding: 5px 10px; border: 1px solid #bfe6e1; border-radius: 16px; font-size: 13px; cursor: pointer; }
   .tchips input { margin: 0; }
+  .ratio { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+  .ratio input { flex: 1; accent-color: #0e8c87; height: 28px; margin: 0; padding: 0; }
+  .ratio b { min-width: 48px; text-align: right; font-size: 17px; color: #0e6e6a; }
+  .ratio-scale { display: flex; justify-content: space-between; font-size: 11px; color: #666; margin: 0 58px 0 2px; }
+  .efpt { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; padding: 10px 14px; border-radius: 10px; background: #e6f5f3; color: #0e6e6a; font-weight: bold; }
+  .efpt small { font-weight: normal; color: #4a7a75; }
+  .efpt b { font-size: 22px; white-space: nowrap; }
   .tchips label:has(input:checked) { background: #d6f2ee; border-color: #0e8c87; }
   .imgrow { display: flex; gap: 10px; align-items: flex-start; }
   .imgrow img { width: 84px; height: 84px; object-fit: cover; border-radius: 10px; background: #f2f2f2; flex: none; }
@@ -164,6 +171,11 @@
   .back { display: inline-block; margin: 2px 0 10px; color: #0e6f6a; font-size: 14px; text-decoration: underline; }
   #tReports .cnt, #tEvents .cnt { font-size: 18px; font-weight: bold; color: #e53935; }
   #tReports.on .cnt, #tEvents.on .cnt { color: #ffd54f; }
+
+  /* Androidの文字サイズを大きくしているときも崩れにくくする */
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  * { min-width: 0; overflow-wrap: anywhere; }
+  button, .chip, .tag { word-break: keep-all; }
 </style>
 </head>
 <body>
@@ -241,8 +253,14 @@
     <input type="text" id="eName">
     <label class="f" for="eCat">カテゴリー <small>(マイページの緑の帯に出ます)</small></label>
     <select id="eCat"></select>
-    <label class="f">付与するポイント <small>(評価のときに付くポイント。1つ選びます)</small></label>
+    <label class="f">活動区分 <small>(1つ選びます)</small></label>
     <div id="ePts" class="tchips"></div>
+    <label class="f" for="eHours">実働時間 <small>(0.5時間きざみ)</small></label>
+    <select id="eHours" onchange="eCalc()"></select>
+    <label class="f" for="eRatio">比率 <small>(活動の内容で調整します。ふつうは1.0)</small></label>
+    <div class="ratio"><input type="range" id="eRatio" min="0.5" max="1.5" step="0.1" value="1" oninput="eCalc()"><b id="eRatioV">×1.0</b></div>
+    <div class="ratio-scale"><span>0.5</span><span>1.0</span><span>1.5</span></div>
+    <div class="efpt"><span>付与ポイント <small>(実働時間 × 比率)</small></span><b id="ePtV">―</b></div>
     <label class="f" for="eUrl">詳細URL <small>(チラシやホームページがあれば)</small></label>
     <input type="text" id="eUrl" placeholder="https://…">
     <label class="f">アイキャッチ画像 <small>(マイページに出る四角い画像。なければ、うだまるが出ます)</small></label>
@@ -309,6 +327,7 @@
   function catBreakdown(t, total) {
     const map = {}; CATS.forEach(c => { map[c.name] = c.pt; });
     const names = String(t || '').split(/[+、,]/).map(x => x.trim()).filter(Boolean);
+    if (names.length === 1 && total !== undefined && total !== null && total !== '') return [{ name: names[0], pt: Number(total) }];   // 区分1つ:実働時間×比率のポイントをそのまま
     const sum = names.reduce((a, n) => a + (map[n] || 0), 0);
     const ok = names.every(n => map[n] !== undefined) && (total === undefined || total === null || total === '' || Number(total) === sum);
     return names.map(n => ({ name: n, pt: ok ? map[n] : null }));
@@ -604,7 +623,7 @@
       (r.catList && r.catList.length ? r.catList : CATS).forEach(c => {
         const l = el('label'); const i = el('input'); i.type = 'radio'; i.name = 'rCat'; i.value = c.name; i.dataset.pt = c.pt; i.onchange = rTotal;   // 活動区分は1つだけ
         i.checked = r.cats.indexOf(c.name) >= 0 && !cb.querySelector('input:checked');
-        l.appendChild(i); l.appendChild(el('b', '', c.pt + 'pt')); l.appendChild(document.createTextNode(c.name)); cb.appendChild(l);
+        l.appendChild(i); l.appendChild(el('b', '', (r.evPt !== null && r.evPt !== undefined ? r.evPt : c.pt) + 'pt')); l.appendChild(document.createTextNode(c.name)); cb.appendChild(l);
       });
       rTotal(); drawRates();
       $('rComment').value = r.comment;
@@ -617,6 +636,7 @@
   function rTotal() {
     const on = Array.from(document.querySelectorAll('#rForm .cats input:checked'));
     let t = 0; on.forEach(c => { t += Number(c.dataset.pt); });
+    if (on.length && rCur && rCur.evPt !== null && rCur.evPt !== undefined) t = rCur.evPt;   // 実働時間×比率のイベントは、そのポイント
     // 活動区分が前と同じなら、ポイントは前のまま(あとで設定の点数を変えても変わらない)
     if (rCur && rCur.catsText && on.map(c => c.value).join('+') === rCur.catsText) t = rCur.point;
     $('rSum').textContent = t;
@@ -726,8 +746,12 @@
       (e.catList && e.catList.length ? e.catList : CATS).forEach(c => {
         const l = el('label'); const i = el('input'); i.type = 'radio'; i.name = 'ePt'; i.value = c.name;
         i.checked = (e.cats || [])[0] === c.name;
-        l.appendChild(i); l.appendChild(document.createTextNode(c.pt + 'pt ' + c.name)); pb.appendChild(l);
+        l.appendChild(i); l.appendChild(document.createTextNode(c.name)); pb.appendChild(l);   // ポイントは実働時間×比率で決まるので、区分は名前だけ
       });
+      const hs = $('eHours'); hs.innerHTML = '<option value="">選んでください</option>';
+      for (let h = 0.5; h <= 8; h += 0.5) { const o = el('option', '', h + '時間'); o.value = String(h); hs.appendChild(o); }
+      hs.value = e.hours ? String(Number(e.hours)) : '';
+      $('eRatio').value = String(e.ratio || 1); eCalc();
       eSetImage(e.image || '');
       $('eErr').textContent = '';
       $('eForm').classList.remove('hidden');
@@ -750,6 +774,12 @@
     img.onerror = () => { $('eErr').textContent = '画像を読み込めませんでした。'; $('eSave').disabled = false; };
     img.src = URL.createObjectURL(f);
   }
+  // 付与ポイント = 実働時間 × 比率(小数第1位まで)
+  function eCalc() {
+    const r = Number($('eRatio').value) || 1, h = Number($('eHours').value) || 0;
+    $('eRatioV').textContent = '×' + r.toFixed(1);
+    $('ePtV').textContent = h ? (Math.round(h * r * 10) / 10) + 'pt' : '―';
+  }
   async function saveEvent() {
     $('eErr').textContent = ''; $('eSave').disabled = true;
     const data = {
@@ -758,8 +788,10 @@
       category: $('eCat').value, themes: Array.from(document.querySelectorAll('#eThemes input:checked')).map(c => c.value),
       fee: $('eFee').value, capacity: $('eCap').value, desc: $('eDesc').value, url: $('eUrl').value, image: eImage,
       cats: Array.from(document.querySelectorAll('#ePts input:checked')).map(c => c.value),
+      hours: $('eHours').value, ratio: $('eRatio').value,
     };
-    if (data.cats.length !== 1) { $('eErr').textContent = '付与するポイントを1つ選んでください。'; $('eSave').disabled = false; return; }
+    if (data.cats.length !== 1) { $('eErr').textContent = '活動区分を1つ選んでください。'; $('eSave').disabled = false; return; }
+    if (!data.hours) { $('eErr').textContent = '実働時間を選んでください。'; $('eSave').disabled = false; return; }
     try { await api({ action: 'eventSave', event: data }); closeModal('eForm'); render(); }
     catch (e) { if (!handleErr(e)) $('eErr').textContent = e.message; }
     $('eSave').disabled = false;

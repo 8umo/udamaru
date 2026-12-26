@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-26 15:56) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-26 23:42) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>うだまる - 実施パートナー専用ページ</title>
+<title>うだまる パートナーページ</title>
 <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <style>
   * { box-sizing: border-box; }
@@ -191,6 +191,13 @@
   .pts label { flex: 1 1 28%; text-align: center; border: 1px solid #a8e8c2; border-radius: 10px; padding: 8px 2px; font-size: 13px; cursor: pointer; background: #fff; }
   .pts label b { display: block; font-size: 18px; }
   .pts input { display: none; }
+  .ratio { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+  .ratio input { flex: 1; accent-color: #06c755; height: 28px; margin: 0; }
+  .ratio b { min-width: 48px; text-align: right; font-size: 17px; color: #0a8f43; }
+  .ratio-scale { display: flex; justify-content: space-between; font-size: 11px; color: #666; margin: 0 58px 0 2px; }
+  .efpt { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; padding: 10px 14px; border-radius: 10px; background: #eaf8ef; color: #0a6b34; font-weight: bold; }
+  .efpt small { font-weight: normal; color: #4a7a5c; }
+  .efpt b { font-size: 22px; white-space: nowrap; }
   .pts label:has(input:checked) { background: #06c755; color: #fff; border-color: #06c755; }
   .pts label:has(input:disabled) { cursor: default; }
   .pt-note { display: flex; justify-content: space-between; font-size: 12px; color: #888; margin-top: 4px; }
@@ -273,9 +280,12 @@
   .pbar { position: sticky; top: 0; z-index: 5; background: #17607a; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; }
   .pbar a { color: #fff; font-weight: bold; text-decoration: none; font-size: 15px; }
   .pbar button { width: auto; margin: 0; background: #fff; color: #17607a; border-radius: 20px; padding: 9px 16px; font-size: 14px; }
+  .pbar .pbtns { display: flex; gap: 6px; }
+  .pbar button.sub { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.7); }
+  @media (max-width: 430px) { .pbar { padding: 10px; } .pbar button { padding: 8px 11px; font-size: 12.5px; } .pbar a { font-size: 14px; } }
   /* A4ヨコの紙。スマホでは紙ごと画面の幅に縮めて見せる */
   .pwrap { overflow: hidden; }
-  /* 活動報告書と同じ雰囲気(青緑の帯・明朝体) */
+  /* 活動証明書と同じ雰囲気(青緑の帯・明朝体) */
   .ppaper { width: 297mm; margin: 14px auto; background: #fff; padding: 0 0 8mm; box-shadow: 0 2px 12px rgba(0,0,0,.12); color: #111; transform-origin: top left;
     font-family: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif JP", "Noto Serif CJK JP", serif; font-weight: 500; line-height: 1.5; -webkit-text-size-adjust: 100%; }
   .ppaper .phead { background: #17607a; color: #fff; text-align: center; padding: 8mm 10mm 5mm; }
@@ -309,6 +319,18 @@
   }
   .nmail { border-top: 1px solid #e5e5e5; margin-top: 12px; padding-top: 10px; display: flex; flex-direction: column; gap: 8px; }
   .nmail b { word-break: break-all; }
+
+  /* Androidの文字サイズを大きくしているときも崩れにくくする */
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  * { min-width: 0; overflow-wrap: anywhere; }
+  button, .chip, .tag { word-break: keep-all; }
+  header .ttl { font-size: clamp(14px, 4.2vw, 17px); line-height: 1.35; }
+  .child-top { padding-right: 56px; }
+  .child-del { white-space: nowrap; }
+  .cnt { white-space: nowrap; }
+  .h2row { flex-wrap: wrap; row-gap: 4px; }
+  .pts label { word-break: keep-all; line-height: 1.35; }
+  .pt-note { flex-wrap: wrap; gap: 4px; }
 </style>
 </head>
 <body>
@@ -316,7 +338,7 @@
   // ログインしたままのとき(ページの更新など)は、ログイン画面を出さずに前の画面へもどす
   try { if (localStorage.getItem('udamaru_partner_token') && !/[?&](reset|verify)=/.test(location.search)) document.documentElement.classList.add('resuming'); } catch (e) {}
 </script>
-<header><img src="img/yuitasu.png" alt="Yui+"><div class="ttl">うだまる - 実施パートナー専用ページ<small id="hdOrg"></small></div><button id="btnLogout" class="logout hidden" onclick="logout()">ログアウト</button></header>
+<header><img src="img/yuitasu.png" alt="Yui+"><div class="ttl">パートナーページ<small id="hdOrg"></small></div><button id="btnLogout" class="logout hidden" onclick="logout()">ログアウト</button></header>
 <main>
 
   <!-- ログイン -->
@@ -390,11 +412,11 @@
     <div id="admCard" class="admcard hidden">
       <div class="adm-t">Yui+ 承認待ち</div>
       <div class="adm-n">評価 <b id="admR">-</b> 件 ・ イベント <b id="admE">-</b> 件</div>
-      <button id="btnAdm" onclick="openAdmin()">確認・承認する</button>
+      <button id="btnAdm" onclick="openAdmin()">確認する</button>
     </div>
     <div class="ptabs">
       <button id="ptAttend" class="on" onclick="setTab('attend')">出欠・評価</button>
-      <button id="ptNew" onclick="openEventForm(false)">新しいイベント追加</button>
+      <button id="ptNew" onclick="openEventForm(false)">新しい活動追加</button>
       <button id="ptDiary" onclick="setTab('diary')">振り返り日記</button>
     </div>
     <div class="card" id="evCard">
@@ -418,7 +440,10 @@
       <p class="note">メンバーのLINEのマイページにある「会員証」のQRを、1人ずつ読み取ってください。</p>
       <button id="btnScan" onclick="startScan()">カメラで会員証を読む</button>
       <button id="btnStop" class="sub hidden" onclick="stopScan()">読み取りを終わる</button>
+      <button id="btnPhoto" class="sub hidden" onclick="$('qrPhoto').click()">📷 写真を撮って読み取る</button>
+      <input type="file" id="qrPhoto" accept="image/*" capture="environment" class="hidden" onchange="scanPhoto(this)">
       <div id="reader" class="hidden"></div>
+      <div id="qrFile" class="hidden"></div>
       <div id="toast" class="toast hidden"></div>
       <p class="note">受付完了した子が自動で並んで表示されます。当日、会員証を忘れた子はこちらよりID・名前で検索して追加してください。</p>
       <div class="row">
@@ -478,8 +503,14 @@
       <input type="text" id="efAddress" placeholder="例:奈良県宇陀市榛原萩原">
       <label class="f" for="efCat">カテゴリー</label>
       <select id="efCat"><option value="">選んでください</option></select>
-      <label class="f">付与するポイント <small>(評価のときに付くポイント。1つ選びます)</small></label>
+      <label class="f">活動区分 <small>(1つ選びます)</small></label>
       <div id="efPts" class="pts"></div>
+      <label class="f" for="efHours">実働時間 <small>(0.5時間きざみ)</small></label>
+      <select id="efHours" onchange="efCalc()"></select>
+      <label class="f" for="efRatio">比率 <small>(活動の内容で調整します。ふつうは1.0)</small></label>
+      <div class="ratio"><input type="range" id="efRatio" min="0.5" max="1.5" step="0.1" value="1" oninput="efCalc()"><b id="efRatioV">×1.0</b></div>
+      <div class="ratio-scale"><span>0.5</span><span>1.0</span><span>1.5</span></div>
+      <div class="efpt"><span>付与ポイント <small>(実働時間 × 比率)</small></span><b id="efPtV">―</b></div>
       <label class="f">活動テーマ <small>(いくつでも)</small></label>
       <div id="efThemes" class="chips"></div>
       <div class="two">
@@ -600,6 +631,7 @@
   function catBreakdown(t, total) {
     const map = {}; CATS.forEach(c => { map[c.name] = c.pt; });
     const names = String(t || '').split(/[+、,]/).map(x => x.trim()).filter(Boolean);
+    if (names.length === 1 && total !== undefined && total !== null && total !== '') return [{ name: names[0], pt: Number(total) }];   // 区分1つ:実働時間×比率のポイントをそのまま
     const sum = names.reduce((a, n) => a + (map[n] || 0), 0);
     const ok = names.every(n => map[n] !== undefined) && (total === undefined || total === null || total === '' || Number(total) === sum);
     return names.map(n => ({ name: n, pt: ok ? map[n] : null }));
@@ -977,7 +1009,18 @@
       if (r.loginId && !$('lid').value) $('lid').value = r.loginId;
     } catch (e) { $('loginMsg').classList.add('hidden'); $('loginErr').textContent = e.message; }
   }
+  // かんたんログインのURL(?ml=...)から開いたとき:IDとパスワードなしでログインする
+  const mlToken = new URLSearchParams(location.search).get('ml') || '';
+  async function doMagicLogin() {
+    history.replaceState(null, '', location.pathname);
+    show('');
+    waitStart();
+    try { await applySession(await api({ action: 'magicLogin', mlToken: mlToken })); }
+    catch (e) { token = ''; saveToken(''); show('login'); $('loginErr').textContent = e.message; }
+    finally { waitEnd(); document.documentElement.classList.remove('resuming'); }
+  }
   (async function resume() {
+    if (mlToken) { doMagicLogin(); return; }
     if (pvToken) { doPartnerVerify(); return; }
     const t = loadToken();
     if (!t || resetToken || verifyToken || mailToken) { document.documentElement.classList.remove('resuming'); return; }
@@ -1054,11 +1097,23 @@
     CATS.forEach(c => {
       const l = document.createElement('label');
       const r = document.createElement('input'); r.type = 'radio'; r.name = 'efPt'; r.value = c.name; r.checked = on[0] === c.name;
-      const b = document.createElement('b'); b.textContent = c.pt + 'pt';
-      l.appendChild(r); l.appendChild(b); l.appendChild(document.createTextNode(c.name));
+      l.appendChild(r); l.appendChild(document.createTextNode(c.name));   // ポイントは実働時間×比率で決まるので、区分は名前だけ
       ptBox.appendChild(l);
     });
+    // 実働時間(0.5時間きざみ)と比率
+    const hs = $('efHours'); hs.innerHTML = '<option value="">選んでください</option>';
+    for (let h = 0.5; h <= EV_HOURS_MAX; h += 0.5) { const o = document.createElement('option'); o.value = String(h); o.textContent = h + '時間'; hs.appendChild(o); }
+    hs.value = e.hours ? String(Number(e.hours)) : '';
+    $('efRatio').value = String(e.ratio || 1);
+    efCalc();
     efSetImage(e.image || '');
+  }
+  const EV_HOURS_MAX = 8;   // 実働時間のプルダウンの最大(サーバーと同じ)
+  // 付与ポイント = 実働時間 × 比率(小数第1位まで)
+  function efCalc() {
+    const r = Number($('efRatio').value) || 1, h = Number($('efHours').value) || 0;
+    $('efRatioV').textContent = '×' + r.toFixed(1);
+    $('efPtV').textContent = h ? (Math.round(h * r * 10) / 10) + 'pt' : '―';
   }
   async function openEventForm(editing) {
     $('efErr').textContent = '';
@@ -1133,8 +1188,10 @@
       themes: Array.from(document.querySelectorAll('#efThemes input:checked')).map(c => c.value),
       fee: $('efFee').value, capacity: $('efCap').value, desc: $('efDesc').value, url: $('efUrl').value, image: efImage,
       cats: Array.from(document.querySelectorAll('#efPts input:checked')).map(c => c.value),
+      hours: $('efHours').value, ratio: $('efRatio').value,
     };
-    if (ev.cats.length !== 1) { $('efErr').textContent = '付与するポイントを1つ選んでください。'; $('efSave').disabled = false; return; }
+    if (ev.cats.length !== 1) { $('efErr').textContent = '活動区分を1つ選んでください。'; $('efSave').disabled = false; return; }
+    if (!ev.hours) { $('efErr').textContent = '実働時間を選んでください。'; $('efSave').disabled = false; return; }
     try {
       const res = await api({ action: 'eventSave', event: ev });
       events = res.events;
@@ -1462,14 +1519,19 @@
   window.addEventListener('resize', fitPlist);
   window.addEventListener('beforeprint', () => { const p = $('plistPaper'); if (p) { p.style.transform = 'none'; p.style.marginLeft = '0'; $('plistWrap').style.height = 'auto'; } });
   window.addEventListener('afterprint', fitPlist);
-  // ===== 参加者リストをPDFにして、保存・送る(活動報告書と同じしくみ。LINEの中でもできる) =====
+  // ===== 参加者リストをPDFにして、保存・送る(活動証明書と同じしくみ。LINEの中でもできる) =====
   const PDF_LIBS = ['https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
                     'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'];
   function loadScript(src) {
     return new Promise((ok, ng) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = () => ng(new Error('PDFの部品を読み込めませんでした。通信のよいところで、もう一度お試しください。')); document.head.appendChild(sc); });
   }
-  async function makePlistPdf() {
-    const btn = $('btnPlistPdf'); const label = btn.textContent;
+  // PDFを登録メールアドレスに送る(保存・共有ができないブラウザでも受け取れる)
+  function blobB64_(blob) {
+    return new Promise((ok, ng) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => ng(new Error('PDFを送れませんでした。')); r.readAsDataURL(blob); });
+  }
+  async function makePlistPdf(mode) {
+    const btn = mode === 'mail' ? $('btnPlistMail') : $('btnPlistPdf'); const label = btn.textContent;
+    const other = mode === 'mail' ? $('btnPlistPdf') : $('btnPlistMail'); other.disabled = true;
     btn.disabled = true; btn.textContent = 'PDFを作っています…';
     let box = null, restoreHide = null;
     try {
@@ -1524,6 +1586,12 @@
       const ev = events.filter(e => e.id === $('ev').value)[0] || {};
       const name = ('参加者リスト_' + (ev.name || '')).replace(/[\\/:*?"<>|]/g, '').slice(0, 60) + '.pdf';
       const blob = pdf.output('blob');
+      if (mode === 'mail') {
+        btn.textContent = 'メールを送っています…';
+        const r = await api({ action: 'mailPdf', name: name, pdf: await blobB64_(blob) });
+        alert(r.msg || '登録メールアドレス宛にPDFを送りました。');
+        return;
+      }
       const file = new File([blob], name, { type: 'application/pdf' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         try { await navigator.share({ files: [file] }); }   // title は付けない(名前だけの .txt が一緒に送られるため)
@@ -1538,7 +1606,7 @@
     } finally {
       if (restoreHide) restoreHide();
       if (box) box.remove();
-      btn.disabled = false; btn.textContent = label;
+      btn.disabled = false; btn.textContent = label; other.disabled = false;
     }
   }
   function closePlist() {
@@ -1562,8 +1630,36 @@
       await scanner.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 230, height: 230 } }, onScan, () => {});
       toast('会員証のQRをカメラに映してください', 'ok');
     } catch (e) {
-      toast('カメラを起動できませんでした。カメラの使用を許可してください。', 'ng');
       resetScanButtons();
+      toast(camErrMsg_(e), 'ng');
+      $('btnPhoto').classList.remove('hidden');   // カメラが使えなくても、写真で読み取れる
+    }
+  }
+
+  // カメラが使えない理由を、わかる言葉で
+  function camErrMsg_(e) {
+    const n = (e && (e.name || '')) + ' ' + String(e && e.message || e || '');
+    const inApp = /Line\/|FBAN|FBAV|Instagram|GSA\/|Gmail/i.test(navigator.userAgent)
+      || (/iPhone|iPad/.test(navigator.userAgent) && !/Safari\//.test(navigator.userAgent));
+    if (!window.isSecureContext || !navigator.mediaDevices) return 'このブラウザではカメラが使えません。下の「写真を撮って読み取る」を使ってください。';
+    if (inApp) return 'アプリの中のブラウザではカメラが使えないことがあります。下の「写真を撮って読み取る」を使うか、SafariやChromeで開き直してください。';
+    if (/NotAllowed|Permission/i.test(n)) return 'カメラの使用が許可されていません。ブラウザやスマホの設定でカメラを許可するか、下の「写真を撮って読み取る」を使ってください。';
+    if (/NotReadable|TrackStart|in use/i.test(n)) return 'カメラをほかのアプリが使っています。ほかのアプリを閉じてから、もう一度押してください。';
+    if (/NotFound|Overconstrained|DevicesNotFound/i.test(n)) return 'カメラが見つかりませんでした。下の「写真を撮って読み取る」を使ってください。';
+    return 'カメラを起動できませんでした。下の「写真を撮って読み取る」を使ってください。';
+  }
+
+  // 写真から会員証のQRを読む(アプリ内ブラウザ等、カメラ映像が使えないとき用)
+  async function scanPhoto(inp) {
+    const f = inp.files && inp.files[0]; inp.value = '';
+    if (!f) return;
+    if (!$('ev').value || $('ev').value === ALL) { toast('先にイベントを選んでください', 'ng'); return; }
+    try {
+      const fr = new Html5Qrcode('qrFile');
+      const code = await fr.scanFile(f, false);
+      lastCode = ''; await onScan(code);
+    } catch (e) {
+      toast('QRが読み取れませんでした。会員証のQRを大きく、ピントを合わせて撮り直してください。', 'ng');
     }
   }
 
@@ -1662,18 +1758,19 @@
     const curEv = events.filter(e => e.id === $('ev').value)[0];
     const fixed = !!(curEv && Array.isArray(curEv.cats) && curEv.cats.length);
     const shown = fixed ? CATS.filter(x => curEv.cats.indexOf(x.name) >= 0) : CATS;
+    const evPt = curEv && curEv.pt !== null && curEv.pt !== undefined ? Number(curEv.pt) : null;   // 実働時間×比率のポイント(前のイベントは null)
     shown.forEach(cat => {
       const l = document.createElement('label');
       const r = document.createElement('input');
       r.type = 'radio'; r.name = 'pt_' + c.id;   // 活動区分は1つだけ
-      r.value = cat.name; r.dataset.pt = cat.pt;
+      r.value = cat.name; r.dataset.pt = evPt !== null ? evPt : cat.pt;
       r.onchange = () => {
         const on = [...box.querySelectorAll('input[name="pt_' + c.id + '"]:checked')];
         const sum = on.reduce((a, x) => a + Number(x.dataset.pt), 0);
         total.textContent = on.length ? '合計 ' + sum + 'pt' : '';
       };
       if (fixed) { r.checked = true; r.disabled = true; }
-      const b = document.createElement('b'); b.textContent = cat.pt + 'pt';
+      const b = document.createElement('b'); b.textContent = (evPt !== null ? evPt : cat.pt) + 'pt';
       l.appendChild(r); l.appendChild(b); l.appendChild(document.createTextNode(cat.name));
       pts.appendChild(l);
     });
@@ -1682,7 +1779,7 @@
     ptNote.className = 'pt-note';
     const hint = document.createElement('span'); hint.textContent = fixed ? 'このイベントで付くポイントです' : '1つ選んでください';
     const total = document.createElement('b');
-    if (fixed) total.textContent = '合計 ' + shown.reduce((a, x) => a + Number(x.pt), 0) + 'pt';
+    if (fixed) total.textContent = '合計 ' + (evPt !== null ? evPt : shown.reduce((a, x) => a + Number(x.pt), 0)) + 'pt';
     ptNote.appendChild(hint); ptNote.appendChild(total);
     box.appendChild(ptNote);
 
@@ -1836,7 +1933,7 @@
   <div id="plist" class="hidden">
     <div class="pbar">
       <a href="#" onclick="closePlist(); return false;">‹ 戻る</a>
-      <button id="btnPlistPdf" onclick="makePlistPdf()">PDFで保存・送る</button>
+      <span class="pbtns"><button id="btnPlistPdf" onclick="makePlistPdf()">PDFで保存・送る</button><button id="btnPlistMail" class="sub" onclick="makePlistPdf('mail')">メールで送る</button></span>
     </div>
     <div class="pwrap" id="plistWrap"><div class="ppaper" id="plistPaper"></div></div>
   </div>
