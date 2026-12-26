@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-26 11:03) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-26 15:56) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -780,9 +780,9 @@
       history.replaceState(null, '', location.pathname);
       $('lid').value = r.loginId;
       show('login');
-      await showCred(r.orgName + ' 様の認証が完了しました。',
-        [['ログインID', r.loginId], ['新しいパスワード', '********']],
-        '新しいパスワードは登録メールにお送りしています。\n※今までのパスワードは使用出来ません');
+      await showCred('パスワードを再発行し、登録メールアドレス宛に送りました。今までのパスワードは使えません。',
+        [['ログインID', r.loginId]],
+        '新しいパスワードはメールにてご確認ください。');
     } catch (e) { $('resetErr').textContent = e.message; }
     $('btnReset').disabled = false;
   }

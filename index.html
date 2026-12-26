@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/index.html(2026-12-26 11:47) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/index.html(2026-12-26 15:56) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -1494,12 +1494,12 @@
   // パスワードを忘れたとき:新しいコードを作って1回だけ見せる
   async function reissueCode() {
     const name = childName();
-    if (!await askConfirm(name + ' さんのパスワードを、新しく作り直します。', '再発行する', false,
-      '・今までのコードは使えなくなります\n・このLINEや、もうつながっているLINEは、そのまま使えます')) return;
+    if (!await askConfirm(name + ' さんのパスワードを再発行します。', '再発行する', false,
+      '・新しいパスワードは、登録メールアドレスに届きます\n・今までのパスワードは使えなくなります\n・このLINEや、もうつながっているLINEは、そのまま使えます')) return;
     try {
       const r = await api({ action: 'newCode', childId: currentId });
-      await askConfirm(name + ' さんのパスワードを新しくしました。', null, false,
-        'この画面をスクリーンショット等で残すか、「まとめてコピー」でメモしておいてください。\n※今までのコードは使用出来ません', [['うだまるID', r.id], ['新しいパスワード', r.code]], memberCopyText(name, r.id, r.code));
+      await askConfirm('パスワードを再発行し、登録メールアドレス宛に送りました。今までのパスワードは使えません。', null, false,
+        '新しいパスワードはメールにてご確認ください。', [['うだまるID', r.id], ['名前', (r.name || name) + ' さん']]);
     } catch (e) {
       uiAlert(e.message);
     }
