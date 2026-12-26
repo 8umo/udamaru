@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-27 00:43) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-27 08:31) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -419,8 +419,8 @@
   <!-- メールのリンクから開いたとき:新しいパスワードを発行する -->
   <section id="reset" class="card hidden">
     <h2>パスワードの再発行</h2>
-    <p class="note">メールアドレスの確認ができました。下のボタンを押すと、新しいパスワードを発行して、登録のメールアドレスにお送りします。</p>
-    <button id="btnReset" onclick="doReset()">新しいパスワードを発行する</button>
+    <p class="note">メールアドレスの確認ができました。下のボタンを押すと、新しいパスワードを発行して、そのままログインします。新しいパスワードは、登録のメールアドレスにもお送りします。</p>
+    <button id="btnReset" onclick="doReset()">新しいパスワードを発行してログイン</button>
     <div id="resetErr" class="err"></div>
   </section>
 
@@ -831,6 +831,12 @@
       const r = await api({ action: 'resetPw', resetToken: resetToken });
       history.replaceState(null, '', location.pathname);
       $('lid').value = r.loginId;
+      if (r.loggedIn) {   // 本人確認ができているので、そのままログイン
+        await applySession(r);
+        await showCred('パスワードを再発行してログインしました。新しいパスワードは登録メールアドレス宛に送りました。今までのパスワードは使えません。',
+          [['ログインID', r.loginId]], '次からは、メールの新しいパスワードでログインしてください。');
+        return;
+      }
       show('login');
       await showCred('パスワードを再発行し、登録メールアドレス宛に送りました。今までのパスワードは使えません。',
         [['ログインID', r.loginId]],
