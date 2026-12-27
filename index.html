@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/index.html(2026-12-26 23:42) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/index.html(2026-12-27 09:31) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -200,6 +200,9 @@
   button:disabled { opacity: .5; }
   button.sub.unlink { background: none; color: #999; font-size: 12px; text-decoration: underline; margin-bottom: 20px; }
   .note { font-size: 13px; color: #777; }
+  .fg-lead { font-size: 15px; line-height: 1.7; color: #444; }
+  .fg-lead b { color: #222; }
+  #recErr:not(:empty) { margin: 6px 0 0; }
 
   /* 会員証 */
   button.main.qrbtn { background: #fff; color: #0e6e6a; border: 2px solid #0e8c87; }
@@ -496,14 +499,20 @@
       <button class="sub" onclick="linkMode('rec')">パスワードがわからない方</button>
     </div>
     <div id="recBox" class="hidden">
-      <p class="note">登録のメールアドレス(確認ずみ)を入れてください。そのメールアドレスで登録しているメンバーの一覧と、お手続きのリンクが届きます。リンクをLINEで開くと、このLINEにつないで、新しいパスワードをお知らせします。</p>
-      <label class="f" for="cMail">登録のメールアドレス</label>
+      <div id="recForm">
+      <p class="note fg-lead"><b>登録メールアドレス</b> を入力してください。登録メールアドレス宛に本人確認用のメールをお送りします。</p>
+      <label class="f" for="cMail">登録メールアドレス</label>
       <input type="email" id="cMail" class="nocap" placeholder="例:uda@example.com" autocomplete="email">
-      <button class="main" id="btnRec" onclick="recover()">メールを送る</button>
-      <p class="note hidden" id="recMsg"></p>
-      <p class="note" style="margin:4px 0 0">携帯会社のメール(docomo・au・SoftBankなど)で確認メールが届かないときは、<b>8umoch@gmail.com</b> からのメールを受け取れるように設定してください。</p>
-      <p class="note" style="margin-top:8px">メールアドレスを登録していない方や、メールが届かない方は、Yui+にお問い合わせください。</p>
       <div id="recErr" class="err"></div>
+      <button class="main" id="btnRec" onclick="recover()">確認メールを送る</button>
+      <p class="note hidden" id="recMsg"></p>
+      </div>
+      <!-- 送ったあとの画面 -->
+      <div id="recDone" class="hidden" style="text-align:center">
+        <div style="font-size:44px;margin:6px 0 4px">📩</div>
+        <p style="font-weight:bold;font-size:17px;margin:4px 0 10px">確認メールをお送りしました</p>
+        <p class="note fg-lead" style="text-align:left">しばらく経っても届かない場合は「迷惑メールフォルダ」をご確認いただくか、うだまる事務局までお問合せください。</p>
+      </div>
       <button class="sub" onclick="linkMode('code')">‹ もどる</button>
     </div>
     <button class="sub hidden" id="btnBack" onclick="backToPage()">もどる</button>
@@ -1546,6 +1555,7 @@
     $('regBox').classList.toggle('hidden', m !== 'reg');
     $('codeBox').classList.toggle('hidden', m !== 'code');
     $('recBox').classList.toggle('hidden', m !== 'rec');
+    if (m === 'rec') { $('recForm').classList.remove('hidden'); $('recDone').classList.add('hidden'); $('recErr').textContent = ''; }
     $('btnBack').classList.toggle('hidden', m === 'rec' || children.length === 0);   // 「‹ もどる」と重ならないように
     $('mCode').classList.toggle('on', m === 'code' || m === 'rec');
   }
@@ -1555,11 +1565,13 @@
   // パスワードがわからないとき:登録のメールアドレスに、お手続きのリンクを送る
   async function recover() {
     $('recErr').textContent = ''; $('recMsg').classList.add('hidden');
+    if (!$('cMail').value.trim()) { $('recErr').textContent = '登録メールアドレスを入力してください。'; return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test($('cMail').value.trim())) { $('recErr').textContent = 'メールアドレスを正しく入れてください。'; return; }
     $('btnRec').disabled = true;
     try {
-      const r = await api({ action: 'recoverMail', email: $('cMail').value });
-      $('recMsg').textContent = r.msg; $('recMsg').classList.remove('hidden');
+      await api({ action: 'recoverMail', email: $('cMail').value });
+      $('recForm').classList.add('hidden'); $('recDone').classList.remove('hidden');   // 「確認メールをお送りしました」
+      window.scrollTo(0, 0);
     } catch (e) {
       $('recErr').textContent = e.message;
     }
