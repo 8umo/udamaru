@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-27 22:51) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-27 22:57) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -407,6 +407,7 @@
   .sent-box .tx { text-align: left; font-size: 14.5px; line-height: 1.75; color: #444; margin: 0 0 6px; }
   .sent-box .tx b { color: #222; word-break: break-all; }
   .sent-box button { width: 100%; margin: 12px 0 0; padding: 12px; border: none; border-radius: 22px; background: #17607a; color: #fff; font-size: 16px; font-weight: bold; }
+  .wait-cancel { width: 100%; margin: 6px 0 0; padding: 12px; border: none; border-radius: 22px; background: #e4eef2; color: #333; font-size: 15px; font-weight: normal; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -486,7 +487,7 @@
     <input type="text" id="fid" autocomplete="username" autocapitalize="off" placeholder="登録メールアドレス または ログインID" aria-label="登録メールアドレス または ログインID">
     <div id="forgotErr" class="err"></div>
     <button id="btnForgot" onclick="sendForgot()">確認メールを送る</button>
-    <div id="fgWait" class="fg-wait hidden"><img src="img/check_mail.gif" alt="メールをチェックしてね"><span>確認メールを送りました。メールのリンクを開いて承認すると、自動で次に進みます(パソコンで開いてもOK)。</span></div>
+    <div id="fgWait" class="fg-wait hidden"><img src="img/check_mail.gif" alt="メールをチェックしてね"><span>確認メールを送りました。メールのリンクを開いて承認すると、自動で次に進みます(パソコンで開いてもOK)。</span><button type="button" class="wait-cancel" onclick="fgWaitStop()">やめる</button></div>
     <div id="forgotMsg" class="okmsg hidden"></div>
     </div>
     <!-- 送ったあとの画面 -->
@@ -1065,6 +1066,7 @@
     clearInterval(fgTimer); fgTimer = null; fgWait = '';
     try { localStorage.removeItem(FG_WAIT_KEY); } catch (e) {}
     $('fgWait').classList.add('hidden'); $('btnForgot').classList.remove('hidden'); $('btnForgot').disabled = false; $('fid').disabled = false;
+    if (/\*\*/.test($('fid').value)) $('fid').value = '';   // ヒントの伏せ字のアドレスは消す
   }
   async function fgPoll() {
     if (!fgWait || fgPolling) return;
