@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-27 17:13) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-27 18:12) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -741,6 +741,21 @@
 
   // ===== 「× 閉じる」:LINEの中ならLINEに戻る。閉じられないときは案内を出す =====
 
+  // 「お送りしました」のお知らせ(メール認証のときと同じ形)
+  function sentDialog(title, mail, tail) {
+    return new Promise(resolve => {
+      const bg = document.createElement('div'); bg.className = 'sent-bg'; bg.style.setProperty('display', 'flex', 'important');
+      const box = document.createElement('div'); box.className = 'sent-box';
+      const ic = document.createElement('div'); ic.className = 'ic'; ic.textContent = '📩';
+      const t = document.createElement('div'); t.className = 'ttl'; t.textContent = title;
+      const p1 = document.createElement('p'); p1.className = 'tx';
+      p1.append('登録メールアドレス '); const b = document.createElement('b'); b.textContent = mail || ''; p1.appendChild(b); p1.append(tail);
+      const p2 = document.createElement('p'); p2.className = 'tx'; p2.textContent = 'しばらく経っても届かない場合は「迷惑メールフォルダ」をご確認いただくか、うだまる事務局までお問合せください。';
+      const ok = document.createElement('button'); ok.type = 'button'; ok.textContent = '閉じる'; ok.style.borderRadius = '22px';
+      ok.onclick = () => { bg.remove(); resolve(); };
+      box.append(ic, t, p1, p2, ok); bg.appendChild(box); document.body.appendChild(bg);
+    });
+  }
   // PDFを送ったあとのお知らせ
   function pdfSentDialog(mail) {
     return new Promise(resolve => {
@@ -986,12 +1001,11 @@
       $('lid').value = r.loginId || '';
       if (r.loggedIn && r.easy) { await applySession(r); return; }   // かんたんログイン:そのままログイン
       if (r.loggedIn) {   // 承認された:新しいパスワードを発行して、そのままログイン
+        await sentDialog('新しいパスワードをお送りしました', r.mail, ' 宛に、新しいパスワードをお送りしました。今までのパスワードは使えません。');
         await applySession(r);
-        await showCred('パスワードを再発行してログインしました。新しいパスワードは登録メールアドレス宛に送りました。今までのパスワードは使えません。',
-          [['ログインID', r.loginId]], '次からは、メールの新しいパスワードでログインしてください。');
       } else {
+        await sentDialog('新しいパスワードをお送りしました', r.mail, ' 宛に、新しいパスワードをお送りしました。今までのパスワードは使えません。');
         show('login');
-        $('loginMsg').textContent = 'パスワードを再発行し、登録メールアドレス宛に送りました。メールの新しいパスワードでログインしてください。'; $('loginMsg').classList.remove('hidden');
       }
     } catch (e) { /* 通信のエラーは次の確認でやり直す */ }
     finally { fgPolling = false; }
@@ -1028,15 +1042,12 @@
       history.replaceState(null, '', location.pathname);
       $('lid').value = r.loginId;
       if (r.loggedIn) {   // 本人確認ができているので、そのままログイン
+        await sentDialog('新しいパスワードをお送りしました', r.mail, ' 宛に、新しいパスワードをお送りしました。今までのパスワードは使えません。');
         await applySession(r);
-        await showCred('パスワードを再発行してログインしました。新しいパスワードは登録メールアドレス宛に送りました。今までのパスワードは使えません。',
-          [['ログインID', r.loginId]], '次からは、メールの新しいパスワードでログインしてください。');
         return;
       }
+      await sentDialog('新しいパスワードをお送りしました', r.mail, ' 宛に、新しいパスワードをお送りしました。今までのパスワードは使えません。');
       show('login');
-      await showCred('パスワードを再発行し、登録メールアドレス宛に送りました。今までのパスワードは使えません。',
-        [['ログインID', r.loginId]],
-        '新しいパスワードはメールにてご確認ください。');
     } catch (e) { $('resetErr').textContent = e.message; }
     $('btnReset').disabled = false;
   }
