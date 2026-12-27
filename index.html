@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/index.html(2026-12-27 23:59) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/index.html(2026-12-28 07:42) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -405,6 +405,8 @@
   .wait-cancel { width: calc(100% + 0px); margin: 6px 0 0; padding: 12px; border: none; border-radius: 22px; background: #e3f1ef; color: #333; font-size: 15px; font-weight: normal; cursor: pointer; }
   .sent-gif { margin: 8px 0 10px; overflow: hidden; border: 1px solid #e3e8ea; border-radius: 12px; background: #f9f9f9; }
   .sent-gif img { display: block; width: 100%; height: auto; }
+  .lockb { display: inline-block; font-size: 11px; font-weight: normal; color: #b26a00; background: #fff4e0; border-radius: 6px; padding: 1px 6px; margin-left: 4px; vertical-align: 1px; }
+  .regwarn { background: #fff8ec; border: 1px solid #f0c27a; color: #6b4a10; border-radius: 10px; padding: 10px 12px; font-size: 13px; line-height: 1.6; margin: 8px 0 4px; }
 </style>
 </head>
 <body>
@@ -592,11 +594,13 @@
     <div id="regBox" class="hidden">
       <h2 class="lk-h">新しくメンバー登録</h2>
       <p class="note">小さなお子様の場合は、保護者の方が入力してください。入力した内容は非公開情報です。</p>
-      <label class="f" for="rName">名前 <span class="req">必須</span></label>
+      <div class="regwarn"><b>🔒 名前・ふりがな・生年月日・性別は、登録したあとはご自分で修正できません。</b><br>まちがいがないか確かめてから登録してください。変えたいときは、事務局(Yui+)にご連絡ください。</div>
+      <label class="f" for="rName">名前 <span class="req">必須</span> <span class="lockb">🔒登録後は変更できません</span></label>
       <input type="text" id="rName" class="nocap" placeholder="例:宇陀 太郎" maxlength="30" autocomplete="off">
-      <label class="f" for="rKana">ふりがな <span class="req">必須</span></label>
+      <p class="note" style="margin:4px 0 0">名前は <b>活動証明書</b> にのります。<b>名字と名前のフルネーム</b>で入力してください。</p>
+      <label class="f" for="rKana">ふりがな <span class="req">必須</span> <span class="lockb">🔒登録後は変更できません</span></label>
       <input type="text" id="rKana" class="nocap" placeholder="例:うだ たろう / Uda Taro" maxlength="40" autocomplete="off">
-      <label class="f" for="rBirth">生年月日 <span class="req">必須</span></label>
+      <label class="f" for="rBirth">生年月日 <span class="req">必須</span> <span class="lockb">🔒登録後は変更できません</span></label>
       <input type="date" id="rBirth" class="fsel" max="2030-12-31">
       <p class="note" style="margin:4px 0 0">年齢の表示に使います。</p>
       <label class="f" for="rMail">メールアドレス <span class="req">必須</span></label>
@@ -609,7 +613,7 @@
       <select id="rSq" class="fsel"><option value="">選んでください</option><option value="0">好きな食べ物は?</option><option value="1">好きな動物は?</option><option value="2">好きなキャラクターは?</option></select>
       <input type="text" id="rSa" class="nocap" placeholder="答え" aria-label="秘密の質問の答え" maxlength="30" autocomplete="off" style="margin-top:8px">
       <p class="note" style="margin:4px 0 0">うだまるID・パスワード・メールアドレスが全部わからなくなったときの本人確認に使います。答えは忘れないものにしてください。</p>
-      <div class="f">性別 <span class="opt">任意</span></div>
+      <div class="f">性別 <span class="opt">任意</span> <span class="lockb">🔒登録後は変更できません</span></div>
       <div class="gsel" id="rGender">
         <label><input type="radio" name="rg" value="男性"><span>男性</span></label>
         <label><input type="radio" name="rg" value="女性"><span>女性</span></label>
