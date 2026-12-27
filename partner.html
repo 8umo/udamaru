@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-27 12:54) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-27 13:10) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -720,7 +720,7 @@
   // PDFを送ったあとのお知らせ
   function pdfSentDialog(mail) {
     return new Promise(resolve => {
-      const bg = document.createElement('div'); bg.className = 'sent-bg';
+      const bg = document.createElement('div'); bg.className = 'sent-bg'; bg.style.setProperty('display', 'flex', 'important');   // 参加者リストの表示中でも必ず見えるように
       const box = document.createElement('div'); box.className = 'sent-box';
       const ic = document.createElement('div'); ic.className = 'ic'; ic.textContent = '📩';
       const t = document.createElement('div'); t.className = 'ttl'; t.textContent = 'PDFをお送りしました';
@@ -1746,6 +1746,7 @@
     return new Promise((ok, ng) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => ng(new Error('PDFを送れませんでした。')); r.readAsDataURL(blob); });
   }
   async function makePlistPdf(mode) {
+    let sentMail = null;
     const btn = mode === 'mail' ? $('btnPlistMail') : $('btnPlistPdf'); const label = btn.textContent;
     const other = mode === 'mail' ? $('btnPlistPdf') : $('btnPlistMail'); other.disabled = true;
     btn.disabled = true; btn.textContent = 'PDFを作っています…';
@@ -1805,7 +1806,7 @@
       if (mode === 'mail') {
         btn.textContent = 'メールを送っています…';
         const r = await api({ action: 'mailPdf', name: name, pdf: await blobB64_(blob) });
-        await pdfSentDialog(r.mail);
+        sentMail = { mail: r.mail };   // お知らせは、ボタンを元に戻してから出す
         return;
       }
       const file = new File([blob], name, { type: 'application/pdf' });
@@ -1823,6 +1824,7 @@
       if (restoreHide) restoreHide();
       if (box) box.remove();
       btn.disabled = false; btn.textContent = label; other.disabled = false;
+      if (sentMail) setTimeout(() => pdfSentDialog(sentMail.mail), 0);
     }
   }
   function closePlist() {
