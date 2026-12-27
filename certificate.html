@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/certificate.html(2026-12-27 15:46) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/certificate.html(2026-12-28 00:23) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -142,6 +142,16 @@
   .sent-box .tx { text-align: left; font-size: 14.5px; line-height: 1.75; color: #444; margin: 0 0 6px; }
   .sent-box .tx b { color: #222; word-break: break-all; }
   .sent-box button { width: 100%; margin: 12px 0 0; padding: 12px; border: none; border-radius: 22px; background: #17607a; color: #fff; font-size: 16px; font-weight: bold; }
+  .sent-gif { margin: 8px 0 10px; overflow: hidden; border: 1px solid #e3e8ea; border-radius: 12px; background: #f9f9f9; }
+  .sent-gif img { display: block; width: 100%; height: auto; }
+  /* グループ:見出しと中の活動を枠で囲む(日付は全部の行をつないだ1つのセル) */
+  tbody.grp tr.gh td { background: #e9f1f5; color: #0f4c62; font-weight: bold; border-top: 1.5px solid #17607a; }
+  tbody.grp tr.gh td.gname { border-left: 1.5px solid #17607a; }
+  tbody.grp tr.gh td.gsum { text-align: right; font-size: 8.5pt; font-weight: normal; }
+  tbody.grp td.gdate { border-left: 1.5px solid #17607a; border-bottom: 1.5px solid #17607a; font-size: 8.5pt; white-space: pre-line; color: #333; }
+  tbody.grp tr td:last-child { border-right: 1.5px solid #17607a; }
+  tbody.grp tr.gend td { border-bottom: 1.5px solid #17607a; }
+  tbody.grp + tbody.act td { padding-top: 3.5mm; }
 </style>
 </head>
 <body>
@@ -217,7 +227,8 @@
       const p2 = document.createElement('p'); p2.className = 'tx'; p2.textContent = 'しばらく経っても届かない場合は「迷惑メールフォルダ」をご確認いただくか、うだまる事務局までお問合せください。';
       const ok = document.createElement('button'); ok.type = 'button'; ok.textContent = 'OK';
       ok.onclick = () => { bg.remove(); resolve(); };
-      box.append(ic, t, p1, p2, ok); bg.appendChild(box); document.body.appendChild(bg);
+      const gw = document.createElement('div'); gw.className = 'sent-gif'; const gi = document.createElement('img'); gi.src = 'img/check_mail.gif'; gi.alt = 'メールをチェックしてね'; gw.appendChild(gi);   // メールをチェックしてね
+      box.append(ic, t, p1, gw, p2, ok); bg.appendChild(box); document.body.appendChild(bg);
     });
   }
   // 「◀︎ 戻る」:前のページへ(なければマイページ)
@@ -317,30 +328,60 @@
       table.appendChild(tb);
     }
     // 1つの活動を1かたまり(活動の行+コメントの行)にして、ページの途中で切れないようにする
-    d.items.forEach(x => {
-      const tb = el('tbody', 'act');
+    // グループごとに見出しを付けて、その下に活動を並べる(グループは最初の活動の日付の場所に)
+    // 1つの活動の行(活動の行+コメントの行)を作る。グループの中は日付の欄を作らない(グループで1つにまとめる)
+    const hasCm = (x) => !!(x.comment || (x.skills && x.skills.length));
+    function itemRows(x, inGroup) {
+      const rows = [];
       const tr = el('tr');
-      tr.appendChild(el('td', 'd', x.date));
-      tr.appendChild(el('td', 'ev', x.event));
+      if (!inGroup) tr.appendChild(el('td', 'd', x.date));
+      const evTd = el('td', 'ev');
+      evTd.appendChild(document.createTextNode(x.event + (inGroup && !x.multi && x.sd ? '(' + x.sd + ')' : '')));
+      tr.appendChild(evTd);
       tr.appendChild(el('td', 'org', x.host || '―'));
       const pt = el('td', 'pt');   // 活動区分と実働時間(実働時間のない前のイベントは「―」)
       const c = el('span', 'chip', x.kinds.length ? x.kinds.join('・') : '活動');
       c.appendChild(el('b', '', x.hours ? x.hours + '時間' : '―'));
       pt.appendChild(c);
       tr.appendChild(pt);
-      tb.appendChild(tr);
-      if (x.comment || (x.skills && x.skills.length)) {
-        const tr2 = el('tr', 'c'); tr2.appendChild(el('td'));
+      rows.push(tr);
+      if (hasCm(x)) {
+        const tr2 = el('tr', 'c');
+        if (!inGroup) tr2.appendChild(el('td'));
         const cell = el('td'); cell.colSpan = 3;
         const cm = el('div', 'cm');
-        if (x.comment) { cm.appendChild(el('span', 'lb', '主催者からのコメント')); cm.appendChild(document.createTextNode(x.comment)); }
+        if (x.comment) { cm.appendChild(el('span', 'lb', '主催者からのコメント')); cm.appendChild(document.createTextNode(x.comment)); cm.style.whiteSpace = 'pre-line'; }
         if (x.skills && x.skills.length) {
-          const s = el('div', 'skills', '関連する能力');
-          x.skills.forEach(n => s.appendChild(el('span', '', n)));
-          cm.appendChild(s);
+          const sk = el('div', 'skills', '関連する能力');
+          x.skills.forEach(n => sk.appendChild(el('span', '', n)));
+          cm.appendChild(sk);
         }
-        cell.appendChild(cm); tr2.appendChild(cell); tb.appendChild(tr2);
+        cell.appendChild(cm); tr2.appendChild(cell); rows.push(tr2);
       } else tr.classList.add('last');
+      return rows;
+    }
+    // グループは、最初の活動の日付の場所に、見出し+中の活動をまとめて1つの枠で出す
+    const placed = {};
+    d.items.forEach(x => {
+      if (!x.group) { const tb = el('tbody', 'act'); itemRows(x, false).forEach(r => tb.appendChild(r)); table.appendChild(tb); return; }
+      if (placed[x.group]) return;
+      placed[x.group] = true;
+      const mem = d.items.filter(y => y.group === x.group);
+      const hsum = Math.round(mem.reduce((a, y) => a + (y.hours || 0), 0) * 10) / 10;
+      const tb = el('tbody', 'act grp');
+      // 見出し:「■ グループ名」と合計時間
+      const htr = el('tr', 'gh');
+      const hc = el('td', 'gname'); hc.colSpan = 3; hc.textContent = '■ ' + x.group; htr.appendChild(hc);
+      htr.appendChild(el('td', 'gsum', hsum ? '計 ' + hsum + '時間' : ''));
+      tb.appendChild(htr);
+      // 中の活動:日付の欄は、全部の行をつないだ1つのセルにグループの期間を出す
+      const rows = [];
+      mem.forEach(y => itemRows(y, true).forEach(r => rows.push(r)));
+      const dc = el('td', 'd gdate', ((d.groupDays || {})[x.group] || '').replace('〜', '〜\n'));
+      dc.rowSpan = rows.length;
+      rows[0].insertBefore(dc, rows[0].firstChild);
+      rows[rows.length - 1].classList.add('gend');
+      rows.forEach(r => tb.appendChild(r));
       table.appendChild(tb);
     });
     $('msg').classList.add('hidden');

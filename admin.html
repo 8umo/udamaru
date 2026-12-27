@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/admin.html(2026-12-27 19:39) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/admin.html(2026-12-27 23:59) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -189,6 +189,10 @@
   header .ttl { font-size: 20px; letter-spacing: .06em; line-height: 1.35; }
   header .ttl small { display: inline !important; font-size: 13px; font-weight: normal; }
   header .hd-sub { font-size: 12px; font-weight: normal; margin-top: 2px; opacity: .95; }
+  .erep { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; margin: 12px 0 4px; line-height: 1.5; }
+  .erep input { width: auto; margin-top: 4px; }
+  .chip.grp { background: #e9f1f5; color: #0f4c62; }
+  .chip.rep { background: #fff4d6; color: #8a5a00; }
 </style>
 </head>
 <body>
@@ -263,8 +267,13 @@
   <div class="sheet">
     <h2>イベントの修正</h2>
     <div id="eHead" class="mhead"></div>
-    <label class="f" for="eName">イベント名</label>
+    <label class="f" for="eGroup">グループ <small>(任意。いくつかの活動をまとめるとき)</small></label>
+    <input type="text" id="eGroup" list="eGroupList" maxlength="40" placeholder="例:墨坂神社 秋祭り2027">
+    <datalist id="eGroupList"></datalist>
+    <label class="f" for="eName">イベント名(活動名)</label>
     <input type="text" id="eName">
+    <label class="erep"><input type="checkbox" id="eRepeat" onchange="$('eMaxBox').classList.toggle('hidden', !this.checked)"> 🔁 回数型(同じ人が何回でも参加できる・出席するたびにポイント)</label>
+    <div id="eMaxBox" class="hidden"><label class="f" for="eMax">回数の上限 <small>(空欄=上限なし。1日1回まで記録)</small></label><input type="text" id="eMax" inputmode="numeric" placeholder="例:5"></div>
     <label class="f" for="eCat">カテゴリー <small>(マイページの緑の帯に出ます)</small></label>
     <select id="eCat"></select>
     <label class="f">活動区分 <small>(1つ選びます)</small></label>
@@ -651,6 +660,8 @@
     body.lastChild.style.whiteSpace = 'pre-wrap';
     const tg = el('div');
     tg.appendChild(el('span', 'chip ' + (x.status === '承認待ち' ? 'wait' : x.status === '受付中' ? 'ok' : ''), x.status));
+    if (x.group) tg.appendChild(el('span', 'chip grp', '📁 ' + x.group));
+    if (x.repeat) tg.appendChild(el('span', 'chip rep', '🔁 回数型' + (x.maxTimes ? '(' + x.maxTimes + '回まで)' : '')));
     if (x.category) tg.appendChild(el('span', 'chip cat', x.category));
     (x.themes || []).forEach(t => tg.appendChild(el('span', 'chip th', t)));
     body.appendChild(tg);
@@ -815,6 +826,8 @@
       drawEvHead(e);
       $('eStatus').value = e.status;
       $('eName').value = e.name; $('eStart').value = e.start; $('eEnd').value = e.end;
+      $('eGroup').value = e.group || ''; $('eRepeat').checked = !!e.repeat; $('eMax').value = e.maxTimes || ''; $('eMaxBox').classList.toggle('hidden', !e.repeat);
+      $('eGroupList').innerHTML = ''; (e.groupList || []).forEach(g => { const o = document.createElement('option'); o.value = g; $('eGroupList').appendChild(o); });
       $('ePlace').value = e.place; $('eAddress').value = e.address;
       $('eFee').value = e.fee; $('eCap').value = e.capacity; $('eDesc').value = e.desc; $('eUrl').value = e.url || '';
       const ps = $('ePartner'); ps.innerHTML = '';
@@ -876,6 +889,7 @@
       fee: $('eFee').value, capacity: $('eCap').value, desc: $('eDesc').value, url: $('eUrl').value, image: eImage,
       cats: Array.from(document.querySelectorAll('#ePts input:checked')).map(c => c.value),
       hours: $('eHours').value, ratio: $('eRatio').value,
+      group: $('eGroup').value, repeat: $('eRepeat').checked, maxTimes: $('eRepeat').checked ? $('eMax').value : '',
     };
     if (data.cats.length !== 1) { $('eErr').textContent = '活動区分を1つ選んでください。'; $('eSave').disabled = false; return; }
     if (!data.hours) { $('eErr').textContent = '実働時間を選んでください。'; $('eSave').disabled = false; return; }

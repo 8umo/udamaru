@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/index.html(2026-12-27 22:57) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/index.html(2026-12-27 23:59) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -204,6 +204,16 @@
   .fg-lead { font-size: 15px; line-height: 1.7; color: #444; }
   /* 追加の画面(ファミリーの一覧) */
   .lk-h { font-size: 17px; margin: 0 0 6px; }
+  /* グループ・回数型 */
+  .grp { background: #fff; border-radius: 16px; margin: 0 0 14px; box-shadow: 0 1px 4px rgba(0,0,0,.07); border: 1.5px solid #cfe6e3; overflow: hidden; }
+  .grp-h { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; width: 100%; text-align: left; background: #f1faf8; border: none; padding: 12px 14px; cursor: pointer; font: inherit; color: inherit; margin: 0; border-radius: 0; }
+  .grp-t { font-weight: bold; font-size: 16px; color: #0e6e6a; display: flex; gap: 6px; align-items: center; }
+  .grp-s { grid-column: 1; font-size: 12.5px; color: #557; }
+  .grp-a { grid-column: 2; grid-row: 1 / span 2; align-self: center; color: #0e8c87; font-size: 14px; }
+  .grp-b { padding: 10px 10px 0; background: #f7fbfb; }
+  .grp-b .hc { margin-bottom: 10px; }
+  .chip.rep { background: #fff4d6; color: #8a5a00; border: 1px solid #f1d28a; }
+  .dgroup { font-size: 13px; font-weight: bold; color: #0e6e6a; margin: 6px 0 2px; }
   .ferr { color: #d32f2f; font-size: 13px; font-weight: bold; margin: 4px 0 8px; text-align: left; white-space: pre-wrap; }
   input.bad, select.bad { border-color: #d32f2f !important; background: #fff6f5; }
   .sent-bg { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 3000; display: flex; align-items: center; justify-content: center; padding: 24px; }
@@ -393,6 +403,8 @@
   .topnav .sp { flex: 1; }
   .navtoast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: rgba(40,40,40,.92); color: #fff; padding: 10px 16px; border-radius: 20px; font-size: 13px; z-index: 2000; }
   .wait-cancel { width: calc(100% + 0px); margin: 6px 0 0; padding: 12px; border: none; border-radius: 22px; background: #e3f1ef; color: #333; font-size: 15px; font-weight: normal; cursor: pointer; }
+  .sent-gif { margin: 8px 0 10px; overflow: hidden; border: 1px solid #e3e8ea; border-radius: 12px; background: #f9f9f9; }
+  .sent-gif img { display: block; width: 100%; height: auto; }
 </style>
 </head>
 <body>
@@ -504,7 +516,7 @@
       <div id="dRibbon"></div>
       <img id="dImg" class="ev-img hidden" alt="">
       <div id="dTags"></div>
-      <div class="ev-name" id="dName"></div>
+      <div id="dGroup" class="dgroup hidden"></div><div class="ev-name" id="dName"></div>
       <div id="dRows" class="hc-info"></div>
       <div class="hc-say hidden" id="dSay"><div class="face" id="dFace"></div><div class="hc-comment" id="dDesc"></div></div>
       <button class="main" id="dApply" onclick="applyEvent()">応募する</button>
@@ -1115,6 +1127,32 @@
     return c;
   }
 
+  // 回数型:何回でも参加できる(上限があれば回数も)
+  function repeatChip(e) {
+    const t = '🔁 何回でも参加OK' + (e.maxTimes ? '(' + e.maxTimes + '回まで)' : '') + (e.times ? ' ・ 参加 ' + e.times + '回' : '');
+    return el('span', 'chip rep', t);
+  }
+  // グループ:いくつかの活動をまとめたカード(タップで中の活動を開く)
+  function groupCard(name, items) {
+    const box = el('div', 'grp');
+    const head = el('button', 'grp-h');
+    head.type = 'button';
+    const ttl = el('div', 'grp-t');
+    ttl.appendChild(el('span', 'grp-ic', '📁'));
+    ttl.appendChild(el('span', '', name));
+    head.appendChild(ttl);
+    const ts = items.map(x => x.ts).filter(Boolean);
+    const open = items.filter(x => x.isOpen).length, mine = items.filter(x => x.mine || x.attended).length;
+    const sub = el('div', 'grp-s', items.length + '件の活動' + (open ? ' ・ 受付中 ' + open + '件' : '') + (mine ? ' ・ 応募/参加 ' + mine + '件' : ''));
+    head.appendChild(sub);
+    const arrow = el('span', 'grp-a', '▼');
+    head.appendChild(arrow);
+    const body = el('div', 'grp-b hidden');
+    items.slice().sort((a, b) => (a.ts || 0) - (b.ts || 0)).forEach(e => body.appendChild(eventCard(e)));
+    head.onclick = () => { const h = body.classList.toggle('hidden'); arrow.textContent = h ? '▼' : '▲'; };
+    box.append(head, body);
+    return box;
+  }
   function eventCard(e) {
     const card = el('div', 'hc ev' + (e.closed ? ' closed' : ''));
     card.onclick = () => openEvent(e.id);
@@ -1126,6 +1164,7 @@
     if (e.mine || e.attended) main.appendChild(mineChip(e.category, e.attended, e.id));
     if (e.closed) main.appendChild(el('span', 'chip ' + (e.closed === '応募締切' ? 'end' : 'full'), e.closed));
     else if (e.remaining !== null && e.remaining !== undefined) main.appendChild(restChip(e.remaining, e.category));
+    if (e.repeat) main.appendChild(repeatChip(e));
     top.appendChild(main);
     card.appendChild(top);
     const info = el('div', 'hc-info');
@@ -1190,6 +1229,7 @@
     const tt = el('div', 'hc-title' + (x.eventId ? ' tap' : ''), x.event);
     if (x.eventId) tt.onclick = () => openEvent(x.eventId, 'page');   // タイトルをタップでイベント概要へ
     main.appendChild(tt);
+    if (x.group) main.insertBefore(el('div', 'dgroup', '📁 ' + x.group), tt);
     const rs = x.ratings || [];
     if (rs.length) {
       const avg = rs.reduce((a, r) => a + r.value, 0) / rs.length;
@@ -1356,7 +1396,15 @@
       list.innerHTML = '<p class="msg">' + (filtCount(filt) ? 'この条件のイベントはありません。' : 'いまイベントはありません。') + '</p>';
       return;
     }
-    evs.forEach(e => list.appendChild(eventCard(e)));
+    // 同じグループの活動は、1枚のカードにまとめる(最初に出てくる場所に置く)
+    const groups = {}, placed = {};
+    evs.forEach(e => { if (e.group) (groups[e.group] = groups[e.group] || []).push(e); });
+    evs.forEach(e => {
+      if (!e.group) { list.appendChild(eventCard(e)); return; }
+      if (placed[e.group]) return;
+      placed[e.group] = true;
+      list.appendChild(groupCard(e.group, groups[e.group]));
+    });
   }
   function updateFiltUi() {
     const n = filtCount(filt);
@@ -1502,6 +1550,8 @@
     if (d.mine || d.attended) tg.appendChild(mineChip(d.category, d.attended, d.id || detailId));
     else if (d.open && d.remaining !== null && d.remaining !== undefined && d.remaining > 0) tg.appendChild(restChip(d.remaining, d.category));
     $('dName').textContent = d.name;
+    $('dGroup').textContent = d.group ? '📁 ' + d.group : ''; $('dGroup').classList.toggle('hidden', !d.group);
+    if (d.repeat) tg.appendChild(repeatChip(d));
 
     const rows = $('dRows'); rows.innerHTML = '';
     if (d.place || d.address) {
@@ -1536,7 +1586,7 @@
     const name = childName();
     if (d.attended) {
       const st = $('dState'); st.innerHTML = '';
-      const ty = el('b', '', name + ' さん、参加ありがとう!'); ty.style.cssText = 'display:block;text-align:right'; st.appendChild(ty);
+      const ty = el('b', '', name + ' さん、参加ありがとう!' + (d.repeat && d.times ? '(' + d.times + '回目まで参加)' : '')); ty.style.cssText = 'display:block;text-align:right'; st.appendChild(ty);
       const go = el('a', 'gobtn');
       go.innerHTML = PLAY_W;
       go.appendChild(document.createTextNode('じぶんの活動をみる'));
@@ -2002,7 +2052,8 @@
       const p2 = document.createElement('p'); p2.className = 'tx'; p2.textContent = 'しばらく経っても届かない場合は「迷惑メールフォルダ」をご確認いただくか、うだまる事務局までお問合せください。';
       const ok = document.createElement('button'); ok.type = 'button'; ok.className = 'main'; ok.textContent = '閉じる';
       ok.onclick = () => { bg.remove(); resolve(); };
-      box.append(ic, tt, p1, p2, ok); bg.appendChild(box); document.body.appendChild(bg);
+      const gw = document.createElement('div'); gw.className = 'sent-gif'; const gi = document.createElement('img'); gi.src = 'img/check_mail.gif'; gi.alt = 'メールをチェックしてね'; gw.appendChild(gi);   // メールをチェックしてね
+      box.append(ic, tt, p1, gw, p2, ok); bg.appendChild(box); document.body.appendChild(bg);
     });
   }
   // ===== ID・パスワード・メールが全部わからないとき =====

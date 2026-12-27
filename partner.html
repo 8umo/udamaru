@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-27 23:04) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-28 00:18) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -411,6 +411,14 @@
   .sent-box .fg-wait { margin: 10px 0 0; padding: 0; overflow: hidden; border: 1px solid #dde7ea; border-radius: 12px; background: #f9f9f9; }
   .sent-box .fg-wait img { width: 100%; margin: 0; border-radius: 0; }
   .sent-box button.wait-cancel { margin-top: 12px; background: #e4eef2 !important; color: #333 !important; font-weight: normal; border: none; }
+  .sent-gif { margin: 8px 0 10px; overflow: hidden; border: 1px solid #e3e8ea; border-radius: 12px; background: #f9f9f9; }
+  .sent-gif img { display: block; width: 100%; height: auto; }
+  .efrep { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; margin: 12px 0 4px; line-height: 1.5; }
+  .efrep input { width: auto; margin-top: 4px; }
+  #efCopy { margin-top: 10px; }
+  .evpick-g { font-weight: bold; color: #0f4c62; background: #e9f1f5; padding: 8px 12px; margin: 8px 0 4px; border-radius: 8px; font-size: 14px; }
+  .evpick-list button.in-g { margin-left: 14px; width: calc(100% - 14px); }
+  #toast { white-space: pre-line; }
 </style>
 </head>
 <body>
@@ -597,8 +605,13 @@
     <div id="evForm" class="card ef hidden">
       <h2 id="efTitle">イベントを登録</h2>
       <div class="ef-st note" id="efStatus"></div>
-      <label class="f" for="efName">イベント名</label>
+      <label class="f" for="efGroup">グループ <small>(任意。いくつかの活動をまとめるとき)</small></label>
+      <input type="text" id="efGroup" list="efGroupList" maxlength="40" placeholder="例:墨坂神社 秋祭り2027">
+      <datalist id="efGroupList"></datalist>
+      <label class="f" for="efName">イベント名(活動名)</label>
       <input type="text" id="efName" placeholder="例:榛原マルシェ お手伝い">
+      <label class="efrep"><input type="checkbox" id="efRepeat" onchange="efRepToggle()"> 🔁 回数型(同じ人が何回でも参加できる・出席するたびにポイント)</label>
+      <div id="efMaxBox" class="hidden"><label class="f" for="efMax">回数の上限 <small>(空欄=上限なし。1日1回まで記録)</small></label><input type="text" id="efMax" inputmode="numeric" placeholder="例:5"></div>
       <div class="two">
         <div><label class="f" for="efStart">開始日時</label><input type="datetime-local" id="efStart"></div>
         <div><label class="f" for="efEnd">終了日時</label><input type="datetime-local" id="efEnd"></div>
@@ -639,6 +652,7 @@
       <p class="note" id="efNote"></p>
       <div id="efErr" class="err"></div>
       <button id="efSave" onclick="saveEventForm()">登録する</button>
+      <button id="efCopy" type="button" class="sub hidden" onclick="efCopyToNew()">＋ この内容をもとに、同じグループに活動を追加</button>
       <button class="sub" onclick="closeEventForm()">やめる</button>
     </div>
   </section>
@@ -786,7 +800,8 @@
       const p2 = document.createElement('p'); p2.className = 'tx'; p2.textContent = 'しばらく経っても届かない場合は「迷惑メールフォルダ」をご確認いただくか、うだまる事務局までお問合せください。';
       const ok = document.createElement('button'); ok.type = 'button'; ok.textContent = '閉じる'; ok.style.borderRadius = '22px';
       ok.onclick = () => { bg.remove(); resolve(); };
-      box.append(ic, t, p1, p2, ok); bg.appendChild(box); document.body.appendChild(bg);
+      const gw = document.createElement('div'); gw.className = 'sent-gif'; const gi = document.createElement('img'); gi.src = 'img/check_mail.gif'; gi.alt = 'メールをチェックしてね'; gw.appendChild(gi);   // メールをチェックしてね
+      box.append(ic, t, p1, gw, p2, ok); bg.appendChild(box); document.body.appendChild(bg);
     });
   }
   // PDFを送ったあとのお知らせ
@@ -802,7 +817,8 @@
       const p2 = document.createElement('p'); p2.className = 'tx'; p2.textContent = 'しばらく経っても届かない場合は「迷惑メールフォルダ」をご確認いただくか、うだまる事務局までお問合せください。';
       const ok = document.createElement('button'); ok.type = 'button'; ok.textContent = 'OK';
       ok.onclick = () => { bg.remove(); resolve(); };
-      box.append(ic, t, p1, p2, ok); bg.appendChild(box); document.body.appendChild(bg);
+      const gw = document.createElement('div'); gw.className = 'sent-gif'; const gi = document.createElement('img'); gi.src = 'img/check_mail.gif'; gi.alt = 'メールをチェックしてね'; gw.appendChild(gi);   // メールをチェックしてね
+      box.append(ic, t, p1, gw, p2, ok); bg.appendChild(box); document.body.appendChild(bg);
     });
   }
   function navToast(msg) {
@@ -1381,7 +1397,8 @@
   // ===== 実施イベントを選ぶ一覧(小さめの文字。主催は2行目に) =====
   function syncEvBtn() {
     const sel = $('ev'), o = sel.options[sel.selectedIndex];
-    $('evBtnT').textContent = o ? o.textContent : '';
+    const g = o ? ((events.filter(e => e.id === o.value)[0] || {}).group || '') : '';
+    $('evBtnT').textContent = o ? (g ? '📁' + g + ' ／ ' : '') + o.textContent : '';
     $('evBtn').disabled = sel.options.length <= 1 && !(o && o.value);
   }
   function openEvPick() {
@@ -1397,11 +1414,24 @@
     h.appendChild(t); h.appendChild(x); box.appendChild(h);
     const list = document.createElement('div'); list.className = 'evpick-list';
     let cur = null;
-    [...sel.options].forEach(o => {
+    // 同じグループの活動は、見出しの下にまとめる(最初に出てくる場所に)
+    const evOf = {}; events.forEach(e => { evOf[e.id] = e; });
+    const opts = [...sel.options], order = [], placedG = {};
+    opts.forEach(o => {
+      const g = (evOf[o.value] || {}).group;
+      if (!g) { order.push(o); return; }
+      if (placedG[g]) return;
+      placedG[g] = true;
+      order.push({ header: g });
+      opts.filter(x => (evOf[x.value] || {}).group === g).forEach(x => order.push(x));
+    });
+    order.forEach(o => {
+      if (o.header) { const gh = document.createElement('div'); gh.className = 'evpick-g'; gh.textContent = '📁 ' + o.header; list.appendChild(gh); return; }
       const b = document.createElement('button'); b.type = 'button';
       const m = o.textContent.match(/^(.*?)\s*\(主催:(.*)\)$/);   // 「(主催:〇〇)」は2行目に小さく
       b.appendChild(document.createTextNode(m ? m[1] : o.textContent));
       if (m) { const sm = document.createElement('small'); sm.textContent = '主催 : ' + m[2]; b.appendChild(sm); }
+      if ((evOf[o.value] || {}).group) b.classList.add('in-g');
       if (o.value === sel.value) { b.classList.add('on'); cur = b; }
       b.onclick = () => { close(); if (sel.value !== o.value) { sel.value = o.value; sel.dispatchEvent(new Event('change')); } };
       list.appendChild(b);
@@ -1427,7 +1457,7 @@
     }
     events.forEach(ev => {
       const o = document.createElement('option');
-      o.value = ev.id; o.textContent = (ev.status === '承認待ち' ? '【承認待ち】' : '') + String(ev.days || String(ev.date || '').replace(/\/0/g, '/')).split('-')[0] + ' ' + ev.name +
+      o.value = ev.id; o.textContent = (ev.status === '承認待ち' ? '【承認待ち】' : '') + String(ev.days || String(ev.date || '').replace(/\/0/g, '/')).split('-')[0] + ' ' + ev.name + (ev.repeat ? ' 🔁' : '') +
         (allEvents && ev.mine === false && ev.host ? ' (主催:' + ev.host + ')' : '');
       sel.appendChild(o);
     });
@@ -1453,7 +1483,23 @@
     if (efImage) $('efPrev').src = efImage;
     $('efFile').value = '';
   }
+  function efRepToggle() { $('efMaxBox').classList.toggle('hidden', !$('efRepeat').checked); }
+  // 修正中の内容をもとに、新しい活動を作る(グループ・場所などはそのまま、名前と日時を入れ直す)
+  function efCopyToNew() {
+    efId = '';
+    $('efName').value = ''; $('efStart').value = ''; $('efEnd').value = '';
+    $('efTitle').textContent = '同じグループに活動を追加';
+    $('efStatus').textContent = $('efGroup').value ? '📁 ' + $('efGroup').value : '';
+    $('efSave').textContent = '登録する';
+    $('efCopy').classList.add('hidden');
+    $('efNote').textContent = '登録した活動は「承認待ち」になります。Yui+が確認・承認すると、メンバーのマイページに出ます。';
+    $('efName').focus(); window.scrollTo(0, 0);
+  }
   function efFill(e) {
+    $('efGroup').value = e.group || ''; $('efRepeat').checked = !!e.repeat; $('efMax').value = e.maxTimes || ''; efRepToggle();
+    const gl = $('efGroupList'); gl.innerHTML = '';
+    const groups = (e.groupList || []).concat(events.map(x => x.group).filter(Boolean));
+    groups.filter((g, i) => groups.indexOf(g) === i).forEach(g => { const o = document.createElement('option'); o.value = g; gl.appendChild(o); });
     $('efName').value = e.name || ''; $('efStart').value = e.start || ''; $('efEnd').value = e.end || '';
     $('efPlace').value = e.place || ''; $('efAddress').value = e.address || '';
     $('efFee').value = e.fee || ''; $('efCap').value = e.capacity === '' || e.capacity === undefined ? '' : e.capacity;
@@ -1505,6 +1551,7 @@
         $('efStatus').textContent = id + '(状態:' + e.status + ')';
         $('efSave').textContent = '修正を保存する';
         $('efNote').textContent = '修正した内容は、すぐにメンバーのマイページにも反映されます。';
+        $('efCopy').classList.remove('hidden');
       } catch (err) { handleErr(err); return; }
     } else {
       efId = ''; efFill({});
@@ -1512,6 +1559,7 @@
       $('efStatus').textContent = '';
       $('efSave').textContent = '登録する';
       $('efNote').textContent = '登録したイベントは「承認待ち」になります。Yui+が確認・承認すると、メンバーのマイページに出ます。';
+      $('efCopy').classList.add('hidden');
     }
     setTab(editing ? 'edit' : 'new');
   }
@@ -1567,6 +1615,7 @@
       fee: $('efFee').value, capacity: $('efCap').value, desc: $('efDesc').value, url: $('efUrl').value, image: efImage,
       cats: Array.from(document.querySelectorAll('#efPts input:checked')).map(c => c.value),
       hours: $('efHours').value, ratio: $('efRatio').value,
+      group: $('efGroup').value, repeat: $('efRepeat').checked, maxTimes: $('efRepeat').checked ? $('efMax').value : '',
     };
     if (ev.cats.length !== 1) { $('efErr').textContent = '活動区分を1つ選んでください。'; $('efSave').disabled = false; return; }
     if (!ev.hours) { $('efErr').textContent = '実働時間を選んでください。'; $('efSave').disabled = false; return; }
@@ -1786,9 +1835,10 @@
     if (!eventId || eventId === ALL) return;
     try {
       const res = await api({ action: 'attendees', eventId: eventId });
-      roster.att = res.attendees; roster.others = res.reportedOthers || [];   // 出欠をとらずに評価した人も
+      roster.att = res.repeat ? res.attendees.filter(a => a.today) : res.attendees; roster.others = res.reportedOthers || [];   // 出欠をとらずに評価した人も(回数型は今日出席した人だけ)
+      roster.repeat = !!res.repeat; roster.allTimes = res.repeat ? res.attendees : [];
       renderApplicants(res.applicants || [], res.capacity, res.attendees);
-      res.attendees.filter(a => !a.reported).forEach(a => addChild(a));
+      roster.att.filter(a => !a.reported).forEach(a => addChild(a));
       renderAttendees();
     } catch (e) { handleErr(e); }
   }
@@ -1804,7 +1854,7 @@
     // 見出しの右に「現在受付済 2人」(応募者と同じく、数字だけ大きく)
     const cnt = $('attCount');
     cnt.innerHTML = '';
-    cnt.appendChild(document.createTextNode('現在受付済 '));
+    cnt.appendChild(document.createTextNode(roster.repeat ? '今日の受付 ' : '現在受付済 '));
     const nb = document.createElement('b'); nb.textContent = list.length; cnt.appendChild(nb);
     cnt.appendChild(document.createTextNode('人'));
     const box = $('att');
@@ -1812,7 +1862,7 @@
     // 評価がまだの人を先に、評価済みの人はあとにグレーで
     list.filter(x => !x.done).concat(list.filter(x => x.done)).forEach(x => {
       const s = document.createElement('span');
-      s.textContent = x.c.name + (x.done ? '(評価済み)' : '');
+      s.textContent = x.c.name + (roster.repeat && x.c.times ? '・' + x.c.times + '回目' : '') + (x.done ? '(評価済み)' : '');
       if (x.done) s.className = 'done';
       else { s.className = 'go'; s.onclick = () => goChild(x.c); }
       box.appendChild(s);
@@ -2062,10 +2112,12 @@
     try {
       const res = await api({ action: 'scan', eventId: $('ev').value, code: code });
       if (navigator.vibrate) navigator.vibrate(120);
-      toast(res.already ? res.child.name + ' さんは出席済みです' : res.child.name + ' さん 出席!', res.already ? 'warn' : 'ok');
+      if (res.times !== undefined) toast(res.already ? res.child.name + ' さんは、今日はもう出席済みです\n(' + res.times + '回目)' : res.child.name + ' さん 出席!\n(' + res.times + '回目' + (res.maxTimes ? ' / ' + res.maxTimes + '回まで' : '') + (res.point ? ' +' + res.point + 'pt' : '') + ')', res.already ? 'warn' : 'ok');
+      else toast(res.already ? res.child.name + ' さんは出席済みです' : res.child.name + ' さん 出席!', res.already ? 'warn' : 'ok');
       addChild(res.child);
       const list = await api({ action: 'attendees', eventId: $('ev').value });
-      roster.att = list.attendees; roster.others = list.reportedOthers || [];
+      roster.att = list.repeat ? list.attendees.filter(a => a.today) : list.attendees; roster.others = list.reportedOthers || [];
+      roster.repeat = !!list.repeat; roster.allTimes = list.repeat ? list.attendees : [];
       renderAttendees();
       renderApplicants(list.applicants || [], list.capacity, list.attendees);
     } catch (e) {
