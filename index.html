@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/index.html(2026-12-27 19:39) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/index.html(2026-12-27 21:32) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -1005,7 +1005,7 @@
     d.history.forEach(x => h.appendChild(historyCard(x)));
 
     renderApps(d.applications || []);
-    if ($('page').classList.contains('hidden') && $('events').classList.contains('hidden') && $('evDetail').classList.contains('hidden')) view('page');
+    if ($('page').classList.contains('hidden') && $('events').classList.contains('hidden') && $('evDetail').classList.contains('hidden') && $('link').classList.contains('hidden')) view('page');
     else if (!$('link').classList.contains('hidden')) { if (!keepView) view('page'); }   // 開いた直後の読み込みが終わっても、追加の画面にいるときはそのまま
     else $('nav').classList.remove('hidden');
   }
@@ -1781,12 +1781,15 @@
       $('famBox').classList.add('hidden'); $('famWait').classList.remove('hidden');
       try { const data = await api({ action: 'list' }, true); children = data.children; family = data.family || []; } catch (e) { family = []; }   // 画面いっぱいの「ちょっと待ってね」は出さない(「読み込み中…」だけ)
       $('famWait').classList.add('hidden');
-      linkMode('choose');
+      // 読み込み中に「新しくメンバー登録」などへ進んでいたら、その画面のまま(勝手に戻さない)
+      if (curView === 'link' && curLinkMode === 'choose') linkMode('choose');
     }
   }
   // 画面の切りかえ:choose(選ぶ)・reg(新しいアカウント)・code(うだまるID)・rec(パスワードがわからない)
   let mailFam = null;   // かんたんログインで承認されたファミリー
+  let curLinkMode = 'choose';
   function linkMode(m) {
+    curLinkMode = m;
     const first = children.length === 0;
     const fams = mailFam || (first ? [] : family.filter(g => g.members.length));
     const hasFam = fams.some(g => g.members.length);
