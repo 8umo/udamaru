@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/index.html(2026-12-27 21:32) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/index.html(2026-12-27 21:42) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -2142,9 +2142,8 @@
       document.querySelector('input[name=rg][value=""]').checked = true;
       const a = data.added;
       await openChild(a.id);
-      await askConfirm('登録できました! ' + a.name + ' さん', null, false,
-        'この画面をスクリーンショット等で残すか、「まとめてコピー」でメモしておいてください。\n※別のLINEで見るときや、本人のLINEに移すときに使います' +
-        (a.mailSent ? '\n\n' + a.email + ' に確認のメールを送りました。メールのリンクをLINEで開いて、確認を終わらせてください。' : ''), [['うだまるID', a.id], ['パスワード', a.code]], memberCopyText(a.name, a.id, a.code));
+      await sentDialog('登録できました! ' + a.name + ' さん', a.mail, ' 宛に、うだまるIDとパスワードをお送りしました。' +
+        (a.mailSent ? '同じアドレスに届く「メールアドレス確認のお願い」のリンクを開いて、確認を終わらせてください。' : ''));
     } catch (e) {
       $('regErr').textContent = e.message;
     }
