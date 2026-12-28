@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-28 21:58) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-29 02:19) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -420,6 +420,20 @@
   .evpick-list button.in-g { margin-left: 14px; width: calc(100% - 14px); }
   #toast { white-space: pre-line; }
   .linebk { display: block; margin: 18px auto 0; max-width: 280px; background: #06C755; color: #fff !important; font-weight: bold; font-size: 17px; text-align: center; text-decoration: none; padding: 14px; border-radius: 999px; box-shadow: 0 2px 6px rgba(0,0,0,.15); }
+  /* メールを送ったときの画面:マイページの「確認メールを送りました」と同じ形(ボタンの色はパートナーの色) */
+  .sent-box { background: rgba(250,250,250,.97); border-radius: 30px; padding: 26px 18px 18px; max-width: 340px; }
+  .sent-box .ic { font-size: 40px; margin: 2px 0; }
+  .sent-box .ttl { font-size: 17px; margin: 0 8px 10px; }
+  .sent-box .tx { font-size: 15px; line-height: 1.7; color: #444; }
+  .sent-box .fg-wait { margin-top: 12px; }
+  .sent-box .tx.spam { font-size: 12.5px; line-height: 1.6; color: #666; margin: 10px 4px 0; }
+  .dlg-mark { width: 41px; height: 41px; display: block; margin: 4px auto 14px; }
+  .ui-box .ui-msg.left, .cfm .cfm-msg.left { text-align: left; }
+  .ui-ttl { font-size: 17px; font-weight: bold; color: #222; text-align: center; margin: 0 4px 12px; line-height: 1.5; }
+  .ui-ttl + .ui-msg { font-size: 14px; color: #555; margin-top: -4px; }
+  .ui-box .ui-ttl:last-of-type { margin-bottom: 16px; }
+  .cfm .cfm-btn { background: #17607a; color: #fff; }   /* OK は色付きのボタン */
+  .cfm, .ui-box, .sent-box { max-height: calc(100vh - 48px); max-height: calc(100dvh - 48px); overflow-y: auto; }   /* 画面より長いときは箱ごとスクロール */
 </style>
 </head>
 <body>
@@ -450,18 +464,18 @@
   <!-- 新規登録(Yui+の承認後に使える) -->
   <section id="signup" class="card hidden">
     <h2>実施パートナーの新規登録</h2>
-    <p class="note">①入力したメールアドレスに確認のメールが届きます → ②メールのリンクを開くと申し込み完了 → ③Yui+が承認すると、ログインIDとパスワードがメールで届きます。</p>
+    <p class="note">①入力したメールアドレスに本人確認用のメールが届きます → ②メールのリンクを開くと申し込み完了 → ③Yui+が承認すると、ログインIDとパスワードがメールで届きます。</p>
     <label class="f" for="sOrg">団体名 <span class="req">必須</span></label>
-    <input type="text" id="sOrg" maxlength="40" placeholder="例:榛原マルシェ実行委員会">
+    <input type="text" id="sOrg" maxlength="40" placeholder="榛原マルシェ実行委員会">
     <label class="f" for="sName">担当者のお名前 <span class="req">必須</span></label>
-    <input type="text" id="sName" maxlength="30" placeholder="例:宇陀 花子">
+    <input type="text" id="sName" maxlength="30" placeholder="宇陀 花子">
     <label class="f" for="sTel">電話番号 <span class="opt">任意</span></label>
-    <input type="tel" id="sTel" maxlength="20" placeholder="例:0745-00-0000">
+    <input type="tel" id="sTel" maxlength="20" placeholder="0745-00-0000">
     <label class="f" for="sMail">メールアドレス <span class="req">必須</span></label>
-    <input type="email" id="sMail" autocapitalize="off" autocomplete="email" placeholder="例:info@example.com">
+    <input type="email" id="sMail" autocapitalize="off" autocomplete="email" placeholder="info@example.com">
     <label class="agree"><input type="checkbox" id="sAgree">
       <span>入力した内容は、Yui+がうだまるの運営(パートナーの確認、ご連絡、活動の記録)にだけ使います。</span></label>
-    <button id="btnSignup" onclick="doSignup()">確認のメールを送る</button>
+    <button id="btnSignup" onclick="doSignup()">本人確認用のメールを送る</button>
     <div id="signupErr" class="err"></div>
     <div id="signupMsg" class="okmsg hidden"></div>
     <button class="linkbtn" onclick="backToLogin()">‹ ログインにもどる</button>
@@ -505,7 +519,7 @@
     <!-- 送ったあとの画面 -->
     <div id="forgotDone" class="hidden" style="text-align:center">
       <div style="font-size:44px;margin:6px 0 4px">📩</div>
-      <p style="font-weight:bold;font-size:17px;margin:4px 0 10px">確認メールをお送りしました</p>
+      <p style="font-weight:bold;font-size:17px;margin:4px 0 10px">確認メールを送りました</p>
       <p class="note fg-lead" style="text-align:left">しばらく経っても届かない場合は「迷惑メールフォルダ」をご確認いただくか、うだまる事務局までお問合せください。</p>
       <button onclick="backToLogin()">ログインにもどる</button>
     </div>
@@ -562,7 +576,7 @@
       <div id="toast" class="toast hidden"></div>
       <p class="note">受付完了した子が自動で並んで表示されます。当日、会員証を忘れた子はこちらよりID・名前で検索して追加してください。</p>
       <div class="row">
-        <input type="text" id="q" placeholder="例:U00001 / うだ">
+        <input type="text" id="q" placeholder="U00001 / うだ">
         <button onclick="search()">探す</button>
       </div>
       <div id="hits"></div>
@@ -587,7 +601,7 @@
       <p class="note">当日の進行役に、このイベントの出欠と評価だけを任せられます。団体のIDとパスワードを渡す必要はありません。一時IDは、イベント終了日の翌日 23:59 まで使えます。</p>
       <label class="f" for="facIn">進行役の名前</label>
       <div class="row">
-        <input type="text" id="facIn" maxlength="30" placeholder="例:宇陀 花子">
+        <input type="text" id="facIn" maxlength="30" placeholder="宇陀 花子">
         <button onclick="issueFacil()" id="btnFacil">発行する</button>
       </div>
       <div id="facErr" class="err"></div>
@@ -607,20 +621,20 @@
       <h2 id="efTitle">イベントを登録</h2>
       <div class="ef-st note" id="efStatus"></div>
       <label class="f" for="efGroup">グループ <small>(任意。いくつかの活動をまとめるとき)</small></label>
-      <input type="text" id="efGroup" list="efGroupList" maxlength="40" placeholder="例:墨坂神社 秋祭り2027">
+      <input type="text" id="efGroup" list="efGroupList" maxlength="40" placeholder="墨坂神社 秋祭り2027">
       <datalist id="efGroupList"></datalist>
       <label class="f" for="efName">イベント名(活動名)</label>
-      <input type="text" id="efName" placeholder="例:榛原マルシェ お手伝い">
+      <input type="text" id="efName" placeholder="榛原マルシェ お手伝い">
       <label class="efrep"><input type="checkbox" id="efRepeat" onchange="efRepToggle()"> 🔁 回数型(同じ人が何回でも参加できる・出席するたびにポイント)</label>
-      <div id="efMaxBox" class="hidden"><label class="f" for="efMax">回数の上限 <small>(空欄=上限なし。1日1回まで記録)</small></label><input type="text" id="efMax" inputmode="numeric" placeholder="例:5"></div>
+      <div id="efMaxBox" class="hidden"><label class="f" for="efMax">回数の上限 <small>(空欄=上限なし。1日1回まで記録)</small></label><input type="text" id="efMax" inputmode="numeric" placeholder="5"></div>
       <div class="two">
         <div><label class="f" for="efStart">開始日時</label><input type="datetime-local" id="efStart"></div>
         <div><label class="f" for="efEnd">終了日時</label><input type="datetime-local" id="efEnd"></div>
       </div>
       <label class="f" for="efPlace">場所</label>
-      <input type="text" id="efPlace" placeholder="例:榛原駅前広場">
+      <input type="text" id="efPlace" placeholder="榛原駅前広場">
       <label class="f" for="efAddress">住所 <small>(地図で開けます)</small></label>
-      <input type="text" id="efAddress" placeholder="例:奈良県宇陀市榛原萩原">
+      <input type="text" id="efAddress" placeholder="奈良県宇陀市榛原萩原">
       <label class="f" for="efCat">カテゴリー</label>
       <select id="efCat"><option value="">選んでください</option></select>
       <label class="f">活動区分 <small>(1つ選びます)</small></label>
@@ -635,7 +649,7 @@
       <div id="efThemes" class="chips"></div>
       <div class="two">
         <div><label class="f" for="efFee">必要経費</label><input type="text" id="efFee" placeholder="無料"></div>
-        <div><label class="f" for="efCap">募集人数 <small>(空欄=制限なし)</small></label><input type="text" id="efCap" inputmode="numeric" placeholder="例:20"></div>
+        <div><label class="f" for="efCap">募集人数 <small>(空欄=制限なし)</small></label><input type="text" id="efCap" inputmode="numeric" placeholder="20"></div>
       </div>
       <label class="f" for="efDesc">説明(PR文)</label>
       <textarea id="efDesc" maxlength="1000" placeholder="メンバーに向けて、どんな活動かを書いてください"></textarea>
@@ -678,9 +692,9 @@
         <button class="gray" id="btnMailChg" onclick="toggleMailChg()">メールアドレスを変える</button>
         <div id="mailChgForm" class="hidden">
           <label class="f" for="newMail">新しいメールアドレス</label>
-          <input type="email" id="newMail" autocomplete="email" placeholder="例:info@example.com">
+          <input type="email" id="newMail" autocomplete="email" placeholder="info@example.com">
           <button class="sub" id="btnMailSend" onclick="sendMailChg()">確認メールを送る</button>
-          <p class="note">新しいメールアドレスに確認のメールが届きます。メールのリンクを開くと切りかわります(30分以内)。</p>
+          <p class="note">新しいメールアドレスに本人確認用のメールが届きます。メールのリンクを開くと切りかわります(30分以内)。</p>
         </div>
         <p class="note hidden" id="mailChgMsg"></p>
       </div>
@@ -715,11 +729,31 @@
 <script>
 
   // ブラウザの標準の「alert / confirm」は上にページのアドレスが出るので、ページの中のお知らせ画面で出す
-  function uiDialog(msg, withCancel) {
+  // ===== お知らせ・完了・注意のマーク(確認メールのリンクの画面と同じ形) =====
+  // kind: 'info'(お知らせ)/'ok'(完了)/'caution'(注意)。指定がなければ文から決める
+  function markKind(t) {
+    t = String(t || '');
+    if (/できません|られません|できませんでした|失敗|エラー|切れました|ありません|入力してください|選んでください|正しく|使えません|見つかりません|ませんでした|違います|まちが|期限|すでに|もう一度|お試しください/.test(t)) return 'caution';
+    if (/しました|できました|つなぎました|完了|ました[。!！]?$/m.test(t)) return 'ok';
+    return 'info';
+  }
+  // 見出し(1行)と説明に分ける:「見出し\n説明」の形、短い文は見出しだけ、長い文は種類ごとの見出し+説明
+  const DLG_TTL = { ok: '完了しました', caution: 'ご確認ください', info: 'お知らせ', question: 'ご確認ください' };
+  function dlgSplit(msg, kind) {
+    const s = String(msg == null ? '' : msg), i = s.indexOf('\n'), first = i < 0 ? s : s.slice(0, i);
+    if (first.length <= 17) return { t: first, b: i < 0 ? '' : s.slice(i + 1) };
+    return { t: DLG_TTL[kind] || 'お知らせ', b: s };
+  }
+  function markImg(kind) { const i = document.createElement('img'); i.src = 'img/mark_' + (kind || 'info') + '.png'; i.alt = ''; i.className = 'dlg-mark'; return i; }
+  function uiDialog(msg, withCancel, kind) {
     return new Promise(resolve => {
       const bg = document.createElement('div'); bg.className = 'ui-bg';
       const box = document.createElement('div'); box.className = 'ui-box';
-      const p = document.createElement('p'); p.className = 'ui-msg'; p.textContent = String(msg); box.appendChild(p);
+      const k = kind || (withCancel ? 'question' : markKind(msg));
+      box.appendChild(markImg(k));   // 確認は「?」、お知らせ・完了・注意はそれぞれのマーク
+      const sp = dlgSplit(msg, k);
+      const h = document.createElement('p'); h.className = 'ui-ttl'; h.textContent = sp.t; box.appendChild(h);
+      if (sp.b) { const p = document.createElement('p'); p.className = 'ui-msg left'; p.textContent = sp.b; box.appendChild(p); }
       const btns = document.createElement('div'); btns.className = 'ui-btns';
       const done = (v) => { bg.remove(); resolve(v); };
       if (withCancel) { const c = document.createElement('button'); c.textContent = 'キャンセル'; c.onclick = () => done(false); btns.appendChild(c); }
@@ -727,8 +761,8 @@
       box.appendChild(btns); bg.appendChild(box); document.body.appendChild(bg);
     });
   }
-  function uiAlert(msg) { return uiDialog(msg, false); }
-  function uiConfirm(msg) { return uiDialog(msg, true); }
+  function uiAlert(msg, kind) { return uiDialog(msg, false, kind); }
+  function uiConfirm(msg, kind) { return uiDialog(msg, true, kind); }
   // ===== 設定 =====
   const API_URL = 'https://script.google.com/macros/s/AKfycbxt7Q3GeDspqzPdmMYlcOB66nGV_2B4bxgSKay86gZZ1U985XAVaQ4Xje4OrwGmMPXYNw/exec';
 
@@ -790,7 +824,7 @@
 
   // ===== 「× 閉じる」:LINEの中ならLINEに戻る。閉じられないときは案内を出す =====
 
-  // 「お送りしました」のお知らせ(メール認証のときと同じ形)
+  // 「送りました」のお知らせ(メール認証のときと同じ形)
   function sentDialog(title, mail, tail) {
     return new Promise(resolve => {
       const bg = document.createElement('div'); bg.className = 'sent-bg'; bg.style.setProperty('display', 'flex', 'important');
@@ -799,10 +833,10 @@
       const t = document.createElement('div'); t.className = 'ttl'; t.textContent = title;
       const p1 = document.createElement('p'); p1.className = 'tx';
       p1.append('登録メールアドレス '); const b = document.createElement('b'); b.textContent = mail || ''; p1.appendChild(b); p1.append(tail);
-      const p2 = document.createElement('p'); p2.className = 'tx'; p2.textContent = 'しばらく経っても届かない場合は「迷惑メールフォルダ」をご確認いただくか、うだまる事務局までお問合せください。';
-      const ok = document.createElement('button'); ok.type = 'button'; ok.textContent = '閉じる'; ok.style.borderRadius = '22px';
+      const p2 = document.createElement('p'); p2.className = 'tx spam'; p2.textContent = 'しばらく経っても届かない場合は「迷惑メールフォルダ」をご確認いただくか、うだまる事務局までお問合せください。';
+      const ok = document.createElement('button'); ok.type = 'button'; ok.className = 'wait-cancel'; ok.textContent = '閉じる';
       ok.onclick = () => { bg.remove(); resolve(); };
-      const gw = document.createElement('div'); gw.className = 'sent-gif'; const gi = document.createElement('img'); gi.src = 'img/check_mail.gif'; gi.alt = 'メールをチェックしてね'; gw.appendChild(gi);   // メールをチェックしてね
+      const gw = document.createElement('div'); gw.className = 'fg-wait'; const gi = document.createElement('img'); gi.src = MAIL_GIF; gi.alt = 'メールをチェックしてね'; gw.appendChild(gi);   // メールをチェックしてね
       box.append(ic, t, p1, gw, p2, ok); bg.appendChild(box); document.body.appendChild(bg);
     });
   }
@@ -812,14 +846,14 @@
       const bg = document.createElement('div'); bg.className = 'sent-bg'; bg.style.setProperty('display', 'flex', 'important');   // 参加者リストの表示中でも必ず見えるように
       const box = document.createElement('div'); box.className = 'sent-box';
       const ic = document.createElement('div'); ic.className = 'ic'; ic.textContent = '📩';
-      const t = document.createElement('div'); t.className = 'ttl'; t.textContent = 'PDFをお送りしました';
+      const t = document.createElement('div'); t.className = 'ttl'; t.textContent = 'PDFを送りました';
       const p1 = document.createElement('p'); p1.className = 'tx';
-      if (mail) { p1.append('登録メールアドレス '); const b = document.createElement('b'); b.textContent = mail; p1.appendChild(b); p1.append(' 宛にPDFをお送りしました。'); }
-      else p1.textContent = '登録メールアドレス宛にPDFをお送りしました。';
-      const p2 = document.createElement('p'); p2.className = 'tx'; p2.textContent = 'しばらく経っても届かない場合は「迷惑メールフォルダ」をご確認いただくか、うだまる事務局までお問合せください。';
-      const ok = document.createElement('button'); ok.type = 'button'; ok.textContent = 'OK';
+      if (mail) { p1.append('登録メールアドレス '); const b = document.createElement('b'); b.textContent = mail; p1.appendChild(b); p1.append(' 宛にPDFを送りました。'); }
+      else p1.textContent = '登録メールアドレス宛にPDFを送りました。';
+      const p2 = document.createElement('p'); p2.className = 'tx spam'; p2.textContent = 'しばらく経っても届かない場合は「迷惑メールフォルダ」をご確認いただくか、うだまる事務局までお問合せください。';
+      const ok = document.createElement('button'); ok.type = 'button'; ok.className = 'wait-cancel'; ok.textContent = '閉じる';
       ok.onclick = () => { bg.remove(); resolve(); };
-      const gw = document.createElement('div'); gw.className = 'sent-gif'; const gi = document.createElement('img'); gi.src = 'img/check_mail.gif'; gi.alt = 'メールをチェックしてね'; gw.appendChild(gi);   // メールをチェックしてね
+      const gw = document.createElement('div'); gw.className = 'fg-wait'; const gi = document.createElement('img'); gi.src = MAIL_GIF; gi.alt = 'メールをチェックしてね'; gw.appendChild(gi);   // メールをチェックしてね
       box.append(ic, t, p1, gw, p2, ok); bg.appendChild(box); document.body.appendChild(bg);
     });
   }
@@ -1097,7 +1131,7 @@
       fgWaitStart(fr.wait, fr.mail);
     } catch (e) { $('forgotErr').textContent = e.message; $('btnForgot').disabled = false; }
   }
-  // 確認メールを待つ:メンバーと同じ「📩 確認メールをお送りしました」の画面を出す
+  // 確認メールを待つ:メンバーと同じ「📩 確認メールを送りました」の画面を出す
   function fgWaitStart(w, mail) {
     fgWait = w;
     if (mail) fgMail = mail;
@@ -1111,10 +1145,10 @@
     const bg = document.createElement('div'); bg.className = 'sent-bg'; bg.id = 'fgDlg'; bg.style.setProperty('display', 'flex', 'important');
     const box = document.createElement('div'); box.className = 'sent-box';
     const ic = document.createElement('div'); ic.className = 'ic'; ic.textContent = '📩';
-    const t = document.createElement('div'); t.className = 'ttl'; t.textContent = '確認メールをお送りしました';
+    const t = document.createElement('div'); t.className = 'ttl'; t.textContent = '確認メールを送りました';
     const p1 = document.createElement('p'); p1.className = 'tx';
     p1.append('登録メールアドレス '); const b = document.createElement('b'); b.textContent = fgMail || ''; p1.appendChild(b);
-    p1.append(' 宛に、本人確認用のメールをお送りしました。メールのリンクを開いて承認すると、' + (fgMode === 'login' ? 'そのままログインできます' : '新しいパスワードがメールで届き、そのままログインできます') + '(パソコンで開いてもOK)。');
+    p1.append(' 宛に本人確認用のメールを送りました。メールのリンクをご確認のうえ、30分以内に手続きを完了してください。手続きが終わると、' + (fgMode === 'login' ? 'そのままログインできます。' : '新しいパスワードがメールで届き、そのままログインできます。') + '\n\nパソコンでメールを開いても手続きを完了可能です。'); p1.style.whiteSpace = 'pre-line';
     const wt = document.createElement('div'); wt.className = 'fg-wait';
     const g = document.createElement('img'); g.src = MAIL_GIF; g.alt = 'メールをチェックしてね';
     wt.appendChild(g);
@@ -1140,10 +1174,10 @@
       $('lid').value = r.loginId || '';
       if (r.loggedIn && r.easy) { await applySession(r); return; }   // かんたんログイン:そのままログイン
       if (r.loggedIn) {   // 承認された:新しいパスワードを発行して、そのままログイン
-        await sentDialog('新しいパスワードをお送りしました', r.mail, ' 宛に、新しいパスワードをお送りしました。今までのパスワードは使えません。');
+        await sentDialog('新しいパスワードを送りました', r.mail, ' 宛に、新しいパスワードを送りました。今までのパスワードは使えません。');
         await applySession(r);
       } else {
-        await sentDialog('新しいパスワードをお送りしました', r.mail, ' 宛に、新しいパスワードをお送りしました。今までのパスワードは使えません。');
+        await sentDialog('新しいパスワードを送りました', r.mail, ' 宛に、新しいパスワードを送りました。今までのパスワードは使えません。');
         show('login');
       }
     } catch (e) { /* 通信のエラーは次の確認でやり直す */ }
@@ -1183,11 +1217,11 @@
       history.replaceState(null, '', location.pathname);
       $('lid').value = r.loginId;
       if (r.loggedIn) {   // 本人確認ができているので、そのままログイン
-        await sentDialog('新しいパスワードをお送りしました', r.mail, ' 宛に、新しいパスワードをお送りしました。今までのパスワードは使えません。');
+        await sentDialog('新しいパスワードを送りました', r.mail, ' 宛に、新しいパスワードを送りました。今までのパスワードは使えません。');
         await applySession(r);
         return;
       }
-      await sentDialog('新しいパスワードをお送りしました', r.mail, ' 宛に、新しいパスワードをお送りしました。今までのパスワードは使えません。');
+      await sentDialog('新しいパスワードを送りました', r.mail, ' 宛に、新しいパスワードを送りました。今までのパスワードは使えません。');
       show('login');
     } catch (e) { $('resetErr').textContent = e.message; }
     $('btnReset').disabled = false;
@@ -1225,7 +1259,10 @@
     return new Promise(resolve => {
       const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
       const bg = mk('div', 'cfm-bg'), box = mk('div', 'cfm');
-      box.appendChild(mk('p', 'cfm-msg', msg));
+      box.appendChild(markImg('ok'));   // 発行した(完了)
+      const sp = dlgSplit(msg, 'ok');
+      const mp = mk('p', 'cfm-msg', sp.t); mp.style.cssText = 'text-align:center;font-size:17px'; box.appendChild(mp);
+      if (sp.b) { const bp = mk('p', 'cfm-sub', sp.b); bp.style.cssText = 'color:#444;font-size:14px;text-align:center'; box.appendChild(bp); }
       const c = mk('div', 'cfm-cred');
       cred.forEach(([k, v]) => { const d = mk('div'); d.appendChild(mk('span', '', k)); d.appendChild(mk('b', '', v)); c.appendChild(d); });
       box.appendChild(c);
@@ -1263,7 +1300,7 @@
     // LINEの中のブラウザは新しい画面を開けないことがあるので、この画面のまま開く(左上の「<」で戻れる)
     $('btnAdm').disabled = true;
     try { const r = await api({ action: 'adminLink' }); location.href = r.url + (typeof editId === 'string' ? '&edit=' + encodeURIComponent(editId) : ''); }
-    catch (e) { uiAlert(e.message); }
+    catch (e) { uiAlert(e.message, 'caution'); }
     $('btnAdm').disabled = false;
   }
   window.addEventListener('pageshow', (e) => { if (e.persisted) { $('btnAdm').disabled = false; if (token && allEvents) loadAdminCounts(); } });
@@ -1338,7 +1375,7 @@
         if (f.alive) {
           const b = mk('button', 'sub', '取り消す');
           b.onclick = async () => {
-            if (!await uiConfirm(f.name + ' さんの一時IDを取り消しますか?\n(すぐに使えなくなります)', '取り消す', true)) return;
+            if (!await uiConfirm('一時IDを取り消しますか?\n' + f.name + ' さん\n取り消すと、すぐに使えなくなります。', 'caution')) return;
             try { await api({ action: 'facilRevoke', id: f.id }); loadFacil(); } catch (e) { handleErr(e); }
           };
           row.appendChild(b);
@@ -1356,7 +1393,7 @@
     try {
       const r = await api({ action: 'facilIssue', eventId: id, name: name });
       $('facIn').value = '';
-      await showCred(r.eventName + '\n' + r.name + ' さんの一時IDを発行しました。',
+      await showCred('一時IDを発行しました\n' + r.eventName + '\n' + r.name + ' さん',
         [['ログインID', r.loginId], ['パスワード', r.password], ['使える期間', r.expires]],
         'このページのログイン画面で使えます。パスワードはこの画面でしか表示されないので、進行役の方に直接伝えてください。',
         ['【うだまる】ファシリテーター(進行役)の一時ID', r.eventName, r.name + ' さん', '', 'ログインID : ' + r.loginId, 'パスワード : ' + r.password,
@@ -1650,7 +1687,7 @@
       $('ev').value = res.eventId;
       closeEventForm();
       await changeEvent();
-      uiAlert(efId ? '修正しました。' : '登録しました(' + res.eventId + ')。\nYui+が承認すると、メンバーのマイページに出ます。');
+      uiAlert(efId ? 'イベントを修正しました' : 'イベントを登録しました\n' + res.eventId + '\nYui+が承認すると、メンバーのマイページに出ます。', 'ok');
     } catch (e) {
       if ((e.message || '').indexOf('有効期限') >= 0) { closeEventForm(); handleErr(e); }
       else $('efErr').textContent = e.message;
@@ -2276,7 +2313,7 @@
     lab.textContent = '特に光っていた行動や工夫(20〜30字くらい)';
     const ta = document.createElement('textarea');
     ta.maxLength = 200;
-    ta.placeholder = '例:受付で元気にあいさつして、お客さんを案内してくれました。';
+    ta.placeholder = '受付で元気にあいさつして、お客さんを案内してくれました。';
     const cnt = document.createElement('div');
     cnt.className = 'count';
     cnt.textContent = '0字';
@@ -2335,7 +2372,7 @@
 
   // ===== ログアウト =====
   async function logout() {
-    if (!await uiConfirm('ログアウトしますか?\n(まだ送っていない入力は消えます)')) return;
+    if (!await uiConfirm('ログアウトしますか?\nまだ送っていない入力は消えます。')) return;
     await resetSession_();
   }
   async function resetSession_() {

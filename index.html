@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/index.html(2026-12-28 21:58) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/index.html(2026-12-29 02:19) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -408,6 +408,15 @@
   .lockb { display: inline-block; font-size: 11px; font-weight: normal; color: #b26a00; background: #fff4e0; border-radius: 6px; padding: 1px 6px; margin-left: 4px; vertical-align: 1px; }
   .regwarn { background: #fff8ec; border: 1px solid #f0c27a; color: #6b4a10; border-radius: 10px; padding: 10px 12px; font-size: 13px; line-height: 1.6; margin: 8px 0 4px; }
   .linebk { display: block; margin: 18px auto 0; max-width: 280px; background: #06C755; color: #fff !important; font-weight: bold; font-size: 17px; text-align: center; text-decoration: none; padding: 14px; border-radius: 999px; box-shadow: 0 2px 6px rgba(0,0,0,.15); }
+  .dlg-mark { width: 41px; height: 41px; display: block; margin: 4px auto 14px; }
+  .ui-box .ui-msg.left, .cfm .cfm-msg.left { text-align: left; }
+  .ui-ttl { font-size: 17px; font-weight: bold; color: #222; text-align: center; margin: 0 4px 12px; line-height: 1.5; }
+  .ui-ttl + .ui-msg { font-size: 14px; color: #555; margin-top: -4px; }
+  .ui-box .ui-ttl:last-of-type { margin-bottom: 16px; }
+  .cfm-body { color: #444; font-size: 14px; margin-bottom: 10px; }
+  .cfm-btn.go, .cfm-btns .cfm-btn:only-child { background: #0e8c87; color: #fff; }   /* OK・〜する は色付きのボタン */
+  .pick-scroll { max-height: 46vh; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 2px 2px 6px; border-top: 1px solid #e3ecea; border-bottom: 1px solid #e3ecea; }
+  .cfm, .ui-box { max-height: calc(100vh - 48px); max-height: calc(100dvh - 48px); overflow-y: auto; }   /* 画面より長いときは箱ごとスクロール */
 </style>
 </head>
 <body>
@@ -455,10 +464,10 @@
       <div id="mailState" class="mstate"></div>
       <div id="mailForm" class="hidden">
         <label class="f" for="mMail">メールアドレス</label>
-        <input type="email" id="mMail" class="nocap" placeholder="例:uda@example.com" autocomplete="email">
+        <input type="email" id="mMail" class="nocap" placeholder="uda@example.com" autocomplete="email">
         <label class="agree" style="margin-top:6px"><input type="checkbox" id="mFamily">
           <span>ファミリー共有メール(家族で1つのメールアドレスで管理する場合)</span></label>
-        <button class="main" id="btnMailSave" onclick="saveMail()">登録する(確認のメールが届きます)</button>
+        <button class="main" id="btnMailSave" onclick="saveMail()">登録する(本人確認用のメールが届きます)</button>
         <p class="note" style="margin:4px 0 0">携帯会社のメール(docomo・au・SoftBankなど)で確認メールが届かないときは、<b>8umoch@gmail.com</b> からのメールを受け取れるように設定してください。</p>
       </div>
       <div class="mbtns">
@@ -568,7 +577,7 @@
       <h2 class="lk-h" style="text-align:center;margin:10px 0 14px">登録メールアドレスを調べる</h2>
       <div id="hintForm">
         <p class="note fg-lead"><b>名前(漢字)</b>・<b>生年月日</b>・<b>秘密の質問</b> を入力してください。一致すると、登録メールアドレスの一部をお知らせします。</p>
-        <input type="text" id="hName" class="nocap" placeholder="名前(漢字) 例:宇陀 太郎" aria-label="名前(漢字)" autocomplete="off">
+        <input type="text" id="hName" class="nocap" placeholder="名前(漢字) 宇陀 太郎" aria-label="名前(漢字)" autocomplete="off">
         <label class="f" for="hBirth">生年月日</label>
         <input type="date" id="hBirth" class="fsel" max="2030-12-31">
         <label class="f" for="hSq">秘密の質問</label>
@@ -597,18 +606,18 @@
       <p class="note">小さなお子様の場合は、保護者の方が入力してください。入力した内容は非公開情報です。</p>
       <div class="regwarn"><b>🔒 名前・ふりがな・生年月日・性別は、登録したあとはご自分で修正できません。</b><br>まちがいがないか確かめてから登録してください。変更したい場合は事務局にご連絡ください。</div>
       <label class="f" for="rName">名前 <span class="req">必須</span> <span class="lockb">🔒登録後は変更できません</span></label>
-      <input type="text" id="rName" class="nocap" placeholder="例:宇陀 太郎" maxlength="30" autocomplete="off">
+      <input type="text" id="rName" class="nocap" placeholder="宇陀 太郎" maxlength="30" autocomplete="off">
       <p class="note" style="margin:4px 0 0">名前は <b>活動証明書</b> に記載されます。証明書として活用される場合は、<b>苗字と名前のフルネーム</b>で入力してください。</p>
       <label class="f" for="rKana">ふりがな <span class="req">必須</span> <span class="lockb">🔒登録後は変更できません</span></label>
-      <input type="text" id="rKana" class="nocap" placeholder="例:うだ たろう / Uda Taro" maxlength="40" autocomplete="off">
+      <input type="text" id="rKana" class="nocap" placeholder="うだ たろう / Uda Taro" maxlength="40" autocomplete="off">
       <label class="f" for="rBirth">生年月日 <span class="req">必須</span> <span class="lockb">🔒登録後は変更できません</span></label>
       <input type="date" id="rBirth" class="fsel" max="2030-12-31">
       <p class="note" style="margin:4px 0 0">年齢の表示に使います。</p>
       <label class="f" for="rMail">メールアドレス <span class="req">必須</span></label>
-      <input type="email" id="rMail" class="nocap" placeholder="例:uda@example.com" autocomplete="email">
+      <input type="email" id="rMail" class="nocap" placeholder="uda@example.com" autocomplete="email">
       <label class="agree" style="margin-top:6px"><input type="checkbox" id="rFamily">
         <span>ファミリー共有メール(家族で1つのメールアドレスで管理する場合)</span></label>
-      <p class="note" style="margin:4px 0 0">確認のメールが届きます。パスワードを忘れたときのお手続きに使います。</p>
+      <p class="note" style="margin:4px 0 0">本人確認用のメールが届きます。パスワードを忘れたときのお手続きに使います。</p>
       <p class="note" style="margin:4px 0 0">携帯会社のメール(docomo・au・SoftBankなど)で確認メールが届かないときは、<b>8umoch@gmail.com</b> からのメールを受け取れるように設定してください。</p>
       <label class="f" for="rSq">秘密の質問 <span class="req">必須</span></label>
       <select id="rSq" class="fsel"><option value="">選んでください</option><option value="0">好きな食べ物は?</option><option value="1">好きな動物は?</option><option value="2">好きなキャラクターは?</option></select>
@@ -631,7 +640,7 @@
       <div id="recForm">
       <p class="note fg-lead"><b>登録メールアドレス</b> を入力してください。登録メールアドレス宛に本人確認用のメールをお送りします。</p>
       <label class="f" for="cMail">登録メールアドレス</label>
-      <input type="email" id="cMail" class="nocap" placeholder="例:uda@example.com" autocomplete="email">
+      <input type="email" id="cMail" class="nocap" placeholder="uda@example.com" autocomplete="email">
       <div id="recErr" class="err"></div>
       <button class="main" id="btnRec" onclick="recover()">確認メールを送る</button>
       <p class="note hidden" id="recMsg"></p>
@@ -664,11 +673,11 @@
         <div class="dy-ev" id="dyEvent"></div>
         <p class="note" id="dyUntil"></p>
         <label class="flabel" for="dyFun">😊 楽しかったこと</label>
-        <textarea id="dyFun" name="diary_fun" class="dy" maxlength="200" lang="ja" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="例:ウォーカーさんに「ありがとう」と言われてうれしかった"></textarea>
+        <textarea id="dyFun" name="diary_fun" class="dy" maxlength="200" lang="ja" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ウォーカーさんに「ありがとう」と言われてうれしかった"></textarea>
         <label class="flabel" for="dyEffort">💪 がんばったこと</label>
-        <textarea id="dyEffort" name="diary_effort" class="dy" maxlength="200" lang="ja" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="例:大きな声で応援した"></textarea>
+        <textarea id="dyEffort" name="diary_effort" class="dy" maxlength="200" lang="ja" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="大きな声で応援した"></textarea>
         <label class="flabel" for="dyNext">🌱 次にやってみたいこと</label>
-        <textarea id="dyNext" name="diary_next" class="dy" maxlength="200" lang="ja" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="例:次は受付もやってみたい"></textarea>
+        <textarea id="dyNext" name="diary_next" class="dy" maxlength="200" lang="ja" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="次は受付もやってみたい"></textarea>
         <p class="note">書いた日記は、イベントの主催者さんも読みます。グループ代表者の方が代わりに書いてもOKです。</p>
         <div id="dyErr" class="err"></div>
       </div>
@@ -678,11 +687,31 @@
 <script>
 
   // ブラウザの標準の「alert / confirm」は上にページのアドレスが出るので、ページの中のお知らせ画面で出す
-  function uiDialog(msg, withCancel) {
+  // ===== お知らせ・完了・注意のマーク(確認メールのリンクの画面と同じ形) =====
+  // kind: 'info'(お知らせ)/'ok'(完了)/'caution'(注意)。指定がなければ文から決める
+  function markKind(t) {
+    t = String(t || '');
+    if (/できません|られません|できませんでした|失敗|エラー|切れました|ありません|入力してください|選んでください|正しく|使えません|見つかりません|ませんでした|違います|まちが|期限|すでに|もう一度|お試しください/.test(t)) return 'caution';
+    if (/しました|できました|つなぎました|完了|ました[。!！]?$/m.test(t)) return 'ok';
+    return 'info';
+  }
+  // 見出し(1行)と説明に分ける:「見出し\n説明」の形、短い文は見出しだけ、長い文は種類ごとの見出し+説明
+  const DLG_TTL = { ok: '完了しました', caution: 'ご確認ください', info: 'お知らせ', question: 'ご確認ください' };
+  function dlgSplit(msg, kind) {
+    const s = String(msg == null ? '' : msg), i = s.indexOf('\n'), first = i < 0 ? s : s.slice(0, i);
+    if (first.length <= 17) return { t: first, b: i < 0 ? '' : s.slice(i + 1) };
+    return { t: DLG_TTL[kind] || 'お知らせ', b: s };
+  }
+  function markImg(kind) { const i = document.createElement('img'); i.src = 'img/mark_' + (kind || 'info') + '.png'; i.alt = ''; i.className = 'dlg-mark'; return i; }
+  function uiDialog(msg, withCancel, kind) {
     return new Promise(resolve => {
       const bg = document.createElement('div'); bg.className = 'ui-bg';
       const box = document.createElement('div'); box.className = 'ui-box';
-      const p = document.createElement('p'); p.className = 'ui-msg'; p.textContent = String(msg); box.appendChild(p);
+      const k = kind || (withCancel ? 'question' : markKind(msg));
+      box.appendChild(markImg(k));   // 確認は「?」、お知らせ・完了・注意はそれぞれのマーク
+      const sp = dlgSplit(msg, k);
+      const h = document.createElement('p'); h.className = 'ui-ttl'; h.textContent = sp.t; box.appendChild(h);
+      if (sp.b) { const p = document.createElement('p'); p.className = 'ui-msg left'; p.textContent = sp.b; box.appendChild(p); }
       const btns = document.createElement('div'); btns.className = 'ui-btns';
       const done = (v) => { bg.remove(); resolve(v); };
       if (withCancel) { const c = document.createElement('button'); c.textContent = 'キャンセル'; c.onclick = () => done(false); btns.appendChild(c); }
@@ -690,8 +719,8 @@
       box.appendChild(btns); bg.appendChild(box); document.body.appendChild(bg);
     });
   }
-  function uiAlert(msg) { return uiDialog(msg, false); }
-  function uiConfirm(msg) { return uiDialog(msg, true); }
+  function uiAlert(msg, kind) { return uiDialog(msg, false, kind); }
+  function uiConfirm(msg, kind) { return uiDialog(msg, true, kind); }
   // ===== 設定(2か所だけ書きかえる) =====
   const LIFF_ID = '2013069390-uXbyZby1';
   const API_URL = 'https://script.google.com/macros/s/AKfycbxt7Q3GeDspqzPdmMYlcOB66nGV_2B4bxgSKay86gZZ1U985XAVaQ4Xje4OrwGmMPXYNw/exec';
@@ -1645,7 +1674,7 @@
   }
 
   async function applyEvent() {
-    if (!await askConfirm(childName() + ' さんとして、このイベントに応募します。\nよろしいですか?', '応募する', false)) return;
+    if (!await askConfirm('このイベントに応募しますか?\n' + childName() + ' さんとして応募します。', '応募する', false)) return;
     $('dApply').disabled = true; $('dErr').textContent = '';
     try { renderEvent(await api({ action: 'apply', childId: currentId, eventId: detailId })); refreshApps(); }
     catch (e) { $('dErr').textContent = e.message; }
@@ -1653,7 +1682,7 @@
   }
 
   async function cancelEvent() {
-    if (!await askConfirm('応募を取り消します。\nよろしいですか?', '取り消す', true)) return;
+    if (!await askConfirm('応募を取り消します\nよろしいですか?', '取り消す', true)) return;
     $('dCancel').disabled = true; $('dErr').textContent = '';
     try { renderEvent(await api({ action: 'cancel', childId: currentId, eventId: detailId })); refreshApps(); }
     catch (e) { $('dErr').textContent = e.message; }
@@ -1696,11 +1725,15 @@
     a.remove(); return ok;
   }
 
-  function askConfirm(msg, okLabel, danger, sub, cred, copy) {
+  function askConfirm(msg, okLabel, danger, sub, cred, copy, kind) {
     return new Promise(resolve => {
       const bg = el('div', 'cfm-bg');
       const box = el('div', 'cfm');
-      box.appendChild(el('p', 'cfm-msg' + (cred ? ' small' : ''), msg));
+      const k = kind || (okLabel === null ? (cred ? 'ok' : markKind(msg)) : danger ? 'caution' : 'question');
+      box.appendChild(markImg(k));   // 赤いボタン(外す・取り消すなど)は注意、確認は「?」
+      const sp = dlgSplit(msg, k);
+      const mp = el('p', 'cfm-msg', sp.t); mp.style.textAlign = 'center'; box.appendChild(mp);
+      if (sp.b) { const bp = el('p', 'cfm-sub cfm-body', sp.b); box.appendChild(bp); }
       if (cred) {   // IDやコードを大きく見せる [[ラベル, 値], ...]
         const c = el('div', 'cfm-cred');
         cred.forEach(([k, v]) => { const d = el('div'); d.appendChild(el('span', '', k)); d.appendChild(el('b', '', v)); c.appendChild(d); });
@@ -1746,7 +1779,7 @@
         '個人の利用に切り替えるには、先にほかのメンバーを、名前の横の「−」で外してください。');
       return;
     }
-    if (!await askConfirm(name + ' さんを、個人の利用に切り替えます。\nよろしいですか?', '切り替える', false,
+    if (!await askConfirm('個人の利用に切り替えますか?\n' + name + ' さん', '切り替える', false,
       '・このLINEだけで使うようになります\n・ほかのLINEのマイページからは見られなくなります\n・今のパスワードは使えなくなります(新しいコードはYui+に聞いてください)')) return;
     $('updating').textContent = '切り替えています…';
     $('updating').classList.remove('hidden');
@@ -1754,7 +1787,7 @@
       const data = await api({ action: 'personal', childId: currentId });
       children = data.children; family = data.family || [];
       updatePersonalBtn();
-      await askConfirm(name + ' さんを、個人の利用に切り替えました。', null, false,
+      await askConfirm('個人の利用に切り替えました\n' + name + ' さん', null, false,
         data.otherLines ? 'ほかのLINE ' + data.otherLines + '件からは見られなくなりました。' : '');
     } catch (e) {
       await askConfirm('切り替えられませんでした', null, false, e.message);
@@ -1768,23 +1801,23 @@
   // パスワードを忘れたとき:新しいコードを作って1回だけ見せる
   async function reissueCode() {
     const name = childName();
-    if (!await askConfirm(name + ' さんのパスワードを再発行します。', '再発行する', false,
+    if (!await askConfirm('パスワードを再発行しますか?\n' + name + ' さん', '再発行する', false,
       '・登録メールアドレスに確認メールが届きます。承認すると、新しいパスワードがメールで届きます\n・今までのパスワードは使えなくなります\n・このLINEや、もうつながっているLINEは、そのまま使えます')) return;
     let r;
     try { r = await api({ action: 'newCode', childId: currentId }); }
-    catch (e) { uiAlert(e.message); return; }
+    catch (e) { uiAlert(e.message, 'caution'); return; }
     ncWait(r.wait, r.mail);
   }
-  // 確認メールの承認を待つ(パソコンで承認してもOK)。承認されたら「お送りしました」を出す
+  // 確認メールの承認を待つ(パソコンで承認してもOK)。承認されたら「送りました」を出す
   let ncTimer = null, ncBusy = false;
   function ncWait(w, mail) {
     const bg = document.createElement('div'); bg.className = 'cfm-bg'; bg.id = 'ncBox';
     const box = document.createElement('div'); box.className = 'cfm';
     const ic = document.createElement('div'); ic.style.cssText = 'font-size:40px;text-align:center;margin:2px 0';  ic.textContent = '📩';
-    const h = document.createElement('p'); h.className = 'cfm-msg'; h.style.textAlign = 'center'; h.textContent = '確認メールをお送りしました';
+    const h = document.createElement('p'); h.className = 'cfm-msg'; h.style.textAlign = 'center'; h.textContent = '確認メールを送りました';
     const p1 = document.createElement('p'); p1.className = 'note fg-lead';
     p1.append('登録メールアドレス '); const b = document.createElement('b'); b.textContent = mail || ''; p1.appendChild(b);
-    p1.append(' 宛に、本人確認用のメールをお送りしました。メールのリンクを開いて承認すると、新しいパスワードがメールで届きます(パソコンで開いてもOK)。');
+    p1.append(linkTail('30分', '手続きが終わると、新しいパスワードがメールで届きます。')); p1.style.whiteSpace = 'pre-line';
     const wt = document.createElement('div'); wt.className = 'fm-wait';
     const g = document.createElement('img'); g.src = MAIL_GIF; g.alt = 'メールをチェックしてね';
     wt.appendChild(g);
@@ -1796,11 +1829,11 @@
       if (ncBusy) return; ncBusy = true;
       try {
         const r = await api({ action: 'recoverPoll', token: w }, true);
-        if (r.expired) { stop(); uiAlert('確認メールの有効期限が切れました。もう一度「パスワードを再発行する」からお試しください。'); return; }
+        if (r.expired) { stop(); uiAlert('確認メールの期限切れ\nもう一度「パスワードを再発行する」からお試しください。', 'caution'); return; }
         if (r.wait) return;
         stop();
         if (r.children) { children = r.children; family = r.family || []; }
-        await sentDialog('新しいパスワードをお送りしました', (r.recovered || {}).mail || mail, ' 宛に、新しいパスワードをお送りしました。今までのパスワードは使えません。');
+        await sentDialog('新しいパスワードを送りました', (r.recovered || {}).mail || mail, ' 宛に、新しいパスワードを送りました。今までのパスワードは使えません。');
       } catch (e) { /* 通信のエラーは次の確認でやり直す */ }
       finally { ncBusy = false; }
     };
@@ -1813,8 +1846,9 @@
   function showRemove() {
     const bg = document.createElement('div'); bg.className = 'cfm-bg';
     const box = document.createElement('div'); box.className = 'cfm'; box.style.textAlign = 'left';
-    const h = document.createElement('p'); h.className = 'cfm-msg'; h.textContent = 'このLINEから外すメンバーを選んでください';
-    const list = document.createElement('div'); list.style.margin = '10px 0';
+    const h = document.createElement('p'); h.className = 'cfm-msg'; h.style.textAlign = 'center'; h.textContent = '外すメンバーを選んでください';
+    box.appendChild(markImg('caution'));
+    const list = document.createElement('div'); list.className = 'pick-scroll'; list.style.margin = '10px 0';   // 人数が多いときは、この中だけスクロール
     const sub = document.createElement('p'); sub.className = 'note'; sub.style.whiteSpace = 'pre-line';
     sub.textContent = '・ポイントや活動の記録は消えません\n・また見るときは「+」から追加し直せます';
     const err = document.createElement('div'); err.className = 'err';
@@ -1836,7 +1870,7 @@
   }
   async function unlinkChild() {
     const name = childName();
-    if (!await askConfirm(name + ' さんを、このLINEのマイページから外します。\nよろしいですか?', '外す', true,
+    if (!await askConfirm('このメンバーを外します\n' + name + ' さん\nこのLINEのマイページから外します。よろしいですか?', '外す', true,
       '・ポイントや活動の記録は消えません\n・もう一度見るときは、うだまるIDとパスワードで登録し直してください\n・パスワードがわからないときは、外す前に「パスワードを再発行する」で確かめてください')) return;
     $('updating').textContent = '外しています…';
     $('updating').classList.remove('hidden');
@@ -1846,7 +1880,7 @@
       if (children.length === 0) { saveCache(null); showLink(); return; }
       await openChild(children[0].id);
     } catch (e) {
-      uiAlert(e.message);
+      uiAlert(e.message, 'caution');
     } finally {
       $('updating').textContent = '最新の情報に更新中…';
       $('updating').classList.add('hidden');
@@ -1955,12 +1989,17 @@
   function famWaitStart(t) {
     famToken = t;
     const fg = document.querySelector('#fmWait img'); if (fg) fg.src = MAIL_GIF;
-    $('fmWait').classList.remove('hidden'); $('btnFm').classList.add('hidden'); $('fmMail').disabled = true;
+    $('btnFm').classList.add('hidden'); $('fmMail').disabled = true;
+    if (famDlg) famDlg.close();
+    const m = $('fmMail').value.trim();
+    famDlg = mailDlg({ title: '確認メールを送りました', mail: /@/.test(m) ? m : '', tail: linkTail('30分', '手続きが終わると、このメールアドレスで登録されているメンバーを選べます。'),
+      text: '登録メールアドレス' + linkTail('30分', '手続きが終わると、このメールアドレスで登録されているメンバーを選べます。'), btn: 'やめる', onBtn: () => { famDlg = null; famWaitStop(); } });
     clearInterval(famTimer); famTimer = setInterval(famPoll, 4000); famPoll();
   }
   function famWaitStop() {
     clearInterval(famTimer); famTimer = null; famToken = '';
     try { localStorage.removeItem(FAM_WAIT_KEY); } catch (e) {}
+    if (famDlg) { famDlg.close(); famDlg = null; }
     $('fmWait').classList.add('hidden'); $('btnFm').classList.remove('hidden'); $('btnFm').disabled = false; $('fmMail').disabled = false;
     if (/\*\*/.test($('fmMail').value)) $('fmMail').value = '';   // ヒントの伏せ字のアドレスは消す
   }
@@ -1975,7 +2014,8 @@
       // 承認された:一覧を出して選んでもらう
       clearInterval(famTimer); famTimer = null;
       if (!r.members.length) { famWaitStop(); $('fmErr').textContent = 'このメールアドレスのメンバーは、もうこのLINEに追加されています。'; return; }
-      $('fmWait').classList.add('hidden'); $('btnFm').classList.remove('hidden'); $('btnFm').disabled = false; $('fmMail').disabled = false;
+      if (famDlg) { famDlg.close(); famDlg = null; }
+    $('fmWait').classList.add('hidden'); $('btnFm').classList.remove('hidden'); $('btnFm').disabled = false; $('fmMail').disabled = false;
     if (/\*\*/.test($('fmMail').value)) $('fmMail').value = '';   // ヒントの伏せ字のアドレスは消す   // 合言葉(famToken)は「追加する」で使うので残す
       mailFam = [{ mail: r.mail, members: r.members }];
       linkMode('choose');
@@ -2029,15 +2069,21 @@
       recWaitStart(r.wait);
     } catch (e) { $('recErr').textContent = e.message; $('btnRec').disabled = false; }
   }
+  let recDlg = null, famDlg = null;
   function recWaitStart(t) {
     recToken = t;
     const g = document.querySelector('#recWait img'); if (g) g.src = MAIL_GIF;
-    $('recWait').classList.remove('hidden'); $('btnRec').classList.add('hidden'); $('cMail').disabled = true;
+    $('btnRec').classList.add('hidden'); $('cMail').disabled = true;
+    if (recDlg) recDlg.close();
+    const m = $('cMail').value.trim();
+    recDlg = mailDlg({ title: '確認メールを送りました', mail: /@/.test(m) ? m : '', tail: linkTail('30分', '手続きが終わると、新しいパスワードがメールで届きます。'),
+      text: '登録メールアドレス' + linkTail('30分', '手続きが終わると、新しいパスワードがメールで届きます。'), btn: 'やめる', onBtn: () => { recDlg = null; recWaitStop(); } });
     clearInterval(recTimer); recTimer = setInterval(recPoll, 4000); recPoll();
   }
   function recWaitStop() {
     clearInterval(recTimer); recTimer = null; recToken = '';
     try { localStorage.removeItem(REC_WAIT_KEY); } catch (e) {}
+    if (recDlg) { recDlg.close(); recDlg = null; }
     $('recWait').classList.add('hidden'); $('btnRec').classList.remove('hidden'); $('btnRec').disabled = false; $('cMail').disabled = false;
   }
   async function recPoll() {
@@ -2055,9 +2101,9 @@
     finally { recPolling = false; }
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden && recToken) recPoll(); });
-  // パスワードを再発行したあと:「お送りしました」を出して、追加するメンバーを選ぶ画面へ
+  // パスワードを再発行したあと:「送りました」を出して、追加するメンバーを選ぶ画面へ
   async function recDone(rc) {
-    await sentDialog('新しいパスワードをお送りしました', rc.mail, ' 宛に、新しいパスワードをお送りしました。今までのパスワードは使えません。');
+    await sentDialog('新しいパスワードを送りました', rc.mail, ' 宛に、新しいパスワードを送りました。今までのパスワードは使えません。');
     if (rc.members && rc.members.length) {
       famToken = rc.famWait || '';
       mailFam = [{ mail: rc.mail, members: rc.members }];
@@ -2069,21 +2115,36 @@
       linkMode('choose');
     }
   }
-  // お送りしましたのお知らせ(メール認証のときと同じ形)
+  // 送りましたのお知らせ(メール認証のときと同じ形)
+  // 確認メールの説明文(〜以内に手続き+パソコンでもOK)
+  function linkTail(time, after) { return ' 宛に本人確認用のメールを送りました。メールのリンクをご確認のうえ、' + time + '以内に手続きを完了してください。' + (after || '') + '\n\nパソコンでメールを開いても手続きを完了可能です。'; }
+  // ===== メールを送ったときの画面(どれも「確認メールを送りました」と同じ形) =====
+  // o: { title, mail, tail, text, note, btn, onBtn }  mail があれば「登録メールアドレス ○○ 宛に〜」
+  function mailDlg(o) {
+    const bg = document.createElement('div'); bg.className = 'cfm-bg mail-dlg';
+    const box = document.createElement('div'); box.className = 'cfm';
+    const ic = document.createElement('div'); ic.style.cssText = 'font-size:40px;text-align:center;margin:2px 0'; ic.textContent = o.icon === undefined ? '📩' : (o.icon || '');
+    const h = document.createElement('p'); h.className = 'cfm-msg'; h.style.textAlign = 'center'; h.textContent = o.title;
+    if (o.lead) { h.style.fontSize = '22px'; h.style.marginBottom = '2px'; }
+    const p1 = document.createElement('p'); p1.className = 'note fg-lead';
+    p1.style.whiteSpace = 'pre-line';
+    if (o.mail) { p1.append('登録メールアドレス '); const b = document.createElement('b'); b.textContent = o.mail; p1.appendChild(b); p1.append(o.tail || ''); }
+    else p1.textContent = o.text || o.tail || '';
+    const wt = document.createElement('div'); wt.className = 'fm-wait';
+    const g = document.createElement('img'); g.src = o.gif || MAIL_GIF; g.alt = o.gif ? '' : 'メールをチェックしてね'; wt.appendChild(g);
+    const parts = o.icon === null ? [h] : [ic, h];
+    if (o.lead) { const ld = document.createElement('p'); ld.className = 'cfm-msg'; ld.style.cssText = 'text-align:center;font-size:16px;margin:0 4px 10px'; ld.textContent = o.lead; parts.push(ld); }
+    box.append(...parts, p1, wt);
+    if (o.note) { const p2 = document.createElement('p'); p2.className = 'note'; p2.style.cssText = 'font-size:12.5px;margin:10px 4px 0'; p2.textContent = o.note; box.appendChild(p2); }
+    const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'sub'; btn.textContent = o.btn || '閉じる';
+    const close = () => bg.remove();
+    btn.onclick = () => { close(); if (o.onBtn) o.onBtn(); };
+    box.appendChild(btn); bg.appendChild(box); document.body.appendChild(bg);
+    return { bg, close };
+  }
+  const SPAM_NOTE = 'しばらく経っても届かない場合は「迷惑メールフォルダ」をご確認いただくか、うだまる事務局までお問合せください。';
   function sentDialog(title, mail, tail) {
-    return new Promise(resolve => {
-      const bg = document.createElement('div'); bg.className = 'sent-bg';
-      const box = document.createElement('div'); box.className = 'sent-box';
-      const ic = document.createElement('div'); ic.className = 'ic'; ic.textContent = '📩';
-      const tt = document.createElement('div'); tt.className = 'ttl'; tt.textContent = title;
-      const p1 = document.createElement('p'); p1.className = 'tx';
-      p1.append('登録メールアドレス '); const b = document.createElement('b'); b.textContent = mail || ''; p1.appendChild(b); p1.append(tail);
-      const p2 = document.createElement('p'); p2.className = 'tx'; p2.textContent = 'しばらく経っても届かない場合は「迷惑メールフォルダ」をご確認いただくか、うだまる事務局までお問合せください。';
-      const ok = document.createElement('button'); ok.type = 'button'; ok.className = 'main'; ok.textContent = '閉じる';
-      ok.onclick = () => { bg.remove(); resolve(); };
-      const gw = document.createElement('div'); gw.className = 'sent-gif'; const gi = document.createElement('img'); gi.src = 'img/check_mail.gif'; gi.alt = 'メールをチェックしてね'; gw.appendChild(gi);   // メールをチェックしてね
-      box.append(ic, tt, p1, gw, p2, ok); bg.appendChild(box); document.body.appendChild(bg);
-    });
+    return new Promise(resolve => { mailDlg({ title, mail, tail, note: SPAM_NOTE, btn: '閉じる', onBtn: resolve }); });
   }
   // ===== ID・パスワード・メールが全部わからないとき =====
   let hintToken = '';
@@ -2113,6 +2174,7 @@
     try {
       const r = await api({ action: 'mailReq', token: hintToken, email: v });
       $('mrForm').classList.add('hidden'); $('mrDone').textContent = r.msg; $('mrDone').classList.remove('hidden');
+      mailDlg({ title: 'メール変更を依頼しました', text: r.msg, btn: '閉じる' });
       $('btnHintMail').classList.add('hidden'); $('mrLink').classList.add('hidden');
     } catch (e) { $('mrErr').textContent = e.message; }
     $('btnMr').disabled = false;
@@ -2189,7 +2251,7 @@
     $('btnMailChange').classList.toggle('hidden', st !== 'ok');
     $('mailErr').textContent = '';
     $('mailState').textContent = st === 'none' ? '📧 メールアドレスを登録してください。パスワードを忘れたときのお手続きに使います。'
-      : st === 'wait' ? '📧 ' + m.email + ' に確認のメールを送っています。メールのリンクをLINEで開いて、確認を終わらせてください。届かないときは、迷惑メールのフォルダや、8umoch@gmail.com からのメールを受け取る設定を確かめてください。'
+      : st === 'wait' ? '📧 ' + m.email + ' に本人確認用のメールを送っています。メールのリンクをLINEで開いて、確認を終わらせてください。届かないときは、迷惑メールのフォルダや、8umoch@gmail.com からのメールを受け取る設定を確かめてください。'
       : '📧 登録のメールアドレス:' + m.email + '(確認ずみ' + (m.family ? '・ファミリー共有メール' : '') + ')';
     $('mailForm').classList.toggle('hidden', !(st === 'none' || mailOpen));
     $('btnMailResend').classList.toggle('hidden', st !== 'wait' || mailOpen);
@@ -2205,13 +2267,14 @@
     try {
       const r = await api({ action: 'setMail', childId: currentId, email: $('mMail').value, family: $('mFamily').checked });
       renderMail(r.mail, false);
-      await askConfirm(r.msg, null, false);
+      if (r.sent) await sentDialog('確認メールを送りました', r.email, linkTail((r.hours || 6) + '時間'));
+      else await askConfirm('メールアドレスを登録しました\n家族のメールアドレスと同じなので、確認はすんでいます。', null, false, null, null, null, 'ok');
     } catch (e) { $('mailErr').textContent = e.message; }
     $('btnMailSave').disabled = false;
   }
   async function resendMail() {
     $('mailErr').textContent = '';
-    try { const r = await api({ action: 'mailResend', childId: currentId }); await askConfirm(r.msg, null, false); }
+    try { const r = await api({ action: 'mailResend', childId: currentId }); if (r.sent) await sentDialog('確認メールを送り直しました', r.email, linkTail((r.hours || 6) + '時間').replace('メールを送りました', 'メールをもう一度送りました')); else await askConfirm(r.msg, null, false); }
     catch (e) { $('mailErr').textContent = e.message; }
   }
 
@@ -2235,7 +2298,7 @@
     for (const k in map) if (msg.indexOf(k) >= 0) { fe(map[k], msg); return true; }
     $(fallbackId).textContent = msg; return false;
   }
-  // 新規登録:確認メールの承認を待つ(パソコンで承認してもOK)。承認されたら登録して「お送りしました」を出す
+  // 新規登録:確認メールの承認を待つ(パソコンで承認してもOK)。承認されたら登録して「送りました」を出す
   const REG_WAIT_KEY = 'udamaru_reg_wait';
   let regTimer = null, regBusy = false;
   function regResume() {
@@ -2246,10 +2309,10 @@
     const bg = document.createElement('div'); bg.className = 'cfm-bg'; bg.id = 'regWaitBox';
     const box = document.createElement('div'); box.className = 'cfm';
     const ic = document.createElement('div'); ic.style.cssText = 'font-size:40px;text-align:center;margin:2px 0'; ic.textContent = '📩';
-    const h = document.createElement('p'); h.className = 'cfm-msg'; h.style.textAlign = 'center'; h.textContent = '確認メールをお送りしました';
+    const h = document.createElement('p'); h.className = 'cfm-msg'; h.style.textAlign = 'center'; h.textContent = '確認メールを送りました';
     const p1 = document.createElement('p'); p1.className = 'note fg-lead';
     p1.append('登録メールアドレス '); const b = document.createElement('b'); b.textContent = mail || ''; p1.appendChild(b);
-    p1.append(' 宛に、本人確認用のメールをお送りしました。メールのリンクを開いて承認すると、登録が完了します(パソコンで開いてもOK)。');
+    p1.append(linkTail('30分', '手続きが終わると、登録が完了します。')); p1.style.whiteSpace = 'pre-line';
     const wt = document.createElement('div'); wt.className = 'fm-wait';
     const g = document.createElement('img'); g.src = MAIL_GIF; g.alt = 'メールをチェックしてね';
     wt.appendChild(g);
@@ -2261,7 +2324,7 @@
       if (regBusy) return; regBusy = true;
       try {
         const data = await api({ action: 'regPoll', wait: w }, true);
-        if (data.expired) { stop(true); uiAlert('確認メールの有効期限が切れました。もう一度「新しくメンバー登録」からお試しください。'); return; }
+        if (data.expired) { stop(true); uiAlert('確認メールの期限切れ\nもう一度「新しくメンバー登録」からお試しください。', 'caution'); return; }
         if (data.wait) return;
         stop(true);
         children = data.children; family = data.family || [];
@@ -2271,9 +2334,9 @@
         const a = data.added;
         await openChild(a.id);
         view('page');
-        await sentDialog('登録できました! ' + a.name + ' さん', a.mail, ' 宛に、うだまるIDとパスワードをお送りしました。');
+        await new Promise(res => mailDlg({ icon: null, title: 'ようこそ!', lead: a.name + ' さんの登録が完了しました', mail: a.mail, tail: ' 宛に、うだまるIDとパスワードを送りました。', gif: 'img/welcome.gif', note: SPAM_NOTE, btn: '閉じる', onBtn: res }));
       } catch (e) {
-        if (/登録|入れて|メール/.test(e.message || '') && !/通信|fetch/i.test(e.message || '')) { stop(true); uiAlert(e.message); }
+        if (/登録|入れて|メール/.test(e.message || '') && !/通信|fetch/i.test(e.message || '')) { stop(true); uiAlert(e.message, 'caution'); }
       }
       finally { regBusy = false; }
     };

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/certificate.html(2026-12-28 00:23) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/certificate.html(2026-12-29 02:19) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -152,6 +152,15 @@
   tbody.grp tr td:last-child { border-right: 1.5px solid #17607a; }
   tbody.grp tr.gend td { border-bottom: 1.5px solid #17607a; }
   tbody.grp + tbody.act td { padding-top: 3.5mm; }
+  /* メールを送ったときの画面:マイページの「確認メールを送りました」と同じ見た目 */
+  .sent-box { background: rgba(250,250,250,.97); border-radius: 30px; padding: 26px 18px 18px; max-width: 340px; }
+  .sent-box .ic { font-size: 40px; margin: 2px 0; }
+  .sent-box .ttl { font-size: 17px; margin: 0 8px 10px; }
+  .sent-box .tx { font-size: 15px; line-height: 1.7; color: #444; }
+  .sent-gif { border: 1px solid #dcefed; background: #fff; margin: 12px 0 0; }
+  .sent-box button { margin-top: 8px; padding: 10px; border-radius: 12px; background: #e3f1ef; color: #3a3a3a; font-size: 14px; font-weight: normal; }
+  .sent-box .tx.spam { font-size: 12.5px; line-height: 1.6; color: #666; margin: 10px 4px 0; }
+  .cfm, .ui-box, .sent-box { max-height: calc(100vh - 48px); max-height: calc(100dvh - 48px); overflow-y: auto; }   /* 画面より長いときは箱ごとスクロール */
 </style>
 </head>
 <body>
@@ -220,12 +229,12 @@
       const bg = document.createElement('div'); bg.className = 'sent-bg';
       const box = document.createElement('div'); box.className = 'sent-box';
       const ic = document.createElement('div'); ic.className = 'ic'; ic.textContent = '📩';
-      const t = document.createElement('div'); t.className = 'ttl'; t.textContent = 'PDFをお送りしました';
+      const t = document.createElement('div'); t.className = 'ttl'; t.textContent = 'PDFを送りました';
       const p1 = document.createElement('p'); p1.className = 'tx';
-      if (mail) { p1.append('登録メールアドレス '); const b = document.createElement('b'); b.textContent = mail; p1.appendChild(b); p1.append(' 宛にPDFをお送りしました。'); }
-      else p1.textContent = '登録メールアドレス宛にPDFをお送りしました。';
-      const p2 = document.createElement('p'); p2.className = 'tx'; p2.textContent = 'しばらく経っても届かない場合は「迷惑メールフォルダ」をご確認いただくか、うだまる事務局までお問合せください。';
-      const ok = document.createElement('button'); ok.type = 'button'; ok.textContent = 'OK';
+      if (mail) { p1.append('登録メールアドレス '); const b = document.createElement('b'); b.textContent = mail; p1.appendChild(b); p1.append(' 宛にPDFを送りました。'); }
+      else p1.textContent = '登録メールアドレス宛にPDFを送りました。';
+      const p2 = document.createElement('p'); p2.className = 'tx spam'; p2.textContent = 'しばらく経っても届かない場合は「迷惑メールフォルダ」をご確認いただくか、うだまる事務局までお問合せください。';
+      const ok = document.createElement('button'); ok.type = 'button'; ok.textContent = '閉じる';
       ok.onclick = () => { bg.remove(); resolve(); };
       const gw = document.createElement('div'); gw.className = 'sent-gif'; const gi = document.createElement('img'); gi.src = 'img/check_mail.gif'; gi.alt = 'メールをチェックしてね'; gw.appendChild(gi);   // メールをチェックしてね
       box.append(ic, t, p1, gw, p2, ok); bg.appendChild(box); document.body.appendChild(bg);

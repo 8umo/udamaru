@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/admin.html(2026-12-27 23:59) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/admin.html(2026-12-29 02:19) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -193,6 +193,12 @@
   .erep input { width: auto; margin-top: 4px; }
   .chip.grp { background: #e9f1f5; color: #0f4c62; }
   .chip.rep { background: #fff4d6; color: #8a5a00; }
+  .dlg-mark { width: 41px; height: 41px; display: block; margin: 4px auto 14px; }
+  .ui-box .ui-msg.left, .cfm .cfm-msg.left { text-align: left; }
+  .ui-ttl { font-size: 17px; font-weight: bold; color: #222; text-align: center; margin: 0 4px 12px; line-height: 1.5; }
+  .ui-ttl + .ui-msg { font-size: 14px; color: #555; margin-top: -4px; }
+  .ui-box .ui-ttl:last-of-type { margin-bottom: 16px; }
+  .cfm, .ui-box, .sent-box { max-height: calc(100vh - 48px); max-height: calc(100dvh - 48px); overflow-y: auto; }   /* 画面より長いときは箱ごとスクロール */
 </style>
 </head>
 <body>
@@ -268,12 +274,12 @@
     <h2>イベントの修正</h2>
     <div id="eHead" class="mhead"></div>
     <label class="f" for="eGroup">グループ <small>(任意。いくつかの活動をまとめるとき)</small></label>
-    <input type="text" id="eGroup" list="eGroupList" maxlength="40" placeholder="例:墨坂神社 秋祭り2027">
+    <input type="text" id="eGroup" list="eGroupList" maxlength="40" placeholder="墨坂神社 秋祭り2027">
     <datalist id="eGroupList"></datalist>
     <label class="f" for="eName">イベント名(活動名)</label>
     <input type="text" id="eName">
     <label class="erep"><input type="checkbox" id="eRepeat" onchange="$('eMaxBox').classList.toggle('hidden', !this.checked)"> 🔁 回数型(同じ人が何回でも参加できる・出席するたびにポイント)</label>
-    <div id="eMaxBox" class="hidden"><label class="f" for="eMax">回数の上限 <small>(空欄=上限なし。1日1回まで記録)</small></label><input type="text" id="eMax" inputmode="numeric" placeholder="例:5"></div>
+    <div id="eMaxBox" class="hidden"><label class="f" for="eMax">回数の上限 <small>(空欄=上限なし。1日1回まで記録)</small></label><input type="text" id="eMax" inputmode="numeric" placeholder="5"></div>
     <label class="f" for="eCat">カテゴリー <small>(マイページの緑の帯に出ます)</small></label>
     <select id="eCat"></select>
     <label class="f">活動区分 <small>(1つ選びます)</small></label>
@@ -325,11 +331,31 @@
 <script>
 
   // ブラウザの標準の「alert / confirm」は上にページのアドレスが出るので、ページの中のお知らせ画面で出す
-  function uiDialog(msg, withCancel) {
+  // ===== お知らせ・完了・注意のマーク(確認メールのリンクの画面と同じ形) =====
+  // kind: 'info'(お知らせ)/'ok'(完了)/'caution'(注意)。指定がなければ文から決める
+  function markKind(t) {
+    t = String(t || '');
+    if (/できません|られません|できませんでした|失敗|エラー|切れました|ありません|入力してください|選んでください|正しく|使えません|見つかりません|ませんでした|違います|まちが|期限|すでに|もう一度|お試しください/.test(t)) return 'caution';
+    if (/しました|できました|つなぎました|完了|ました[。!！]?$/m.test(t)) return 'ok';
+    return 'info';
+  }
+  // 見出し(1行)と説明に分ける:「見出し\n説明」の形、短い文は見出しだけ、長い文は種類ごとの見出し+説明
+  const DLG_TTL = { ok: '完了しました', caution: 'ご確認ください', info: 'お知らせ', question: 'ご確認ください' };
+  function dlgSplit(msg, kind) {
+    const s = String(msg == null ? '' : msg), i = s.indexOf('\n'), first = i < 0 ? s : s.slice(0, i);
+    if (first.length <= 17) return { t: first, b: i < 0 ? '' : s.slice(i + 1) };
+    return { t: DLG_TTL[kind] || 'お知らせ', b: s };
+  }
+  function markImg(kind) { const i = document.createElement('img'); i.src = 'img/mark_' + (kind || 'info') + '.png'; i.alt = ''; i.className = 'dlg-mark'; return i; }
+  function uiDialog(msg, withCancel, kind) {
     return new Promise(resolve => {
       const bg = document.createElement('div'); bg.className = 'ui-bg';
       const box = document.createElement('div'); box.className = 'ui-box';
-      const p = document.createElement('p'); p.className = 'ui-msg'; p.textContent = String(msg); box.appendChild(p);
+      const k = kind || (withCancel ? 'question' : markKind(msg));
+      box.appendChild(markImg(k));   // 確認は「?」、お知らせ・完了・注意はそれぞれのマーク
+      const sp = dlgSplit(msg, k);
+      const h = document.createElement('p'); h.className = 'ui-ttl'; h.textContent = sp.t; box.appendChild(h);
+      if (sp.b) { const p = document.createElement('p'); p.className = 'ui-msg left'; p.textContent = sp.b; box.appendChild(p); }
       const btns = document.createElement('div'); btns.className = 'ui-btns';
       const done = (v) => { bg.remove(); resolve(v); };
       if (withCancel) { const c = document.createElement('button'); c.textContent = 'キャンセル'; c.onclick = () => done(false); btns.appendChild(c); }
@@ -337,8 +363,8 @@
       box.appendChild(btns); bg.appendChild(box); document.body.appendChild(bg);
     });
   }
-  function uiAlert(msg) { return uiDialog(msg, false); }
-  function uiConfirm(msg) { return uiDialog(msg, true); }
+  function uiAlert(msg, kind) { return uiDialog(msg, false, kind); }
+  function uiConfirm(msg, kind) { return uiDialog(msg, true, kind); }
   const API_URL = 'https://script.google.com/macros/s/AKfycbxt7Q3GeDspqzPdmMYlcOB66nGV_2B4bxgSKay86gZZ1U985XAVaQ4Xje4OrwGmMPXYNw/exec';
   const $ = (id) => document.getElementById(id);
 
@@ -544,10 +570,10 @@
     return c;
   }
   async function mailDo(x, ok, btn) {
-    if (!await uiConfirm(ok ? x.name + ' のメールアドレスを ' + x.newMail + ' に変更しますか?' : 'この依頼を却下しますか?(メールアドレスは変わりません)')) return;
+    if (!await uiConfirm(ok ? 'メールアドレスを変更しますか?\n' + x.name + '\n新しいアドレス:' + x.newMail : '依頼を却下しますか?\nメールアドレスは変わりません。')) return;
     btn.disabled = true;
     try { await api({ action: 'mailDo', no: x.no, ok: ok }); render(); }
-    catch (e) { btn.disabled = false; if (!handleErr(e)) uiAlert(e.message); }
+    catch (e) { btn.disabled = false; if (!handleErr(e)) uiAlert(e.message, 'caution'); }
   }
   function drawList() {
     const box = $('list');
@@ -684,29 +710,29 @@
   async function approve(id, btn) {
     btn.disabled = true;
     try { await api({ action: 'approve', id: id }); render(); }
-    catch (e) { btn.disabled = false; if (!handleErr(e)) uiAlert(e.message); }
+    catch (e) { btn.disabled = false; if (!handleErr(e)) uiAlert(e.message, 'caution'); }
   }
   async function doReturn(id, reason, btn) {
-    if (!reason.trim()) { uiAlert('差し戻しの理由を入力してください。'); return; }
+    if (!reason.trim()) { uiAlert('理由を入力してください\n差し戻しの理由が空です。', 'caution'); return; }
     btn.disabled = true;
     try { await api({ action: 'return', id: id, reason: reason }); render(); }
-    catch (e) { btn.disabled = false; if (!handleErr(e)) uiAlert(e.message); }
+    catch (e) { btn.disabled = false; if (!handleErr(e)) uiAlert(e.message, 'caution'); }
   }
   async function approveAll() {
     const ids = current.map(x => x.id);
-    if (!await uiConfirm('表示中の評価 ' + ids.length + '件を、まとめて承認しますか?')) return;
+    if (!await uiConfirm('まとめて承認しますか?\n表示中の評価 ' + ids.length + '件を承認します。')) return;
     $('bulk').classList.add('hidden');
     let ng = 0;
     try { ng = (await api({ action: 'approveMany', ids: ids })).ng || 0; }   // 1回でまとめて承認(パートナーへのお知らせも1つにまとまる)
-    catch (e) { if (handleErr(e)) return; uiAlert(e.message); }
-    if (ng) uiAlert(ng + '件は承認できませんでした(すでに処理済みなど)。');
+    catch (e) { if (handleErr(e)) return; uiAlert(e.message, 'caution'); }
+    if (ng) uiAlert('承認できない評価がありました\n' + ng + '件は承認できませんでした(すでに処理済みなど)。', 'caution');
     render();
   }
   async function approveEvent(id, btn) {
-    if (!await uiConfirm(id + ' を「受付中」にして、メンバーのマイページに公開しますか?')) return;
+    if (!await uiConfirm('イベントを公開しますか?\n' + id + ' を「受付中」にして、メンバーのマイページに公開します。')) return;
     btn.disabled = true;
     try { await api({ action: 'eventApprove', id: id }); render(); }
-    catch (e) { btn.disabled = false; if (!handleErr(e)) uiAlert(e.message); }
+    catch (e) { btn.disabled = false; if (!handleErr(e)) uiAlert(e.message, 'caution'); }
   }
 
   // ===== 評価の修正 =====
@@ -729,7 +755,7 @@
       $('rReasonBox').classList.toggle('hidden', r.status !== '差し戻し');
       $('rErr').textContent = '';
       $('rForm').classList.remove('hidden');
-    } catch (e) { if (!handleErr(e)) uiAlert(e.message); }
+    } catch (e) { if (!handleErr(e)) uiAlert(e.message, 'caution'); }
   }
   function rTotal() {
     const on = Array.from(document.querySelectorAll('#rForm .cats input:checked'));
