@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/index.html(2026-12-29 02:19) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/index.html(2026-12-29 02:41) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -417,6 +417,7 @@
   .cfm-btn.go, .cfm-btns .cfm-btn:only-child { background: #0e8c87; color: #fff; }   /* OK・〜する は色付きのボタン */
   .pick-scroll { max-height: 46vh; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 2px 2px 6px; border-top: 1px solid #e3ecea; border-bottom: 1px solid #e3ecea; }
   .cfm, .ui-box { max-height: calc(100vh - 48px); max-height: calc(100dvh - 48px); overflow-y: auto; }   /* 画面より長いときは箱ごとスクロール */
+  .chk-cap { text-align: center; font-size: 14px; font-weight: bold; color: #0e6e6a; padding: 6px 0 2px; }
 </style>
 </head>
 <body>
@@ -550,7 +551,7 @@
         <button class="main" id="btnFam" onclick="addFamily()" disabled>選んだメンバーを追加する</button>
         <div id="famErr" class="err"></div>
       </div>
-      <div id="famWait" class="note hidden" style="text-align:center;padding:10px 0">読み込み中…</div>
+      <div id="famWait" class="hidden" style="text-align:center;padding:4px 0 10px"><img id="famWaitGif" src="img/please_wait.gif" alt="" style="width:170px;max-width:70%;display:block;margin:0 auto 2px"><div style="font-weight:bold;color:#0e6e6a;font-size:15px">ちょっとまってね</div></div>
       <button class="lg-easy" id="btnEasy" onclick="linkMode('mail')">登録メール認証でかんたんログイン</button>
       <div class="lg-or" id="lgOr"><span>または</span></div>
       <input type="text" id="cid" class="nocap" placeholder="うだまるID または 登録メールアドレス" aria-label="うだまるID または 登録メールアドレス" autocomplete="username" autocapitalize="off">
@@ -752,6 +753,20 @@
   let waitCount = 0, waitTimer = null;
   var MAIL_GIF = 'img/check_mail.gif';   // 確認メールを待っているときのうだまる
   var WAIT_GIFS = ['img/please_wait.gif', 'img/please_wait2.gif', 'img/please_wait3.gif'];   // 待ち時間のうだまる(ランダム)
+
+  // ===== LINEに戻ってきたとき:確認メールの承認を確かめているあいだ「ちょっとまってね」 =====
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    document.querySelectorAll('.cfm-bg .fm-wait img').forEach(img => {
+      const wrap = img.parentElement; if (!wrap || wrap.dataset.chk) return;
+      const keep = img.getAttribute('src');
+      wrap.dataset.chk = '1';
+      img.src = WAIT_GIFS[Math.floor(Math.random() * WAIT_GIFS.length)];
+      const cap = document.createElement('div'); cap.className = 'chk-cap'; cap.textContent = '確認しています。ちょっとまってね';
+      wrap.appendChild(cap);
+      setTimeout(() => { if (!wrap.isConnected) return; img.src = keep; cap.remove(); delete wrap.dataset.chk; }, 8000);   // まだ承認されていなければ、元の絵に戻す
+    });
+  });
   // 「ちょっとまってね」:続けて通信するときも、同じうだまるのまま出し続ける(すぐ消さず、短い間は消さない)
   var waitHideTimer = null, waitShownAt = 0, waitGif = '';   // var:ページを開いてすぐ呼ばれても大丈夫なように
   function waitStart() {
@@ -1824,7 +1839,8 @@
     const cancel = document.createElement('button'); cancel.className = 'sub'; cancel.textContent = 'やめる';
     const stop = () => { clearInterval(ncTimer); ncTimer = null; document.removeEventListener('visibilitychange', onVis); bg.remove(); };
     cancel.onclick = stop;
-    box.append(ic, h, p1, wt, cancel); bg.appendChild(box); document.body.appendChild(bg);
+    const sp2 = document.createElement('p'); sp2.className = 'note'; sp2.style.cssText = 'font-size:12.5px;margin:10px 4px 0'; sp2.textContent = SPAM_NOTE;   // 届かないときの案内
+    box.append(ic, h, p1, wt, sp2, cancel); bg.appendChild(box); document.body.appendChild(bg);
     const poll = async () => {
       if (ncBusy) return; ncBusy = true;
       try {
@@ -1896,7 +1912,7 @@
     linkMode('choose');
     if (first) { if (!famResume()) { let w = null; try { w = JSON.parse(localStorage.getItem(REC_WAIT_KEY) || 'null'); } catch (e) {} if (w && w.t && Date.now() - w.at < 30 * 60 * 1000) linkMode('rec'); } }
     if (!first) {   // 最新のファミリーを読み直す
-      $('famBox').classList.add('hidden'); $('famWait').classList.remove('hidden');
+      $('famBox').classList.add('hidden'); $('famWaitGif').src = WAIT_GIFS[Math.floor(Math.random() * WAIT_GIFS.length)]; $('famWait').classList.remove('hidden');
       try { const data = await api({ action: 'list' }, true); children = data.children; family = data.family || []; } catch (e) { family = []; }   // 画面いっぱいの「ちょっと待ってね」は出さない(「読み込み中…」だけ)
       $('famWait').classList.add('hidden');
       // 読み込み中に「新しくメンバー登録」などへ進んでいたら、その画面のまま(勝手に戻さない)
@@ -1993,7 +2009,7 @@
     if (famDlg) famDlg.close();
     const m = $('fmMail').value.trim();
     famDlg = mailDlg({ title: '確認メールを送りました', mail: /@/.test(m) ? m : '', tail: linkTail('30分', '手続きが終わると、このメールアドレスで登録されているメンバーを選べます。'),
-      text: '登録メールアドレス' + linkTail('30分', '手続きが終わると、このメールアドレスで登録されているメンバーを選べます。'), btn: 'やめる', onBtn: () => { famDlg = null; famWaitStop(); } });
+      text: '登録メールアドレス' + linkTail('30分', '手続きが終わると、このメールアドレスで登録されているメンバーを選べます。'), note: SPAM_NOTE, btn: 'やめる', onBtn: () => { famDlg = null; famWaitStop(); } });
     clearInterval(famTimer); famTimer = setInterval(famPoll, 4000); famPoll();
   }
   function famWaitStop() {
@@ -2077,7 +2093,7 @@
     if (recDlg) recDlg.close();
     const m = $('cMail').value.trim();
     recDlg = mailDlg({ title: '確認メールを送りました', mail: /@/.test(m) ? m : '', tail: linkTail('30分', '手続きが終わると、新しいパスワードがメールで届きます。'),
-      text: '登録メールアドレス' + linkTail('30分', '手続きが終わると、新しいパスワードがメールで届きます。'), btn: 'やめる', onBtn: () => { recDlg = null; recWaitStop(); } });
+      text: '登録メールアドレス' + linkTail('30分', '手続きが終わると、新しいパスワードがメールで届きます。'), note: SPAM_NOTE, btn: 'やめる', onBtn: () => { recDlg = null; recWaitStop(); } });
     clearInterval(recTimer); recTimer = setInterval(recPoll, 4000); recPoll();
   }
   function recWaitStop() {
@@ -2143,8 +2159,8 @@
     return { bg, close };
   }
   const SPAM_NOTE = 'しばらく経っても届かない場合は「迷惑メールフォルダ」をご確認いただくか、うだまる事務局までお問合せください。';
-  function sentDialog(title, mail, tail) {
-    return new Promise(resolve => { mailDlg({ title, mail, tail, note: SPAM_NOTE, btn: '閉じる', onBtn: resolve }); });
+  function sentDialog(title, mail, tail, btn) {
+    return new Promise(resolve => { mailDlg({ title, mail, tail, note: SPAM_NOTE, btn: btn || '閉じる', onBtn: resolve }); });
   }
   // ===== ID・パスワード・メールが全部わからないとき =====
   let hintToken = '';
@@ -2267,14 +2283,14 @@
     try {
       const r = await api({ action: 'setMail', childId: currentId, email: $('mMail').value, family: $('mFamily').checked });
       renderMail(r.mail, false);
-      if (r.sent) await sentDialog('確認メールを送りました', r.email, linkTail((r.hours || 6) + '時間'));
+      if (r.sent) await sentDialog('確認メールを送りました', r.email, linkTail((r.hours || 6) + '時間'), 'やめる');
       else await askConfirm('メールアドレスを登録しました\n家族のメールアドレスと同じなので、確認はすんでいます。', null, false, null, null, null, 'ok');
     } catch (e) { $('mailErr').textContent = e.message; }
     $('btnMailSave').disabled = false;
   }
   async function resendMail() {
     $('mailErr').textContent = '';
-    try { const r = await api({ action: 'mailResend', childId: currentId }); if (r.sent) await sentDialog('確認メールを送り直しました', r.email, linkTail((r.hours || 6) + '時間').replace('メールを送りました', 'メールをもう一度送りました')); else await askConfirm(r.msg, null, false); }
+    try { const r = await api({ action: 'mailResend', childId: currentId }); if (r.sent) await sentDialog('確認メールを送り直しました', r.email, linkTail((r.hours || 6) + '時間').replace('メールを送りました', 'メールをもう一度送りました'), 'やめる'); else await askConfirm(r.msg, null, false); }
     catch (e) { $('mailErr').textContent = e.message; }
   }
 
@@ -2319,7 +2335,8 @@
     const cancel = document.createElement('button'); cancel.className = 'sub'; cancel.textContent = 'やめる';
     const stop = (forget) => { clearInterval(regTimer); regTimer = null; document.removeEventListener('visibilitychange', onVis); bg.remove(); if (forget) { try { localStorage.removeItem(REG_WAIT_KEY); } catch (e) {} } };
     cancel.onclick = () => stop(true);
-    box.append(ic, h, p1, wt, cancel); bg.appendChild(box); document.body.appendChild(bg);
+    const sp2 = document.createElement('p'); sp2.className = 'note'; sp2.style.cssText = 'font-size:12.5px;margin:10px 4px 0'; sp2.textContent = SPAM_NOTE;   // 届かないときの案内
+    box.append(ic, h, p1, wt, sp2, cancel); bg.appendChild(box); document.body.appendChild(bg);
     const poll = async () => {
       if (regBusy) return; regBusy = true;
       try {

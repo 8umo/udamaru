@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-29 02:19) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-29 02:38) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -434,6 +434,7 @@
   .ui-box .ui-ttl:last-of-type { margin-bottom: 16px; }
   .cfm .cfm-btn { background: #17607a; color: #fff; }   /* OK は色付きのボタン */
   .cfm, .ui-box, .sent-box { max-height: calc(100vh - 48px); max-height: calc(100dvh - 48px); overflow-y: auto; }   /* 画面より長いときは箱ごとスクロール */
+  .chk-cap { text-align: center; font-size: 14px; font-weight: bold; color: #17607a; padding: 6px 0 2px; }
 </style>
 </head>
 <body>
@@ -892,6 +893,20 @@
   let waitCount = 0, waitTimer = null;
   var MAIL_GIF = 'img/check_mail.gif';   // 確認メールを待っているときのうだまる
   var WAIT_GIFS = ['img/please_wait.gif', 'img/please_wait2.gif', 'img/please_wait3.gif'];   // 待ち時間のうだまる(ランダム)
+
+  // ===== LINEに戻ってきたとき:確認メールの承認を確かめているあいだ「ちょっとまってね」 =====
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    document.querySelectorAll('#fgDlg .fg-wait img').forEach(img => {
+      const wrap = img.parentElement; if (!wrap || wrap.dataset.chk) return;
+      const keep = img.getAttribute('src');
+      wrap.dataset.chk = '1';
+      img.src = WAIT_GIFS[Math.floor(Math.random() * WAIT_GIFS.length)];
+      const cap = document.createElement('div'); cap.className = 'chk-cap'; cap.textContent = '確認しています。ちょっとまってね';
+      wrap.appendChild(cap);
+      setTimeout(() => { if (!wrap.isConnected) return; img.src = keep; cap.remove(); delete wrap.dataset.chk; }, 8000);   // まだ承認されていなければ、元の絵に戻す
+    });
+  });
   // 「ちょっとまってね」:続けて通信するときも、同じうだまるのまま出し続ける(すぐ消さず、短い間は消さない)
   var waitHideTimer = null, waitShownAt = 0, waitGif = '';   // var:ページを開いてすぐ呼ばれても大丈夫なように
   function waitStart() {
@@ -1154,7 +1169,8 @@
     wt.appendChild(g);
     const no = document.createElement('button'); no.type = 'button'; no.className = 'wait-cancel'; no.textContent = 'やめる';
     no.onclick = () => fgWaitStop();
-    box.append(ic, t, p1, wt, no); bg.appendChild(box); document.body.appendChild(bg);
+    const sp2 = document.createElement('p'); sp2.className = 'tx spam'; sp2.textContent = 'しばらく経っても届かない場合は「迷惑メールフォルダ」をご確認いただくか、うだまる事務局までお問合せください。';
+    box.append(ic, t, p1, wt, sp2, no); bg.appendChild(box); document.body.appendChild(bg);
   }
   function fgWaitStop() {
     clearInterval(fgTimer); fgTimer = null; fgWait = '';
