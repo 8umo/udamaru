@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/index.html(2026-12-28 07:48) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/index.html(2026-12-28 18:47) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -407,6 +407,7 @@
   .sent-gif img { display: block; width: 100%; height: auto; }
   .lockb { display: inline-block; font-size: 11px; font-weight: normal; color: #b26a00; background: #fff4e0; border-radius: 6px; padding: 1px 6px; margin-left: 4px; vertical-align: 1px; }
   .regwarn { background: #fff8ec; border: 1px solid #f0c27a; color: #6b4a10; border-radius: 10px; padding: 10px 12px; font-size: 13px; line-height: 1.6; margin: 8px 0 4px; }
+  .linebk { display: block; margin: 18px auto 0; max-width: 280px; background: #06C755; color: #fff !important; font-weight: bold; font-size: 17px; text-align: center; text-decoration: none; padding: 14px; border-radius: 999px; box-shadow: 0 2px 6px rgba(0,0,0,.15); }
 </style>
 </head>
 <body>
@@ -799,6 +800,7 @@
   async function api(body, quiet) {
     if (!quiet) waitStart();
     body.idToken = liff.getIDToken();
+    if (IN_LINE) body.ln = 1;   // LINEの中から送った依頼(確認メールのリンクに印を付ける)
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 30000); // 30秒で打ち切る
     try {
@@ -1334,6 +1336,7 @@
   function showMy() { view('page'); }
   // 「◀︎ 戻る」:会員証→閉じる、追加の画面の中→最初の画面、ほかは1つ前の画面へ
   function goBack() {
+    if (LINE_BACK) { location.href = 'line://'; return; }
     if ($('card') && !$('card').classList.contains('hidden')) { closeCard(); return; }
     if (curView === 'link') {
       const inSub = !$('regBox').classList.contains('hidden') || !$('recBox').classList.contains('hidden') || !$('mailPage').classList.contains('hidden') || !$('hintBox').classList.contains('hidden');
@@ -1350,12 +1353,26 @@
     navToast('これより前の画面はありません');
   }
 
+  // ===== 確認メールのリンクをスマホのブラウザで開いたとき:LINEに戻す =====
+  const FROM_LINE = /[?&]ln=1/.test(location.search);   // LINEの中の画面から送った確認メール
+  const IN_LINE = /\bLine\//i.test(navigator.userAgent);
+  let LINE_BACK = false;
+  function lineBackBtn(box) {
+    if (!FROM_LINE || IN_LINE || !/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) return;
+    LINE_BACK = true;
+    const a = document.createElement('a'); a.href = 'line://'; a.className = 'linebk'; a.textContent = 'LINEにもどる';
+    const n = document.createElement('p'); n.className = 'note'; n.style.cssText = 'text-align:center;margin-top:8px';
+    n.textContent = '自動でLINEに切り替わらないときは、上のボタンを押してください。';
+    box.append(a, n);
+    setTimeout(() => { location.href = 'line://'; }, 900);   // 自動でLINEに切り替える
+  }
   // ===== 「× 閉じる」:LINEの中ならLINEに戻る。閉じられないときは案内を出す =====
   function navToast(msg) {
     const t = document.createElement('div'); t.className = 'navtoast'; t.textContent = msg;
     document.body.appendChild(t); setTimeout(() => t.remove(), 2600);
   }
   function closePage() {
+    if (LINE_BACK) { location.href = 'line://'; return; }
     try { if (window.liff && liff.isInClient && liff.isInClient()) { liff.closeWindow(); return; } } catch (e) {}
     try { window.close(); } catch (e) {}
     setTimeout(() => navToast('画面右上の「×」で閉じてください'), 300);
@@ -1984,7 +2001,7 @@
     const ic = document.createElement('div'); ic.style.cssText = 'font-size:44px;margin:6px 0 4px'; ic.textContent = ok ? '✅' : '⚠️';
     const h = document.createElement('p'); h.style.cssText = 'font-weight:bold;font-size:17px;margin:4px 0 10px'; h.textContent = ok ? 'メールアドレスの確認ができました' : 'このリンクは使えません';
     const p = document.createElement('p'); p.className = 'note fg-lead'; p.style.textAlign = 'left'; p.textContent = msg;
-    card.append(ic, h, p); main.appendChild(card);
+    card.append(ic, h, p); if (ok) lineBackBtn(card); main.appendChild(card);
   }
 
   function backToPage() { view('page'); }
