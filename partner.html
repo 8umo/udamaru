@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-28 18:47) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-28 21:58) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -831,14 +831,19 @@
   const FROM_LINE = /[?&]ln=1/.test(location.search);   // LINEの中の画面から送った確認メール
   const IN_LINE = /\bLine\//i.test(navigator.userAgent);
   let LINE_BACK = false;
-  function lineBackBtn(box) {
+  // 承認したリンクを覚えておく(このブラウザで更新しても「確認はすでにできています」と出す。1日たったら忘れる)
+  const APPR_KEY = 'udamaru_appr_done';
+  function apprList() { try { const o = JSON.parse(localStorage.getItem(APPR_KEY) || '{}'); const now = Date.now(); Object.keys(o).forEach(k => { if (now - o[k] > 86400000) delete o[k]; }); return o; } catch (e) { return {}; } }
+  function apprDone(t) { return !!(t && apprList()[String(t).slice(0, 16)]); }
+  function apprSave(t) { try { const o = apprList(); o[String(t).slice(0, 16)] = Date.now(); localStorage.setItem(APPR_KEY, JSON.stringify(o)); } catch (e) {} }
+  function lineBackBtn(box, again) {
     if (!FROM_LINE || IN_LINE || !/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) return;
     LINE_BACK = true;
     const a = document.createElement('a'); a.href = 'line://'; a.className = 'linebk'; a.textContent = 'LINEにもどる';
     const n = document.createElement('p'); n.className = 'note'; n.style.cssText = 'text-align:center;margin-top:8px';
-    n.textContent = '自動でLINEに切り替わらないときは、上のボタンを押してください。';
+    n.textContent = again ? '上のボタンを押すと、LINEに切り替わります。' : '自動でLINEに切り替わらないときは、上のボタンを押してください。';
     box.append(a, n);
-    setTimeout(() => { location.href = 'line://'; }, 900);   // 自動でLINEに切り替える
+    if (!again) setTimeout(() => { location.href = 'line://'; }, 900);   // 自動でLINEに切り替える(更新したときはボタンだけ)
   }
   function closePage() {
     if (LINE_BACK) { location.href = 'line://'; return; }
@@ -1153,18 +1158,20 @@
   }
   // 確認メールのリンク(?pra=…)から:承認する(ログインしなくてよい・パソコンでも)
   async function pwApprovePage(t) {
-    history.replaceState(null, '', location.pathname);
     document.documentElement.classList.remove('resuming');
-    let ok = false, msg = '';
-    try { const ar = await api({ action: 'pwApprove', token: t }); ok = true; msg = (ar && ar.back) || 'パートナーページの画面に戻ると、そのままログインできます。'; }
-    catch (e) { msg = e.message; }
+    let ok = false, msg = '', again = apprDone(t);   // 更新(再読み込み)したときは、もう一度承認しない
+    if (again) { ok = true; msg = 'パートナーページの画面に戻ると、そのままログインできます。'; }
+    else {
+      try { const ar = await api({ action: 'pwApprove', token: t }); ok = true; apprSave(t); msg = (ar && ar.back) || 'パートナーページの画面に戻ると、そのままログインできます。'; }
+      catch (e) { msg = e.message; }
+    }
     const sec = $('forgot');
     sec.innerHTML = '';
     const box = document.createElement('div'); box.style.textAlign = 'center';
-    const ic = document.createElement('div'); ic.style.cssText = 'font-size:44px;margin:6px 0 4px'; ic.textContent = ok ? '✅' : '⚠️';
-    const h = document.createElement('p'); h.style.cssText = 'font-weight:bold;font-size:17px;margin:4px 0 10px'; h.textContent = ok ? 'メールアドレスの確認ができました' : 'このリンクは使えません';
+    const ic = document.createElement('div'); ic.style.cssText = 'font-size:44px;margin:6px 0 4px'; if (ok) { const im = document.createElement('img'); im.src = again ? 'img/mark_info.png' : 'img/mark_ok.png'; im.alt = ''; im.style.cssText = 'width:41px;height:41px;display:block;margin:4px auto 14px'; ic.appendChild(im); } else ic.textContent = '⚠️';
+    const h = document.createElement('p'); h.style.cssText = 'font-weight:bold;font-size:17px;margin:4px 0 10px'; h.textContent = again ? '確認はすでに完了しています' : ok ? 'メールアドレスの確認ができました' : 'このリンクは使えません';
     const p = document.createElement('p'); p.className = 'note fg-lead'; p.style.textAlign = 'left'; p.textContent = msg;
-    box.append(ic, h, p); if (ok) lineBackBtn(box); sec.appendChild(box); show('forgot');
+    box.append(ic, h, p); if (ok) lineBackBtn(box, again); sec.appendChild(box); show('forgot');
   }
   // メールのリンク(?reset=...)から開いたとき
   const resetToken = new URLSearchParams(location.search).get('reset') || '';

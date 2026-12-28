@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/index.html(2026-12-28 18:47) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/index.html(2026-12-28 21:58) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -1357,14 +1357,19 @@
   const FROM_LINE = /[?&]ln=1/.test(location.search);   // LINEの中の画面から送った確認メール
   const IN_LINE = /\bLine\//i.test(navigator.userAgent);
   let LINE_BACK = false;
-  function lineBackBtn(box) {
+  // 承認したリンクを覚えておく(このブラウザで更新しても「確認はすでにできています」と出す。1日たったら忘れる)
+  const APPR_KEY = 'udamaru_appr_done';
+  function apprList() { try { const o = JSON.parse(localStorage.getItem(APPR_KEY) || '{}'); const now = Date.now(); Object.keys(o).forEach(k => { if (now - o[k] > 86400000) delete o[k]; }); return o; } catch (e) { return {}; } }
+  function apprDone(t) { return !!(t && apprList()[String(t).slice(0, 16)]); }
+  function apprSave(t) { try { const o = apprList(); o[String(t).slice(0, 16)] = Date.now(); localStorage.setItem(APPR_KEY, JSON.stringify(o)); } catch (e) {} }
+  function lineBackBtn(box, again) {
     if (!FROM_LINE || IN_LINE || !/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) return;
     LINE_BACK = true;
     const a = document.createElement('a'); a.href = 'line://'; a.className = 'linebk'; a.textContent = 'LINEにもどる';
     const n = document.createElement('p'); n.className = 'note'; n.style.cssText = 'text-align:center;margin-top:8px';
-    n.textContent = '自動でLINEに切り替わらないときは、上のボタンを押してください。';
+    n.textContent = again ? '上のボタンを押すと、LINEに切り替わります。' : '自動でLINEに切り替わらないときは、上のボタンを押してください。';
     box.append(a, n);
-    setTimeout(() => { location.href = 'line://'; }, 900);   // 自動でLINEに切り替える
+    if (!again) setTimeout(() => { location.href = 'line://'; }, 900);   // 自動でLINEに切り替える(更新したときはボタンだけ)
   }
   // ===== 「× 閉じる」:LINEの中ならLINEに戻る。閉じられないときは案内を出す =====
   function navToast(msg) {
@@ -1987,21 +1992,24 @@
   }
   // 確認メールのリンク(?mfa=…)から:承認する(LINEの外・パソコンでも開ける)
   async function famApprovePage(t, app) {
-    try { history.replaceState(null, '', location.pathname); } catch (e) {}
     const main = document.querySelector('main');
-    let msg = '', ok = false;
+    let msg = '', ok = false, again = apprDone(t);   // 更新(再読み込み)したときは、もう一度承認しない
     try {
+      if (again) throw 'again';
       const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ app: app || 'famApprove', token: t }) });
       const json = await res.json();
       if (!json.ok) throw new Error(json.error);
-      ok = true; msg = app === 'recApprove' ? 'LINEのうだまるの画面に戻ると、新しいパスワードが表示されます。' : app === 'regApprove' ? 'LINEのうだまるの画面に戻ると、登録が完了します。うだまるIDとパスワードは、メールでお届けします。' : 'LINEのうだまるの画面に戻ると、自動で次に進みます。';
-    } catch (e) { msg = e.message; }
+      ok = true; apprSave(t); msg = app === 'recApprove' ? 'LINEのうだまるの画面に戻ると、新しいパスワードが表示されます。' : app === 'regApprove' ? 'LINEのうだまるの画面に戻ると、登録が完了します。うだまるIDとパスワードは、メールでお届けします。' : 'LINEのうだまるの画面に戻ると、自動で次に進みます。';
+    } catch (e) {
+      if (e === 'again') { ok = true; msg = app === 'recApprove' ? 'LINEのうだまるの画面に戻ると、新しいパスワードが表示されます。' : app === 'regApprove' ? 'LINEのうだまるの画面に戻ると、登録が完了します。' : 'LINEのうだまるの画面に戻ると、続きができます。'; }
+      else msg = e.message;
+    }
     main.innerHTML = '';
     const card = document.createElement('section'); card.className = 'card'; card.style.textAlign = 'center';
-    const ic = document.createElement('div'); ic.style.cssText = 'font-size:44px;margin:6px 0 4px'; ic.textContent = ok ? '✅' : '⚠️';
-    const h = document.createElement('p'); h.style.cssText = 'font-weight:bold;font-size:17px;margin:4px 0 10px'; h.textContent = ok ? 'メールアドレスの確認ができました' : 'このリンクは使えません';
+    const ic = document.createElement('div'); ic.style.cssText = 'font-size:44px;margin:6px 0 4px'; if (ok) { const im = document.createElement('img'); im.src = again ? 'img/mark_info.png' : 'img/mark_ok.png'; im.alt = ''; im.style.cssText = 'width:41px;height:41px;display:block;margin:4px auto 14px'; ic.appendChild(im); } else ic.textContent = '⚠️';
+    const h = document.createElement('p'); h.style.cssText = 'font-weight:bold;font-size:17px;margin:4px 0 10px'; h.textContent = again ? '確認はすでに完了しています' : ok ? 'メールアドレスの確認ができました' : 'このリンクは使えません';
     const p = document.createElement('p'); p.className = 'note fg-lead'; p.style.textAlign = 'left'; p.textContent = msg;
-    card.append(ic, h, p); if (ok) lineBackBtn(card); main.appendChild(card);
+    card.append(ic, h, p); if (ok) lineBackBtn(card, again); main.appendChild(card);
   }
 
   function backToPage() { view('page'); }
