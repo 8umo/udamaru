@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/index.html(2026-12-29 02:41) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/index.html(2026-12-29 02:51) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -1912,8 +1912,9 @@
     linkMode('choose');
     if (first) { if (!famResume()) { let w = null; try { w = JSON.parse(localStorage.getItem(REC_WAIT_KEY) || 'null'); } catch (e) {} if (w && w.t && Date.now() - w.at < 30 * 60 * 1000) linkMode('rec'); } }
     if (!first) {   // 最新のファミリーを読み直す
-      $('famBox').classList.add('hidden'); $('famWaitGif').src = WAIT_GIFS[Math.floor(Math.random() * WAIT_GIFS.length)]; $('famWait').classList.remove('hidden');
+      $('famBox').classList.add('hidden'); waitStart();   // ほかの画面と同じ「ちょっとまってね」を出す
       try { const data = await api({ action: 'list' }, true); children = data.children; family = data.family || []; } catch (e) { family = []; }   // 画面いっぱいの「ちょっと待ってね」は出さない(「読み込み中…」だけ)
+      waitEnd();
       $('famWait').classList.add('hidden');
       // 読み込み中に「新しくメンバー登録」などへ進んでいたら、その画面のまま(勝手に戻さない)
       if (curView === 'link' && curLinkMode === 'choose') linkMode('choose');
