@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-29 02:38) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-29 11:10) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -435,6 +435,7 @@
   .cfm .cfm-btn { background: #17607a; color: #fff; }   /* OK は色付きのボタン */
   .cfm, .ui-box, .sent-box { max-height: calc(100vh - 48px); max-height: calc(100dvh - 48px); overflow-y: auto; }   /* 画面より長いときは箱ごとスクロール */
   .chk-cap { text-align: center; font-size: 14px; font-weight: bold; color: #17607a; padding: 6px 0 2px; }
+  .fm-wait img.vgif, .fg-wait img.vgif { width: auto; max-width: 100%; max-height: 230px; margin: 0 auto; background: none; border-radius: 0; }   /* 本人確認のGIF(たて長) */
 </style>
 </head>
 <body>
@@ -892,6 +893,7 @@
   // 処理に時間がかかるとき(0.8秒以上)だけ「ちょっと待ってね」を出す
   let waitCount = 0, waitTimer = null;
   var MAIL_GIF = 'img/check_mail.gif';   // 確認メールを待っているときのうだまる
+  var VERIFY_GIF = 'img/email_verification.gif';   // 本人確認のメールを開いて手続きしてね
   var WAIT_GIFS = ['img/please_wait.gif', 'img/please_wait2.gif', 'img/please_wait3.gif'];   // 待ち時間のうだまる(ランダム)
 
   // ===== LINEに戻ってきたとき:確認メールの承認を確かめているあいだ「ちょっとまってね」 =====
@@ -901,10 +903,11 @@
       const wrap = img.parentElement; if (!wrap || wrap.dataset.chk) return;
       const keep = img.getAttribute('src');
       wrap.dataset.chk = '1';
+      const hadV = img.classList.contains('vgif'); img.classList.remove('vgif');
       img.src = WAIT_GIFS[Math.floor(Math.random() * WAIT_GIFS.length)];
       const cap = document.createElement('div'); cap.className = 'chk-cap'; cap.textContent = '確認しています。ちょっとまってね';
       wrap.appendChild(cap);
-      setTimeout(() => { if (!wrap.isConnected) return; img.src = keep; cap.remove(); delete wrap.dataset.chk; }, 8000);   // まだ承認されていなければ、元の絵に戻す
+      setTimeout(() => { if (!wrap.isConnected) return; img.src = keep; if (hadV) img.classList.add('vgif'); cap.remove(); delete wrap.dataset.chk; }, 8000);   // まだ承認されていなければ、元の絵に戻す
     });
   });
   // 「ちょっとまってね」:続けて通信するときも、同じうだまるのまま出し続ける(すぐ消さず、短い間は消さない)
@@ -1165,7 +1168,7 @@
     p1.append('登録メールアドレス '); const b = document.createElement('b'); b.textContent = fgMail || ''; p1.appendChild(b);
     p1.append(' 宛に本人確認用のメールを送りました。メールのリンクをご確認のうえ、30分以内に手続きを完了してください。手続きが終わると、' + (fgMode === 'login' ? 'そのままログインできます。' : '新しいパスワードがメールで届き、そのままログインできます。') + '\n\nパソコンでメールを開いても手続きを完了可能です。'); p1.style.whiteSpace = 'pre-line';
     const wt = document.createElement('div'); wt.className = 'fg-wait';
-    const g = document.createElement('img'); g.src = MAIL_GIF; g.alt = 'メールをチェックしてね';
+    const g = document.createElement('img'); g.src = VERIFY_GIF; g.className = 'vgif'; g.alt = 'メールを開いて手続き完了させてね';
     wt.appendChild(g);
     const no = document.createElement('button'); no.type = 'button'; no.className = 'wait-cancel'; no.textContent = 'やめる';
     no.onclick = () => fgWaitStop();
