@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-29 15:15) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-29 20:54) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -285,6 +285,7 @@
   /* 処理中の「ちょっと待ってね」 */
   #waitBox { position: fixed; inset: 0; z-index: 9998; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.55); opacity: 0; pointer-events: none; transition: opacity .2s; }
   #waitBox.on { opacity: 1; pointer-events: auto; }
+  #waitBox.hold { background: #f4f6f7; }   /* メールの確認から戻ってきたとき:うしろの画面は見せない */
   #waitBox .w-card { width: min(86vw, 360px); background: #fbfbf9; border-radius: 20px; overflow: hidden; box-shadow: 0 6px 24px rgba(0,0,0,.15); }
   #waitBox .w-gif { display: block; width: 100%; height: auto; }
   #waitBox .w-chara { width: 92px; height: 92px; object-fit: contain; display: block; margin: 0 auto; transform-origin: 50% 100%; animation: wHop .9s ease-in-out infinite; }
@@ -913,7 +914,7 @@
   // ===== LINEに戻ってきたとき:確認メールの承認を確かめているあいだ =====
   // 待つ画面をかくして、画面まん中の「ちょっとまってね」(確認しています)を出し続ける。
   // 承認されていたら、そのままログイン後の画面が出そろうまで同じうだまるのまま。まだなら待つ画面に戻す
-  var waitHold = 0, waitHoldTick = null;
+  var waitHold = 0, waitHoldTick = null, waitHoldNo = 0;   // waitHoldNo:確認したら「まだ承認されていない」だった時刻
   document.addEventListener('visibilitychange', () => {
     if (document.hidden || waitHold) return;
     const w = document.querySelector('#fgDlg');
@@ -925,15 +926,15 @@
     const g = box.querySelector('.w-gif'); if (g && g.getAttribute('src') !== waitGif) g.src = waitGif;
     let cap = box.querySelector('.w-cap'); if (!cap) { cap = document.createElement('div'); cap.className = 'w-cap'; box.querySelector('.w-card').appendChild(cap); }
     cap.textContent = '確認しています。ちょっとまってね'; cap.style.display = '';
-    clearTimeout(waitHideTimer); box.classList.add('on');
+    clearTimeout(waitHideTimer); box.classList.add('on', 'hold');
     const t0 = Date.now(); let idle = 0;
     clearInterval(waitHoldTick);
     waitHoldTick = setInterval(() => {
       const gone = !dlg.isConnected;   // 承認されて、待つ画面が閉じた
       if (gone) idle = waitCount === 0 ? idle + 300 : 0;
-      const stillWaiting = !gone && Date.now() - t0 > 6000;   // まだ承認されていない
-      if ((gone && idle >= 900) || stillWaiting || Date.now() - t0 > 25000) {
-        clearInterval(waitHoldTick); waitHold = 0; cap.style.display = 'none';
+      const stillWaiting = !gone && waitHoldNo > t0;   // 確認したら、まだ承認されていなかった
+      if ((gone && idle >= 1500) || stillWaiting || Date.now() - t0 > 25000) {
+        clearInterval(waitHoldTick); waitHold = 0; cap.style.display = 'none'; box.classList.remove('hold');
         if (dlg.isConnected) dlg.style.visibility = '';
         if (waitCount === 0 && !waitHold) { box.classList.remove('on'); waitShownAt = Date.now(); }
       }
@@ -965,7 +966,7 @@
     if (!box || !box.classList.contains('on')) return;
     clearTimeout(waitHideTimer);
     waitHideTimer = setTimeout(() => {   // すぐ次の通信が始まるときのために、少し待ってから消す
-      if (waitCount === 0) { box.classList.remove('on'); waitShownAt = Date.now(); }
+      if (waitCount === 0 && !waitHold) { box.classList.remove('on'); waitShownAt = Date.now(); }   // 戻ってきて確認中は消さない
     }, 400);
   }
 
@@ -1217,7 +1218,7 @@
     try {
       const r = await api({ action: 'resetPoll', wait: fgWait }, true);
       if (r.expired) { fgWaitStop(); $('forgotErr').textContent = '確認メールの有効期限が切れました。もう一度送ってください。'; return; }
-      if (r.wait) return;
+      if (r.wait) { waitHoldNo = Date.now(); return; }
       fgWaitStop();
       $('lid').value = r.loginId || '';
       if (r.loggedIn && r.easy) { await applySession(r); return; }   // かんたんログイン:そのままログイン
