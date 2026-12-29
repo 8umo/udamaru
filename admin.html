@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/admin.html(2026-12-29 02:19) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/admin.html(2026-12-29 15:15) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -199,6 +199,8 @@
   .ui-ttl + .ui-msg { font-size: 14px; color: #555; margin-top: -4px; }
   .ui-box .ui-ttl:last-of-type { margin-bottom: 16px; }
   .cfm, .ui-box, .sent-box { max-height: calc(100vh - 48px); max-height: calc(100dvh - 48px); overflow-y: auto; }   /* 画面より長いときは箱ごとスクロール */
+  .dlg-name { text-align: center; font-size: 17px; font-weight: bold; color: #222; margin: 0 0 4px; line-height: 1.5; }
+  .dlg-name span { font-size: 13px; font-weight: bold; color: #666; margin-left: 2px; }
 </style>
 </head>
 <body>
@@ -346,6 +348,15 @@
     if (first.length <= 17) return { t: first, b: i < 0 ? '' : s.slice(i + 1) };
     return { t: DLG_TTL[kind] || 'お知らせ', b: s };
   }
+  // 1行目が「○○ さんを/さんの/さんに…」のときは、名前の行(大きく)と小さい太字の「さんを」に分ける
+  const NAME_RE = /^(.+?) ((?:さん|様)(?:を|の|に|で|として|は|が))$/;
+  function nameHead(msg) {
+    const lines = String(msg == null ? '' : msg).split('\n'), m = NAME_RE.exec(lines[0]);
+    if (!m || lines.length < 2) return null;
+    const p = document.createElement('p'); p.className = 'dlg-name'; p.append(m[1] + ' ');
+    const sm = document.createElement('span'); sm.textContent = m[2]; p.appendChild(sm);
+    return { el: p, rest: lines.slice(1).join('\n') };
+  }
   function markImg(kind) { const i = document.createElement('img'); i.src = 'img/mark_' + (kind || 'info') + '.png'; i.alt = ''; i.className = 'dlg-mark'; return i; }
   function uiDialog(msg, withCancel, kind) {
     return new Promise(resolve => {
@@ -353,7 +364,8 @@
       const box = document.createElement('div'); box.className = 'ui-box';
       const k = kind || (withCancel ? 'question' : markKind(msg));
       box.appendChild(markImg(k));   // 確認は「?」、お知らせ・完了・注意はそれぞれのマーク
-      const sp = dlgSplit(msg, k);
+      const nh = nameHead(msg); if (nh) box.appendChild(nh.el);
+      const sp = dlgSplit(nh ? nh.rest : msg, k);
       const h = document.createElement('p'); h.className = 'ui-ttl'; h.textContent = sp.t; box.appendChild(h);
       if (sp.b) { const p = document.createElement('p'); p.className = 'ui-msg left'; p.textContent = sp.b; box.appendChild(p); }
       const btns = document.createElement('div'); btns.className = 'ui-btns';
@@ -570,7 +582,7 @@
     return c;
   }
   async function mailDo(x, ok, btn) {
-    if (!await uiConfirm(ok ? 'メールアドレスを変更しますか?\n' + x.name + '\n新しいアドレス:' + x.newMail : '依頼を却下しますか?\nメールアドレスは変わりません。')) return;
+    if (!await uiConfirm(ok ? x.name + ' さんの\nメールアドレスを変更しますか?\n新しいアドレス:' + x.newMail : '依頼を却下しますか?\nメールアドレスは変わりません。')) return;
     btn.disabled = true;
     try { await api({ action: 'mailDo', no: x.no, ok: ok }); render(); }
     catch (e) { btn.disabled = false; if (!handleErr(e)) uiAlert(e.message, 'caution'); }

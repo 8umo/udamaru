@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/index.html(2026-12-29 11:10) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/index.html(2026-12-29 15:34) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -419,6 +419,11 @@
   .cfm, .ui-box { max-height: calc(100vh - 48px); max-height: calc(100dvh - 48px); overflow-y: auto; }   /* 画面より長いときは箱ごとスクロール */
   .chk-cap { text-align: center; font-size: 14px; font-weight: bold; color: #0e6e6a; padding: 6px 0 2px; }
   .fm-wait img.vgif, .fg-wait img.vgif { width: auto; max-width: 100%; max-height: 230px; margin: 0 auto; background: none; border-radius: 0; }   /* 本人確認のGIF(たて長) */
+  #waitBox .w-cap { text-align: center; font-weight: bold; color: #0e6e6a; font-size: 15px; padding: 4px 10px 14px; }
+  .cfm-name { text-align: center; font-size: 19px; font-weight: bold; color: #222; margin: 0 0 2px; }
+  .cfm-name span { font-size: 13px; font-weight: normal; color: #555; }
+  .dlg-name { text-align: center; font-size: 17px; font-weight: bold; color: #222; margin: 0 0 4px; line-height: 1.5; }
+  .dlg-name span { font-size: 13px; font-weight: bold; color: #666; margin-left: 2px; }
 </style>
 </head>
 <body>
@@ -704,6 +709,15 @@
     if (first.length <= 17) return { t: first, b: i < 0 ? '' : s.slice(i + 1) };
     return { t: DLG_TTL[kind] || 'お知らせ', b: s };
   }
+  // 1行目が「○○ さんを/さんの/さんに…」のときは、名前の行(大きく)と小さい太字の「さんを」に分ける
+  const NAME_RE = /^(.+?) ?((?:さん|様)(?:を|の|に|で|として|は|が)|(?<=事務局)(?:に|へ|から))$/;
+  function nameHead(msg) {
+    const lines = String(msg == null ? '' : msg).split('\n'), m = NAME_RE.exec(lines[0]);
+    if (!m || lines.length < 2) return null;
+    const p = document.createElement('p'); p.className = 'dlg-name'; p.append(m[1] + ' ');
+    const sm = document.createElement('span'); sm.textContent = m[2]; p.appendChild(sm);
+    return { el: p, rest: lines.slice(1).join('\n') };
+  }
   function markImg(kind) { const i = document.createElement('img'); i.src = 'img/mark_' + (kind || 'info') + '.png'; i.alt = ''; i.className = 'dlg-mark'; return i; }
   function uiDialog(msg, withCancel, kind) {
     return new Promise(resolve => {
@@ -711,7 +725,8 @@
       const box = document.createElement('div'); box.className = 'ui-box';
       const k = kind || (withCancel ? 'question' : markKind(msg));
       box.appendChild(markImg(k));   // 確認は「?」、お知らせ・完了・注意はそれぞれのマーク
-      const sp = dlgSplit(msg, k);
+      const nh = nameHead(msg); if (nh) box.appendChild(nh.el);
+      const sp = dlgSplit(nh ? nh.rest : msg, k);
       const h = document.createElement('p'); h.className = 'ui-ttl'; h.textContent = sp.t; box.appendChild(h);
       if (sp.b) { const p = document.createElement('p'); p.className = 'ui-msg left'; p.textContent = sp.b; box.appendChild(p); }
       const btns = document.createElement('div'); btns.className = 'ui-btns';
@@ -756,19 +771,34 @@
   var VERIFY_GIF = 'img/email_verification.gif';   // 本人確認のメールを開いて手続きしてね
   var WAIT_GIFS = ['img/please_wait.gif', 'img/please_wait2.gif', 'img/please_wait3.gif'];   // 待ち時間のうだまる(ランダム)
 
-  // ===== LINEに戻ってきたとき:確認メールの承認を確かめているあいだ「ちょっとまってね」 =====
+  // ===== LINEに戻ってきたとき:確認メールの承認を確かめているあいだ =====
+  // 待つ画面をかくして、画面まん中の「ちょっとまってね」(確認しています)を出し続ける。
+  // 承認されていたら、そのままログイン後の画面が出そろうまで同じうだまるのまま。まだなら待つ画面に戻す
+  var waitHold = 0, waitHoldTick = null;
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) return;
-    document.querySelectorAll('.cfm-bg .fm-wait img').forEach(img => {
-      const wrap = img.parentElement; if (!wrap || wrap.dataset.chk) return;
-      const keep = img.getAttribute('src');
-      wrap.dataset.chk = '1';
-      const hadV = img.classList.contains('vgif'); img.classList.remove('vgif');
-      img.src = WAIT_GIFS[Math.floor(Math.random() * WAIT_GIFS.length)];
-      const cap = document.createElement('div'); cap.className = 'chk-cap'; cap.textContent = '確認しています。ちょっとまってね';
-      wrap.appendChild(cap);
-      setTimeout(() => { if (!wrap.isConnected) return; img.src = keep; if (hadV) img.classList.add('vgif'); cap.remove(); delete wrap.dataset.chk; }, 8000);   // まだ承認されていなければ、元の絵に戻す
-    });
+    if (document.hidden || waitHold) return;
+    const w = document.querySelector('.cfm-bg .fm-wait');
+    const dlg = w && (w.closest('.cfm-bg') || w);
+    if (!dlg) return;
+    const box = document.getElementById('waitBox'); if (!box) return;
+    waitHold = 1; dlg.style.visibility = 'hidden';
+    if (!waitGif || !box.classList.contains('on')) waitGif = WAIT_GIFS[Math.floor(Math.random() * WAIT_GIFS.length)];
+    const g = box.querySelector('.w-gif'); if (g && g.getAttribute('src') !== waitGif) g.src = waitGif;
+    let cap = box.querySelector('.w-cap'); if (!cap) { cap = document.createElement('div'); cap.className = 'w-cap'; box.querySelector('.w-card').appendChild(cap); }
+    cap.textContent = '確認しています。ちょっとまってね'; cap.style.display = '';
+    clearTimeout(waitHideTimer); box.classList.add('on');
+    const t0 = Date.now(); let idle = 0;
+    clearInterval(waitHoldTick);
+    waitHoldTick = setInterval(() => {
+      const gone = !dlg.isConnected;   // 承認されて、待つ画面が閉じた
+      if (gone) idle = waitCount === 0 ? idle + 300 : 0;
+      const stillWaiting = !gone && Date.now() - t0 > 6000;   // まだ承認されていない
+      if ((gone && idle >= 900) || stillWaiting || Date.now() - t0 > 25000) {
+        clearInterval(waitHoldTick); waitHold = 0; cap.style.display = 'none';
+        if (dlg.isConnected) dlg.style.visibility = '';
+        if (waitCount === 0 && !waitHold) { box.classList.remove('on'); waitShownAt = Date.now(); }
+      }
+    }, 300);
   });
   // 「ちょっとまってね」:続けて通信するときも、同じうだまるのまま出し続ける(すぐ消さず、短い間は消さない)
   var waitHideTimer = null, waitShownAt = 0, waitGif = '';   // var:ページを開いてすぐ呼ばれても大丈夫なように
@@ -1692,7 +1722,7 @@
   }
 
   async function applyEvent() {
-    if (!await askConfirm('このイベントに応募しますか?\n' + childName() + ' さんとして応募します。', '応募する', false)) return;
+    if (!await askConfirm(childName() + ' さんとして\nこのイベントに応募しますか?', '応募する', false)) return;
     $('dApply').disabled = true; $('dErr').textContent = '';
     try { renderEvent(await api({ action: 'apply', childId: currentId, eventId: detailId })); refreshApps(); }
     catch (e) { $('dErr').textContent = e.message; }
@@ -1749,7 +1779,8 @@
       const box = el('div', 'cfm');
       const k = kind || (okLabel === null ? (cred ? 'ok' : markKind(msg)) : danger ? 'caution' : 'question');
       box.appendChild(markImg(k));   // 赤いボタン(外す・取り消すなど)は注意、確認は「?」
-      const sp = dlgSplit(msg, k);
+      const nh = nameHead(msg); if (nh) box.appendChild(nh.el);   // 「○○ さんを」+ 次の行が見出し
+      const sp = dlgSplit(nh ? nh.rest : msg, k);
       const mp = el('p', 'cfm-msg', sp.t); mp.style.textAlign = 'center'; box.appendChild(mp);
       if (sp.b) { const bp = el('p', 'cfm-sub cfm-body', sp.b); box.appendChild(bp); }
       if (cred) {   // IDやコードを大きく見せる [[ラベル, 値], ...]
@@ -1797,7 +1828,7 @@
         '個人の利用に切り替えるには、先にほかのメンバーを、名前の横の「−」で外してください。');
       return;
     }
-    if (!await askConfirm('個人の利用に切り替えますか?\n' + name + ' さん', '切り替える', false,
+    if (!await askConfirm(name + ' さんを\n個人の利用に切り替えますか?', '切り替える', false,
       '・このLINEだけで使うようになります\n・ほかのLINEのマイページからは見られなくなります\n・今のパスワードは使えなくなります(新しいコードはYui+に聞いてください)')) return;
     $('updating').textContent = '切り替えています…';
     $('updating').classList.remove('hidden');
@@ -1805,7 +1836,7 @@
       const data = await api({ action: 'personal', childId: currentId });
       children = data.children; family = data.family || [];
       updatePersonalBtn();
-      await askConfirm('個人の利用に切り替えました\n' + name + ' さん', null, false,
+      await askConfirm(name + ' さんを\n個人の利用に切り替えました', null, false,
         data.otherLines ? 'ほかのLINE ' + data.otherLines + '件からは見られなくなりました。' : '');
     } catch (e) {
       await askConfirm('切り替えられませんでした', null, false, e.message);
@@ -1819,7 +1850,7 @@
   // パスワードを忘れたとき:新しいコードを作って1回だけ見せる
   async function reissueCode() {
     const name = childName();
-    if (!await askConfirm('パスワードを再発行しますか?\n' + name + ' さん', '再発行する', false,
+    if (!await askConfirm(name + ' さんの\nパスワードを再発行しますか?', '再発行する', false,
       '・登録メールアドレスに確認メールが届きます。承認すると、新しいパスワードがメールで届きます\n・今までのパスワードは使えなくなります\n・このLINEや、もうつながっているLINEは、そのまま使えます')) return;
     let r;
     try { r = await api({ action: 'newCode', childId: currentId }); }
@@ -1831,8 +1862,9 @@
   function ncWait(w, mail) {
     const bg = document.createElement('div'); bg.className = 'cfm-bg'; bg.id = 'ncBox';
     const box = document.createElement('div'); box.className = 'cfm';
-    const ic = document.createElement('div'); ic.style.cssText = 'font-size:40px;text-align:center;margin:2px 0';  ic.textContent = '📩';
+    const ic = document.createElement('div'); ic.style.cssText = 'font-size:40px;text-align:center;margin:2px 0 12px';  ic.textContent = '📩';
     const h = document.createElement('p'); h.className = 'cfm-msg'; h.style.textAlign = 'center'; h.textContent = '確認メールを送りました';
+    const nmEl = (() => { const nh = nameHead(childName() + ' さんの\nx'); return nh ? nh.el : ''; })();
     const p1 = document.createElement('p'); p1.className = 'note fg-lead';
     p1.append('登録メールアドレス '); const b = document.createElement('b'); b.textContent = mail || ''; p1.appendChild(b);
     p1.append(linkTail('30分', '手続きが終わると、新しいパスワードがメールで届きます。')); p1.style.whiteSpace = 'pre-line';
@@ -1843,7 +1875,7 @@
     const stop = () => { clearInterval(ncTimer); ncTimer = null; document.removeEventListener('visibilitychange', onVis); bg.remove(); };
     cancel.onclick = stop;
     const sp2 = document.createElement('p'); sp2.className = 'note'; sp2.style.cssText = 'font-size:12.5px;margin:10px 4px 0'; sp2.textContent = SPAM_NOTE;   // 届かないときの案内
-    box.append(ic, h, p1, wt, sp2, cancel); bg.appendChild(box); document.body.appendChild(bg);
+    box.append(ic, nmEl, h, p1, wt, sp2, cancel); bg.appendChild(box); document.body.appendChild(bg);
     const poll = async () => {
       if (ncBusy) return; ncBusy = true;
       try {
@@ -1852,7 +1884,7 @@
         if (r.wait) return;
         stop();
         if (r.children) { children = r.children; family = r.family || []; }
-        await sentDialog('新しいパスワードを送りました', (r.recovered || {}).mail || mail, ' 宛に、新しいパスワードを送りました。今までのパスワードは使えません。');
+        await sentDialog(childName() + ' さんの\n新しいパスワードを送りました', (r.recovered || {}).mail || mail, ' 宛に、新しいパスワードを送りました。今までのパスワードは使えません。');
       } catch (e) { /* 通信のエラーは次の確認でやり直す */ }
       finally { ncBusy = false; }
     };
@@ -1869,9 +1901,9 @@
     box.appendChild(markImg('caution'));
     const list = document.createElement('div'); list.className = 'pick-scroll'; list.style.margin = '10px 0';   // 人数が多いときは、この中だけスクロール
     const sub = document.createElement('p'); sub.className = 'note'; sub.style.whiteSpace = 'pre-line';
-    sub.textContent = '・ポイントや活動の記録は消えません\n・また見るときは「+」から追加し直せます';
+    sub.textContent = '・ポイントや活動の記録は消えません。\n・また接続したい時は「+」ボタンなどで再接続できます。';
     const err = document.createElement('div'); err.className = 'err';
-    const ok = document.createElement('button'); ok.className = 'main'; ok.style.background = '#c0392b'; ok.textContent = '選んだメンバーを外す'; ok.disabled = true;
+    const ok = document.createElement('button'); ok.className = 'main'; ok.style.background = '#c0392b'; ok.textContent = '接続解除する'; ok.disabled = true;
     const no = document.createElement('button'); no.className = 'sub'; no.textContent = 'やめる';
     renderFamily(list, [{ members: children.map(c => ({ id: c.id, name: c.name, image: c.rank && c.rank.image })) }], () => { ok.disabled = !famPicked(list).length; });
     ok.onclick = async () => {
@@ -1889,8 +1921,8 @@
   }
   async function unlinkChild() {
     const name = childName();
-    if (!await askConfirm('このメンバーを外します\n' + name + ' さん\nこのLINEのマイページから外します。よろしいですか?', '外す', true,
-      '・ポイントや活動の記録は消えません\n・もう一度見るときは、うだまるIDとパスワードで登録し直してください\n・パスワードがわからないときは、外す前に「パスワードを再発行する」で確かめてください')) return;
+    if (!await askConfirm(name + ' さんを\nこのLINEから外します\nこのメンバーとこのLINEとの接続を解除します。よろしいですか?', '接続解除する', true,
+      '・ポイントや活動の記録は消えません。\n・また接続したい時は「+」ボタンなどで再接続できます。\n・パスワードがわからないときは、外す前に「パスワードを再発行する」で確かめてください。')) return;
     $('updating').textContent = '外しています…';
     $('updating').classList.remove('hidden');
     try {
@@ -2137,13 +2169,13 @@
   }
   // 送りましたのお知らせ(メール認証のときと同じ形)
   // 確認メールの説明文(〜以内に手続き+パソコンでもOK)
-  function linkTail(time, after) { return ' 宛に本人確認用のメールを送りました。メールのリンクをご確認のうえ、' + time + '以内に手続きを完了してください。' + (after || '') + '\n\nパソコンでメールを開いても手続きを完了可能です。'; }
+  function linkTail(time, after) { return ' 宛に本人確認用のメールを送りました。メールのリンクをご確認のうえ、' + time + '以内に手続きを完了してください。' + (after || '') + '\n\nパソコンなど他の端末でメールを開いた場合でも手続きが出来ます。'; }
   // ===== メールを送ったときの画面(どれも「確認メールを送りました」と同じ形) =====
   // o: { title, mail, tail, text, note, btn, onBtn }  mail があれば「登録メールアドレス ○○ 宛に〜」
   function mailDlg(o) {
     const bg = document.createElement('div'); bg.className = 'cfm-bg mail-dlg';
     const box = document.createElement('div'); box.className = 'cfm';
-    const ic = document.createElement('div'); ic.style.cssText = 'font-size:40px;text-align:center;margin:2px 0'; ic.textContent = o.icon === undefined ? '📩' : (o.icon || '');
+    const ic = document.createElement('div'); ic.style.cssText = 'font-size:40px;text-align:center;margin:2px 0 12px'; ic.textContent = o.icon === undefined ? '📩' : (o.icon || '');
     const h = document.createElement('p'); h.className = 'cfm-msg'; h.style.textAlign = 'center'; h.textContent = o.title;
     if (o.lead) { h.style.fontSize = '22px'; h.style.marginBottom = '2px'; }
     const p1 = document.createElement('p'); p1.className = 'note fg-lead';
@@ -2152,7 +2184,8 @@
     else p1.textContent = o.text || o.tail || '';
     const wt = document.createElement('div'); wt.className = 'fm-wait';
     const g = document.createElement('img'); g.src = o.gif || MAIL_GIF; g.alt = o.gif ? '' : 'メールをチェックしてね'; if (o.gif === VERIFY_GIF) g.className = 'vgif'; wt.appendChild(g);
-    const parts = o.icon === null ? [h] : [ic, h];
+    const nh = nameHead(o.title); if (nh) h.textContent = nh.rest;   // 「○○ さんの」+ 見出し
+    const parts = o.icon === null ? [h] : nh ? [ic, nh.el, h] : [ic, h];
     if (o.lead) { const ld = document.createElement('p'); ld.className = 'cfm-msg'; ld.style.cssText = 'text-align:center;font-size:16px;margin:0 4px 10px'; ld.textContent = o.lead; parts.push(ld); }
     box.append(...parts, p1, wt);
     if (o.note) { const p2 = document.createElement('p'); p2.className = 'note'; p2.style.cssText = 'font-size:12.5px;margin:10px 4px 0'; p2.textContent = o.note; box.appendChild(p2); }
@@ -2193,8 +2226,9 @@
     $('btnMr').disabled = true;
     try {
       const r = await api({ action: 'mailReq', token: hintToken, email: v });
-      $('mrForm').classList.add('hidden'); $('mrDone').textContent = r.msg; $('mrDone').classList.remove('hidden');
-      mailDlg({ title: 'メール変更を依頼しました', text: r.msg, btn: '閉じる' });
+      const mrMsg = '事務局にメールアドレス変更を依頼しました。事務局が承認するまでしばらくお待ちください。(3日以内)';
+      $('mrForm').classList.add('hidden'); $('mrDone').textContent = mrMsg; $('mrDone').classList.remove('hidden');
+      mailDlg({ title: 'うだまる事務局に\nメール変更を依頼しました', text: mrMsg, btn: '閉じる' });
       $('btnHintMail').classList.add('hidden'); $('mrLink').classList.add('hidden');
     } catch (e) { $('mrErr').textContent = e.message; }
     $('btnMr').disabled = false;
@@ -2287,14 +2321,14 @@
     try {
       const r = await api({ action: 'setMail', childId: currentId, email: $('mMail').value, family: $('mFamily').checked });
       renderMail(r.mail, false);
-      if (r.sent) await sentDialog('確認メールを送りました', r.email, linkTail((r.hours || 6) + '時間'), 'やめる', VERIFY_GIF);
+      if (r.sent) await sentDialog(childName() + ' さんの\n確認メールを送りました', r.email, linkTail((r.hours || 6) + '時間'), 'やめる', VERIFY_GIF);
       else await askConfirm('メールアドレスを登録しました\n家族のメールアドレスと同じなので、確認はすんでいます。', null, false, null, null, null, 'ok');
     } catch (e) { $('mailErr').textContent = e.message; }
     $('btnMailSave').disabled = false;
   }
   async function resendMail() {
     $('mailErr').textContent = '';
-    try { const r = await api({ action: 'mailResend', childId: currentId }); if (r.sent) await sentDialog('確認メールを送り直しました', r.email, linkTail((r.hours || 6) + '時間').replace('メールを送りました', 'メールをもう一度送りました'), 'やめる', VERIFY_GIF); else await askConfirm(r.msg, null, false); }
+    try { const r = await api({ action: 'mailResend', childId: currentId }); if (r.sent) await sentDialog(childName() + ' さんの\n確認メールを送り直しました', r.email, linkTail((r.hours || 6) + '時間').replace('メールを送りました', 'メールをもう一度送りました'), 'やめる', VERIFY_GIF); else await askConfirm(r.msg, null, false); }
     catch (e) { $('mailErr').textContent = e.message; }
   }
 
@@ -2328,8 +2362,9 @@
   function regWait(w, mail) {
     const bg = document.createElement('div'); bg.className = 'cfm-bg'; bg.id = 'regWaitBox';
     const box = document.createElement('div'); box.className = 'cfm';
-    const ic = document.createElement('div'); ic.style.cssText = 'font-size:40px;text-align:center;margin:2px 0'; ic.textContent = '📩';
+    const ic = document.createElement('div'); ic.style.cssText = 'font-size:40px;text-align:center;margin:2px 0 12px'; ic.textContent = '📩';
     const h = document.createElement('p'); h.className = 'cfm-msg'; h.style.textAlign = 'center'; h.textContent = '確認メールを送りました';
+    const nmEl = (() => { const nm = ($('rName') && $('rName').value.trim()) || ''; const nh = nm ? nameHead(nm + ' さんの\nx') : null; return nh ? nh.el : ''; })();
     const p1 = document.createElement('p'); p1.className = 'note fg-lead';
     p1.append('登録メールアドレス '); const b = document.createElement('b'); b.textContent = mail || ''; p1.appendChild(b);
     p1.append(linkTail('30分', '手続きが終わると、登録が完了します。')); p1.style.whiteSpace = 'pre-line';
@@ -2340,7 +2375,7 @@
     const stop = (forget) => { clearInterval(regTimer); regTimer = null; document.removeEventListener('visibilitychange', onVis); bg.remove(); if (forget) { try { localStorage.removeItem(REG_WAIT_KEY); } catch (e) {} } };
     cancel.onclick = () => stop(true);
     const sp2 = document.createElement('p'); sp2.className = 'note'; sp2.style.cssText = 'font-size:12.5px;margin:10px 4px 0'; sp2.textContent = SPAM_NOTE;   // 届かないときの案内
-    box.append(ic, h, p1, wt, sp2, cancel); bg.appendChild(box); document.body.appendChild(bg);
+    box.append(ic, nmEl, h, p1, wt, sp2, cancel); bg.appendChild(box); document.body.appendChild(bg);
     const poll = async () => {
       if (regBusy) return; regBusy = true;
       try {
