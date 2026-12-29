@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-29 21:22) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/partner.html(2026-12-29 22:55) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -285,7 +285,8 @@
   .ui-btns button.ui-ok { background: #17607a; color: #fff; }
   /* 処理中の「ちょっと待ってね」 */
   #waitBox { position: fixed; inset: 0; z-index: 9998; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.55); opacity: 0; pointer-events: none; transition: opacity .2s; }
-  #waitBox.on { opacity: 1; pointer-events: auto; }
+  #waitBox.on { opacity: 1; pointer-events: auto; transition: opacity .2s; }
+  #waitBox { transition: opacity .35s ease-out; }   /* 消えるときは、ふわっと */
   #waitBox.hold { background: #f4f6f7; }   /* メールの確認から戻ってきたとき:うしろの画面は見せない */
   #waitBox .w-card { width: min(86vw, 360px); background: #fbfbf9; border-radius: 20px; overflow: hidden; box-shadow: 0 6px 24px rgba(0,0,0,.15); }
   #waitBox .w-gif { display: block; width: 100%; height: auto; }
@@ -325,6 +326,7 @@
   .fac-row .tag.off { background: #f1f1f1; color: #999; }
   .fac-row button { width: auto; margin: 0; padding: 6px 12px; font-size: 12px; }
   html.resuming #login { display: none !important; }
+  html.appr body > *:not(header):not(nav) { visibility: hidden !important; }
   .pmsg { max-width: 560px; margin: 12px auto 0; background: #fff8e1; border: 1px solid #f4c430; border-radius: 12px; padding: 12px 14px; font-size: 13px; line-height: 1.7; }
   .pmsg .pext { display: block; text-align: center; margin-top: 10px; background: #17607a; color: #fff; border-radius: 22px; padding: 10px; font-weight: bold; text-decoration: none; }
   .plink { text-align: right; margin-top: 12px; font-size: 14px; }
@@ -451,6 +453,8 @@
 <script>
   // ログインしたままのとき(ページの更新など)は、ログイン画面を出さずに前の画面へもどす
   try { if (localStorage.getItem('udamaru_partner_token') && !/[?&](reset|verify|pra)=/.test(location.search)) document.documentElement.classList.add('resuming'); } catch (e) {}
+  // 確認メールのリンク(?pra=…)から開いたとき:結果が出るまで何も出さない(ログイン画面や「ちょっとまってね」がちらつかないように)
+  if (/[?&]pra=/.test(location.search)) { document.documentElement.classList.add('appr'); setTimeout(() => document.documentElement.classList.remove('appr'), 25000); }   // 25秒たったら念のため出す
 </script>
 <header><div class="ttl" id="hdTtl">うだまる パートナーページ</div><div class="hd-sub" id="hdOrg"></div></header>
 <nav class="topnav" id="topnav"><button onclick="goBack()">◀︎ 戻る</button><span class="sp"></span><button id="btnLogout" class="hidden" onclick="logout()">ログアウト</button><button onclick="closePage()">× 閉じる</button></nav>
@@ -946,7 +950,7 @@
     }, 300);
   });
   // 「ちょっとまってね」:続けて通信するときも、同じうだまるのまま出し続ける(すぐ消さず、短い間は消さない)
-  var waitHideTimer = null, waitShownAt = 0, waitGif = '';   // var:ページを開いてすぐ呼ばれても大丈夫なように
+  var waitHideTimer = null, waitShownAt = 0, waitGif = '', waitOnAt = 0;   // waitOnAt:出した時刻(最低1.5秒は見せる)   // var:ページを開いてすぐ呼ばれても大丈夫なように
   function waitStart() {
     waitCount++;
     if (waitCount !== 1) return;
@@ -960,7 +964,7 @@
         if (!waitGif || Date.now() - waitShownAt > 5000) waitGif = WAIT_GIFS[Math.floor(Math.random() * WAIT_GIFS.length)];   // 5秒以内に続けて出すときは、同じ絵
         if (g.getAttribute('src') !== waitGif) g.src = waitGif;
       }
-      box.classList.add('on');
+      box.classList.add('on'); waitOnAt = Date.now();
     }, 800);
   }
   function waitEnd() {
@@ -972,7 +976,7 @@
     clearTimeout(waitHideTimer);
     waitHideTimer = setTimeout(() => {   // すぐ次の通信が始まるときのために、少し待ってから消す
       if (waitCount === 0 && !waitHold) { box.classList.remove('on'); waitShownAt = Date.now(); }   // 戻ってきて確認中は消さない
-    }, 400);
+    }, Math.max(400, 1500 - (Date.now() - waitOnAt)));   // 出てから1.5秒たつまでは消さない(チラッと消えるとバグみたいに見えるので)
   }
 
 
@@ -1250,7 +1254,7 @@
     let ok = false, msg = '', again = apprDone(t);   // 更新(再読み込み)したときは、もう一度承認しない
     if (again) { ok = true; msg = 'パートナーページの画面に戻ると、そのままログインできます。'; }
     else {
-      try { const ar = await api({ action: 'pwApprove', token: t }); ok = true; apprSave(t); msg = (ar && ar.back) || 'パートナーページの画面に戻ると、そのままログインできます。'; }
+      try { const ar = await api({ action: 'pwApprove', token: t }, true); ok = true; apprSave(t); msg = (ar && ar.back) || 'パートナーページの画面に戻ると、そのままログインできます。'; }
       catch (e) { msg = e.message; }
     }
     const sec = $('forgot');
@@ -1260,6 +1264,7 @@
     const h = document.createElement('p'); h.style.cssText = 'font-weight:bold;font-size:17px;margin:4px 0 10px'; h.textContent = again ? '確認はすでに完了しています' : ok ? 'メールアドレスの確認ができました' : 'このリンクは使えません';
     const p = document.createElement('p'); p.className = 'note fg-lead'; p.style.textAlign = 'left'; p.textContent = msg;
     box.append(ic, h, p); if (ok) lineBackBtn(box, again); sec.appendChild(box); show('forgot');
+    document.documentElement.classList.remove('appr');
   }
   // メールのリンク(?reset=...)から開いたとき
   const resetToken = new URLSearchParams(location.search).get('reset') || '';
@@ -1804,6 +1809,7 @@
     await loadAttendees();
     loadFacil();
     if (!$('tabDiary').classList.contains('hidden')) loadDiaries();
+    else setTimeout(() => prefetchDiaries($('ev').value), 1200);   // 振り返り日記のタブをすぐ出せるように、先に読んでおく
   }
 
   // ===== 振り返り日記 =====
@@ -1921,15 +1927,31 @@
     box.appendChild(img); box.appendChild(m);
   }
 
+  // 日記はイベントごとにおぼえておいて、タブを切り替えたらすぐ出す(うしろで最新に差し替える)
+  const diaryMem = {};
+  function prefetchDiaries(eventId) {
+    if (!eventId || diaryMem[eventId]) return;
+    api({ action: 'diaries', eventId: eventId }, true).then(r => { diaryMem[eventId] = r; }).catch(() => {});
+  }
   async function loadDiaries() {
     const box = $('diaries');
     const eventId = $('ev').value;
-    box.innerHTML = '';
-    if (!eventId) return;
+    if (!eventId) { box.innerHTML = ''; return; }
     const msg = (t) => { const c = mk('div', 'card'); c.appendChild(mk('p', 'note', t)); return c; };
-    box.appendChild(msg('読み込み中…'));
+    const mem = diaryMem[eventId];
+    if (mem) drawDiaries(mem, eventId);
+    else { box.innerHTML = ''; box.appendChild(msg('読み込み中…')); }
     try {
-      const res = await api({ action: 'diaries', eventId: eventId });
+      const res = await api({ action: 'diaries', eventId: eventId }, !!mem);
+      diaryMem[eventId] = res;
+      if ($('ev').value !== eventId || $('tabDiary').classList.contains('hidden')) return;
+      if (!mem || JSON.stringify(mem) !== JSON.stringify(res)) drawDiaries(res, eventId);
+    } catch (e) { if (!mem) { box.innerHTML = ''; handleErr(e); } }
+  }
+  function drawDiaries(res, eventId) {
+    const box = $('diaries');
+    const msg = (t) => { const c = mk('div', 'card'); c.appendChild(mk('p', 'note', t)); return c; };
+    {
       box.innerHTML = '';
       // イベントごとに1枚のカード(見出し+日記)
       const list = eventId === ALL ? events : events.filter(e => e.id === eventId);
@@ -1949,7 +1971,7 @@
         diaryFocus = '';
         if (el) { el.classList.add('focus'); setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100); setTimeout(() => el.classList.remove('focus'), 4000); }
       }
-    } catch (e) { box.innerHTML = ''; handleErr(e); }
+    }
   }
 
   // ===== 出欠 =====
@@ -2439,6 +2461,7 @@
   }
   async function resetSession_() {
     token = ''; saveToken(''); events = []; criteria = [];
+    Object.keys(diaryMem).forEach(k => delete diaryMem[k]);   // ほかのパートナーの日記が出ないように
     await stopScan();
     clearChildren();
     ['q', 'lid', 'lpw'].forEach(id => { $(id).value = ''; });

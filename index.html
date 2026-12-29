@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/index.html(2026-12-29 20:54) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/index.html(2026-12-29 22:55) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -333,7 +333,8 @@
   .ui-btns button.ui-ok { background: #0e8c87; color: #fff; }
   /* 処理中の「ちょっと待ってね」 */
   #waitBox { position: fixed; inset: 0; z-index: 9998; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.55); opacity: 0; pointer-events: none; transition: opacity .2s; }
-  #waitBox.on { opacity: 1; pointer-events: auto; }
+  #waitBox.on { opacity: 1; pointer-events: auto; transition: opacity .2s; }
+  #waitBox { transition: opacity .35s ease-out; }   /* 消えるときは、ふわっと */
   #waitBox.hold { background: #f4f6f7; }   /* メールの確認から戻ってきたとき:うしろの画面は見せない */
   #waitBox .w-card { width: min(86vw, 360px); background: #fbfbf9; border-radius: 20px; overflow: hidden; box-shadow: 0 6px 24px rgba(0,0,0,.15); }
   #waitBox .w-gif { display: block; width: 100%; height: auto; }
@@ -425,9 +426,14 @@
   .cfm-name span { font-size: 13px; font-weight: normal; color: #555; }
   .dlg-name { text-align: center; font-size: 17px; font-weight: bold; color: #222; margin: 0 0 4px; line-height: 1.5; }
   .dlg-name span { font-size: 13px; font-weight: bold; color: #666; margin-left: 2px; }
+  html.appr body > *:not(header):not(nav):not(script) { visibility: hidden !important; }
 </style>
 </head>
 <body>
+<script>
+  // 確認メールのリンク(?mfa・mrg・mra)から開いたとき:結果が出るまで何も出さない(ちらつかないように)
+  if (/[?&](mfa|mrg|mra)=/.test(location.search)) { document.documentElement.classList.add('appr'); setTimeout(() => document.documentElement.classList.remove('appr'), 25000); }   // 25秒たったら念のため出す
+</script>
 <header id="hdr">うだまる マイページ</header>
 <nav class="topnav" id="topnav"><button onclick="goBack()">◀︎ 戻る</button><span class="sp"></span><button onclick="closePage()">× 閉じる</button></nav>
 <main>
@@ -802,7 +808,7 @@
     }, 300);
   });
   // 「ちょっとまってね」:続けて通信するときも、同じうだまるのまま出し続ける(すぐ消さず、短い間は消さない)
-  var waitHideTimer = null, waitShownAt = 0, waitGif = '';   // var:ページを開いてすぐ呼ばれても大丈夫なように
+  var waitHideTimer = null, waitShownAt = 0, waitGif = '', waitOnAt = 0;   // waitOnAt:出した時刻(最低1.5秒は見せる)   // var:ページを開いてすぐ呼ばれても大丈夫なように
   function waitStart() {
     waitCount++;
     if (waitCount !== 1) return;
@@ -816,7 +822,7 @@
         if (!waitGif || Date.now() - waitShownAt > 5000) waitGif = WAIT_GIFS[Math.floor(Math.random() * WAIT_GIFS.length)];   // 5秒以内に続けて出すときは、同じ絵
         if (g.getAttribute('src') !== waitGif) g.src = waitGif;
       }
-      box.classList.add('on');
+      box.classList.add('on'); waitOnAt = Date.now();
     }, 800);
   }
   function waitEnd() {
@@ -828,7 +834,7 @@
     clearTimeout(waitHideTimer);
     waitHideTimer = setTimeout(() => {   // すぐ次の通信が始まるときのために、少し待ってから消す
       if (waitCount === 0 && !waitHold) { box.classList.remove('on'); waitShownAt = Date.now(); }   // 戻ってきて確認中は消さない
-    }, 400);
+    }, Math.max(400, 1500 - (Date.now() - waitOnAt)));   // 出てから1.5秒たつまでは消さない(チラッと消えるとバグみたいに見えるので)
   }
 
   // うだまるの進化:メンバーごとに、この端末で前に見たランクを覚えておき、上がっていたらアニメを出す
@@ -1016,6 +1022,8 @@
       if (children.length === 0) { saveCache(null); showLink(); showMvNotice(); return; }
       renderDetail(data.detail, true);
       saveCache({ children: children, detail: data.detail });
+      detailMem[data.detail.id] = data.detail;
+      setTimeout(prefetch, 1500);   // 画面が出そろってから、うしろで先読み
       showMvNotice();
       regResume();
       if (notifyEvent) { const id = notifyEvent; notifyEvent = ''; openEvent(id); }
@@ -1060,13 +1068,18 @@
   async function openChild(id) {
     currentId = id;
     renderTabs();
+    const mem = detailMem[id];
+    if (mem) renderDetail(mem);   // おぼえている内容をすぐ出す(待たない)
     $('updating').classList.remove('hidden');
     try {
-      const d = await api({ action: 'detail', childId: id });
-      renderDetail(d);
+      const d = await api({ action: 'detail', childId: id }, !!mem);   // おぼえていたときは「ちょっとまってね」を出さずに、うしろで最新に
+      detailMem[id] = d;
+      if (currentId !== id) return;   // 待っている間に別のメンバーに切り替えたとき
+      if (!mem || JSON.stringify(mem) !== JSON.stringify(d)) renderDetail(d, true);
       saveCache({ children: children, detail: d });
+      if (!evMem[id]) api({ action: 'events', childId: id }, true).then(e => { evMem[id] = { open: e.events || [], closed: e.closed || [] }; }).catch(() => {});
     } finally {
-      $('updating').classList.add('hidden');
+      if (currentId === id) $('updating').classList.add('hidden');
     }
   }
 
@@ -1145,6 +1158,18 @@
   // 絞り込みの条件(status: open=応募受付中 / closed=応募締切、cats: カテゴリー、themes: 活動テーマ)
   let filt = { status: [], cats: [], themes: [], mine: false };
   let evData = { open: [], closed: [] };
+  // すぐ出せるように、メンバーごとの内容とイベント一覧をおぼえておく(出したあと、うしろで最新に差し替える)
+  const detailMem = {}, evMem = {};
+  // 開いた直後に、ほかのメンバーの内容と、イベント一覧を先に読んでおく(画面には何も出さない)
+  async function prefetch() {
+    try {
+      if (!evMem[currentId]) { const id = currentId, d = await api({ action: 'events', childId: id }, true); evMem[id] = { open: d.events || [], closed: d.closed || [] }; }
+      for (const c of children) {
+        if (detailMem[c.id]) continue;
+        detailMem[c.id] = await api({ action: 'detail', childId: c.id }, true);
+      }
+    } catch (e) { /* 先読みできなくても、ふつうに読み込むので大丈夫 */ }
+  }
   function resetFilt() { filt = { status: [], cats: [], themes: [], mine: false }; }
   function filtCount(f) { return f.status.length + f.cats.length + f.themes.length + (f.mine ? 1 : 0); }
   // タグをタップした元のページ(もどるボタン用)
@@ -1469,13 +1494,16 @@
     $('evFor').textContent = childName() + ' さんが参加できるイベントです。';
     window.scrollTo(0, 0);
     const list = $('evList');
-    list.innerHTML = '<p class="msg">読み込み中…</p>';
-    updateFiltUi();
+    const id = currentId, mem = evMem[id];
+    if (mem) { evData = mem; updateFiltUi(); drawEvents(); }   // おぼえている一覧をすぐ出す
+    else { list.innerHTML = '<p class="msg">読み込み中…</p>'; updateFiltUi(); }
     try {
-      const d = await api({ action: 'events', childId: currentId });
-      evData = { open: d.events || [], closed: d.closed || [] };
-      drawEvents();
-    } catch (e) { list.innerHTML = ''; const p = document.createElement('p'); p.className = 'err'; p.textContent = e.message; list.appendChild(p); }
+      const d = await api({ action: 'events', childId: id }, !!mem);   // おぼえていたときは、うしろで最新に
+      const fresh = { open: d.events || [], closed: d.closed || [] };
+      evMem[id] = fresh;
+      if (currentId !== id || $('events').classList.contains('hidden')) return;
+      if (!mem || JSON.stringify(mem) !== JSON.stringify(fresh)) { evData = fresh; drawEvents(); }
+    } catch (e) { if (mem) return; list.innerHTML = ''; const p = document.createElement('p'); p.className = 'err'; p.textContent = e.message; list.appendChild(p); }
   }
 
   // 受付中を上に、そのあと日付の新しい順
@@ -1725,7 +1753,7 @@
   async function applyEvent() {
     if (!await askConfirm(childName() + ' さんとして\nこのイベントに応募しますか?', '応募する', false)) return;
     $('dApply').disabled = true; $('dErr').textContent = '';
-    try { renderEvent(await api({ action: 'apply', childId: currentId, eventId: detailId })); refreshApps(); }
+    try { renderEvent(await api({ action: 'apply', childId: currentId, eventId: detailId })); delete evMem[currentId]; refreshApps(); }
     catch (e) { $('dErr').textContent = e.message; }
     $('dApply').disabled = false;
   }
@@ -1733,14 +1761,14 @@
   async function cancelEvent() {
     if (!await askConfirm('応募を取り消します\nよろしいですか?', '取り消す', true)) return;
     $('dCancel').disabled = true; $('dErr').textContent = '';
-    try { renderEvent(await api({ action: 'cancel', childId: currentId, eventId: detailId })); refreshApps(); }
+    try { renderEvent(await api({ action: 'cancel', childId: currentId, eventId: detailId })); delete evMem[currentId]; refreshApps(); }
     catch (e) { $('dErr').textContent = e.message; }
     $('dCancel').disabled = false;
   }
 
   // マイページの「応募しているイベント」を最新にする
   async function refreshApps() {
-    try { const d = await api({ action: 'detail', childId: currentId }, true); renderApps(d.applications || []); saveCache({ children: children, detail: d }); } catch (e) {}
+    try { const d = await api({ action: 'detail', childId: currentId }, true); renderApps(d.applications || []); saveCache({ children: children, detail: d }); detailMem[d.id] = d; } catch (e) {}
   }
 
   function renderApps(list) {
@@ -2103,6 +2131,7 @@
     const h = document.createElement('p'); h.style.cssText = 'font-weight:bold;font-size:17px;margin:4px 0 10px'; h.textContent = again ? '確認はすでに完了しています' : ok ? 'メールアドレスの確認ができました' : 'このリンクは使えません';
     const p = document.createElement('p'); p.className = 'note fg-lead'; p.style.textAlign = 'left'; p.textContent = msg;
     card.append(ic, h, p); if (ok) lineBackBtn(card, again); main.appendChild(card);
+    document.documentElement.classList.remove('appr');
   }
 
   function backToPage() { view('page'); }

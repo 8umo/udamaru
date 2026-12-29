@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- うだまるシステム ver2.0.0(開発中) GitHub/admin.html(2026-12-29 15:15) -->
+<!-- うだまるシステム ver2.0.0(開発中) GitHub/admin.html(2026-12-29 22:47) -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -122,7 +122,8 @@
   .ui-btns button.ui-ok { background: #0f4c62; color: #fff; }
   /* 処理中の「ちょっと待ってね」 */
   #waitBox { position: fixed; inset: 0; z-index: 9998; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.55); opacity: 0; pointer-events: none; transition: opacity .2s; }
-  #waitBox.on { opacity: 1; pointer-events: auto; }
+  #waitBox.on { opacity: 1; pointer-events: auto; transition: opacity .2s; }
+  #waitBox { transition: opacity .35s ease-out; }   /* 消えるときは、ふわっと */
   #waitBox .w-card { width: min(86vw, 360px); background: #fbfbf9; border-radius: 20px; overflow: hidden; box-shadow: 0 6px 24px rgba(0,0,0,.15); }
   #waitBox .w-gif { display: block; width: 100%; height: auto; }
   #waitBox .w-chara { width: 92px; height: 92px; object-fit: contain; display: block; margin: 0 auto; transform-origin: 50% 100%; animation: wHop .9s ease-in-out infinite; }
@@ -405,7 +406,7 @@
   let waitCount = 0, waitTimer = null;
   var WAIT_GIFS = ['img/please_wait.gif', 'img/please_wait2.gif', 'img/please_wait3.gif'];   // 待ち時間のうだまる(ランダム)
   // 「ちょっとまってね」:続けて通信するときも、同じうだまるのまま出し続ける(すぐ消さず、短い間は消さない)
-  var waitHideTimer = null, waitShownAt = 0, waitGif = '';   // var:ページを開いてすぐ呼ばれても大丈夫なように
+  var waitHideTimer = null, waitShownAt = 0, waitGif = '', waitOnAt = 0;   // waitOnAt:出した時刻(最低1.5秒は見せる)   // var:ページを開いてすぐ呼ばれても大丈夫なように
   function waitStart() {
     waitCount++;
     if (waitCount !== 1) return;
@@ -419,7 +420,7 @@
         if (!waitGif || Date.now() - waitShownAt > 5000) waitGif = WAIT_GIFS[Math.floor(Math.random() * WAIT_GIFS.length)];   // 5秒以内に続けて出すときは、同じ絵
         if (g.getAttribute('src') !== waitGif) g.src = waitGif;
       }
-      box.classList.add('on');
+      box.classList.add('on'); waitOnAt = Date.now();
     }, 800);
   }
   function waitEnd() {
@@ -431,7 +432,7 @@
     clearTimeout(waitHideTimer);
     waitHideTimer = setTimeout(() => {   // すぐ次の通信が始まるときのために、少し待ってから消す
       if (waitCount === 0) { box.classList.remove('on'); waitShownAt = Date.now(); }
-    }, 400);
+    }, Math.max(400, 1500 - (Date.now() - waitOnAt)));   // 出てから1.5秒たつまでは消さない(チラッと消えるとバグみたいに見えるので)
   }
 
 
